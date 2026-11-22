@@ -1,0 +1,819 @@
+[
+  {
+    "id": "ws_main_tab",
+    "type": "tab",
+    "label": "IoT Workshop",
+    "disabled": false,
+    "info": "ESP32 -> EMQX -> Node-RED dashboard.\n\n1. Double-click the **EMQX** broker config: set your deployment address, username and password (Security tab).\n2. Every MQTT node uses the group prefix `ws/g01/`. Change `g01` to your group id (Ctrl+F helps).\n3. Deploy, then open /dashboard."
+  },
+  {
+    "id": "ws_sim_tab",
+    "type": "tab",
+    "label": "Simulator (no hardware)",
+    "disabled": true,
+    "info": "Pretends to be an ESP32. Enable this tab (double-click the tab > Enabled) if your board is not ready yet. Disable it again once the real ESP32 is online."
+  },
+  {
+    "id": "ws_tls",
+    "type": "tls-config",
+    "name": "System CAs",
+    "cert": "",
+    "key": "",
+    "ca": "",
+    "certname": "",
+    "keyname": "",
+    "caname": "",
+    "servername": "",
+    "verifyservercert": true,
+    "alpnprotocol": ""
+  },
+  {
+    "id": "ws_broker",
+    "type": "mqtt-broker",
+    "name": "EMQX",
+    "broker": "YOUR-DEPLOYMENT.emqxsl.com",
+    "port": "8883",
+    "tls": "ws_tls",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": true,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "ws_ui_base",
+    "type": "ui-base",
+    "name": "IoT Workshop",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default"
+  },
+  {
+    "id": "ws_ui_theme",
+    "type": "ui-theme",
+    "name": "Workshop",
+    "colors": {
+      "surface": "#0f766e",
+      "primary": "#0f766e",
+      "bgPage": "#f1f5f9",
+      "groupBg": "#ffffff",
+      "groupOutline": "#e2e8f0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "ws_ui_page",
+    "type": "ui-page",
+    "name": "My IoT Device",
+    "ui": "ws_ui_base",
+    "path": "/home",
+    "icon": "chip",
+    "layout": "grid",
+    "theme": "ws_ui_theme",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": "0",
+        "cols": "3"
+      },
+      {
+        "name": "Tablet",
+        "px": "576",
+        "cols": "6"
+      },
+      {
+        "name": "Small Desktop",
+        "px": "768",
+        "cols": "9"
+      },
+      {
+        "name": "Desktop",
+        "px": "1024",
+        "cols": "12"
+      }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  },
+  {
+    "id": "ws_grp_live",
+    "type": "ui-group",
+    "name": "Live sensors",
+    "page": "ws_ui_page",
+    "width": "6",
+    "height": "1",
+    "order": 1,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_grp_ctrl",
+    "type": "ui-group",
+    "name": "Control",
+    "page": "ws_ui_page",
+    "width": "3",
+    "height": "1",
+    "order": 2,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_grp_hist",
+    "type": "ui-group",
+    "name": "History (last hour)",
+    "page": "ws_ui_page",
+    "width": "9",
+    "height": "1",
+    "order": 3,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_c1",
+    "type": "comment",
+    "z": "ws_main_tab",
+    "name": "1) Sensors: ESP32 -> EMQX -> here",
+    "info": "Subscribes to ws/g01/sensors (JSON). The function splits it into one message per reading, with msg.topic as the series name for the chart.",
+    "x": 190,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "ws_in_sensors",
+    "type": "mqtt in",
+    "z": "ws_main_tab",
+    "name": "sensors",
+    "topic": "ws/g01/sensors",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 130,
+    "y": 100,
+    "wires": [
+      [
+        "ws_fn_split",
+        "ws_dbg_sensors"
+      ]
+    ]
+  },
+  {
+    "id": "ws_dbg_sensors",
+    "type": "debug",
+    "z": "ws_main_tab",
+    "name": "raw sensor JSON",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 380,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "ws_fn_split",
+    "type": "function",
+    "z": "ws_main_tab",
+    "name": "split readings",
+    "func": "const d = msg.payload;\n// one output per reading; null means the sensor failed (e.g. DHT not wired)\nconst out = (v, topic) => (v === null || v === undefined) ? null : { payload: v, topic };\nreturn [\n    out(d.temperature, \"Temperature\"),\n    out(d.humidity, \"Humidity\"),\n    out(d.light, \"Light\"),\n    out(d.rssi, \"RSSI\")\n];",
+    "outputs": 4,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      "temperature",
+      "humidity",
+      "light",
+      "rssi"
+    ],
+    "x": 370,
+    "y": 140,
+    "wires": [
+      [
+        "ws_g_temp",
+        "ws_chart"
+      ],
+      [
+        "ws_g_hum",
+        "ws_chart"
+      ],
+      [
+        "ws_g_light"
+      ],
+      [
+        "ws_t_rssi"
+      ]
+    ]
+  },
+  {
+    "id": "ws_g_temp",
+    "type": "ui-gauge",
+    "z": "ws_main_tab",
+    "name": "Temperature",
+    "group": "ws_grp_live",
+    "order": 1,
+    "width": 2,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Temperature",
+    "units": "°C",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#3b82f6"
+      },
+      {
+        "from": "20",
+        "color": "#22c55e"
+      },
+      {
+        "from": "32",
+        "color": "#f59e0b"
+      },
+      {
+        "from": "40",
+        "color": "#ef4444"
+      }
+    ],
+    "min": 0,
+    "max": 50,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 620,
+    "y": 80,
+    "wires": []
+  },
+  {
+    "id": "ws_g_hum",
+    "type": "ui-gauge",
+    "z": "ws_main_tab",
+    "name": "Humidity",
+    "group": "ws_grp_live",
+    "order": 2,
+    "width": 2,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Humidity",
+    "units": "%",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#f59e0b"
+      },
+      {
+        "from": "30",
+        "color": "#22c55e"
+      },
+      {
+        "from": "70",
+        "color": "#3b82f6"
+      }
+    ],
+    "min": 0,
+    "max": 100,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 620,
+    "y": 120,
+    "wires": []
+  },
+  {
+    "id": "ws_g_light",
+    "type": "ui-gauge",
+    "z": "ws_main_tab",
+    "name": "Light",
+    "group": "ws_grp_live",
+    "order": 3,
+    "width": 2,
+    "height": 3,
+    "gtype": "gauge-34",
+    "gstyle": "needle",
+    "title": "Light",
+    "units": "%",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#334155"
+      },
+      {
+        "from": "30",
+        "color": "#a3a3a3"
+      },
+      {
+        "from": "70",
+        "color": "#facc15"
+      }
+    ],
+    "min": 0,
+    "max": 100,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 610,
+    "y": 160,
+    "wires": []
+  },
+  {
+    "id": "ws_chart",
+    "type": "ui-chart",
+    "z": "ws_main_tab",
+    "group": "ws_grp_hist",
+    "name": "history",
+    "label": "Temperature & humidity",
+    "order": 1,
+    "chartType": "line",
+    "category": "topic",
+    "categoryType": "msg",
+    "xAxisLabel": "",
+    "xAxisProperty": "",
+    "xAxisPropertyType": "timestamp",
+    "xAxisType": "time",
+    "xAxisFormat": "",
+    "xAxisFormatType": "auto",
+    "xmin": "",
+    "xmax": "",
+    "yAxisLabel": "",
+    "yAxisProperty": "payload",
+    "yAxisPropertyType": "msg",
+    "ymin": "",
+    "ymax": "",
+    "bins": 10,
+    "action": "append",
+    "stackSeries": false,
+    "pointShape": "circle",
+    "pointRadius": 3,
+    "showLegend": true,
+    "removeOlder": 1,
+    "removeOlderUnit": "3600",
+    "removeOlderPoints": "",
+    "colors": [
+      "#ef4444",
+      "#3b82f6",
+      "#22c55e",
+      "#f59e0b",
+      "#a855f7",
+      "#14b8a6",
+      "#ec4899",
+      "#64748b",
+      "#0ea5e9"
+    ],
+    "textColor": [
+      "#666666"
+    ],
+    "textColorDefault": true,
+    "gridColor": [
+      "#e5e5e5"
+    ],
+    "gridColorDefault": true,
+    "width": 9,
+    "height": 5,
+    "className": "",
+    "interpolation": "linear",
+    "x": 610,
+    "y": 200,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "ws_c2",
+    "type": "comment",
+    "z": "ws_main_tab",
+    "name": "2) Device status + control (two-way)",
+    "info": "The switch is 'decoupled': it shows the state the ESP32 REPORTS on led/state, not just what you clicked. Clicking it publishes ON/OFF to led/set.",
+    "x": 200,
+    "y": 280,
+    "wires": []
+  },
+  {
+    "id": "ws_in_status",
+    "type": "mqtt in",
+    "z": "ws_main_tab",
+    "name": "status",
+    "topic": "ws/g01/status",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 130,
+    "y": 340,
+    "wires": [
+      [
+        "ws_t_status"
+      ]
+    ]
+  },
+  {
+    "id": "ws_t_status",
+    "type": "ui-text",
+    "z": "ws_main_tab",
+    "group": "ws_grp_ctrl",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "name": "Device",
+    "label": "Device",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": false,
+    "className": "",
+    "x": 360,
+    "y": 340,
+    "wires": []
+  },
+  {
+    "id": "ws_t_rssi",
+    "type": "ui-text",
+    "z": "ws_main_tab",
+    "group": "ws_grp_ctrl",
+    "order": 3,
+    "width": 0,
+    "height": 0,
+    "name": "Wi-Fi RSSI (dBm)",
+    "label": "Wi-Fi RSSI (dBm)",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": false,
+    "className": "",
+    "x": 620,
+    "y": 240,
+    "wires": []
+  },
+  {
+    "id": "ws_in_ledstate",
+    "type": "mqtt in",
+    "z": "ws_main_tab",
+    "name": "led/state",
+    "topic": "ws/g01/led/state",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 140,
+    "y": 400,
+    "wires": [
+      [
+        "ws_sw_led"
+      ]
+    ]
+  },
+  {
+    "id": "ws_sw_led",
+    "type": "ui-switch",
+    "z": "ws_main_tab",
+    "name": "LED",
+    "label": "LED",
+    "group": "ws_grp_ctrl",
+    "order": 2,
+    "width": 0,
+    "height": 0,
+    "passthru": false,
+    "decouple": true,
+    "topic": "topic",
+    "topicType": "msg",
+    "style": "",
+    "className": "",
+    "layout": "row-spread",
+    "clickableArea": "switch",
+    "onvalue": "ON",
+    "onvalueType": "str",
+    "onicon": "",
+    "oncolor": "",
+    "offvalue": "OFF",
+    "offvalueType": "str",
+    "officon": "",
+    "offcolor": "",
+    "x": 350,
+    "y": 400,
+    "wires": [
+      [
+        "ws_out_ledset"
+      ]
+    ]
+  },
+  {
+    "id": "ws_out_ledset",
+    "type": "mqtt out",
+    "z": "ws_main_tab",
+    "name": "led/set",
+    "topic": "ws/g01/led/set",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "ws_broker",
+    "x": 540,
+    "y": 400,
+    "wires": []
+  },
+  {
+    "id": "ws_in_button",
+    "type": "mqtt in",
+    "z": "ws_main_tab",
+    "name": "button",
+    "topic": "ws/g01/button",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 130,
+    "y": 460,
+    "wires": [
+      [
+        "ws_notify"
+      ]
+    ]
+  },
+  {
+    "id": "ws_notify",
+    "type": "ui-notification",
+    "z": "ws_main_tab",
+    "ui": "ws_ui_base",
+    "position": "top right",
+    "colorDefault": true,
+    "color": "#000000",
+    "displayTime": "3",
+    "showCountdown": true,
+    "outputs": 0,
+    "allowDismiss": true,
+    "dismissText": "Close",
+    "allowConfirm": false,
+    "confirmText": "Confirm",
+    "raw": false,
+    "className": "",
+    "name": "button toast",
+    "x": 370,
+    "y": 460,
+    "wires": []
+  },
+  {
+    "id": "ws_sc1",
+    "type": "comment",
+    "z": "ws_sim_tab",
+    "name": "Fake ESP32: publishes like lab6_two_way_control.ino",
+    "info": "",
+    "x": 230,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "ws_sim_tick",
+    "type": "inject",
+    "z": "ws_sim_tab",
+    "name": "every 5 s",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "5",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "1",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 140,
+    "y": 100,
+    "wires": [
+      [
+        "ws_sim_fake"
+      ]
+    ]
+  },
+  {
+    "id": "ws_sim_fake",
+    "type": "function",
+    "z": "ws_sim_tab",
+    "name": "fake readings",
+    "func": "const start = context.get(\"start\") || Date.now();\ncontext.set(\"start\", start);\nconst t = 27 + 3 * Math.sin(Date.now() / 60000) + Math.random();\nconst h = 60 + 10 * Math.cos(Date.now() / 90000) + Math.random() * 2;\nmsg.payload = {\n    temperature: Math.round(t * 10) / 10,\n    humidity: Math.round(h * 10) / 10,\n    light: Math.round(50 + 40 * Math.sin(Date.now() / 30000)),\n    led: flow.get(\"led\") === \"ON\",\n    rssi: -55 - Math.round(Math.random() * 10),\n    uptime: Math.round((Date.now() - start) / 1000)\n};\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 330,
+    "y": 100,
+    "wires": [
+      [
+        "ws_sim_out_sensors"
+      ]
+    ]
+  },
+  {
+    "id": "ws_sim_out_sensors",
+    "type": "mqtt out",
+    "z": "ws_sim_tab",
+    "name": "sensors",
+    "topic": "ws/g01/sensors",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "ws_broker",
+    "x": 530,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "ws_sim_online",
+    "type": "inject",
+    "z": "ws_sim_tab",
+    "name": "online",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "1",
+    "topic": "",
+    "payload": "online",
+    "payloadType": "str",
+    "x": 130,
+    "y": 160,
+    "wires": [
+      [
+        "ws_sim_out_status"
+      ]
+    ]
+  },
+  {
+    "id": "ws_sim_out_status",
+    "type": "mqtt out",
+    "z": "ws_sim_tab",
+    "name": "status",
+    "topic": "ws/g01/status",
+    "qos": "1",
+    "retain": "true",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "ws_broker",
+    "x": 520,
+    "y": 160,
+    "wires": []
+  },
+  {
+    "id": "ws_sim_in_ledset",
+    "type": "mqtt in",
+    "z": "ws_sim_tab",
+    "name": "led/set",
+    "topic": "ws/g01/led/set",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 130,
+    "y": 220,
+    "wires": [
+      [
+        "ws_sim_led"
+      ]
+    ]
+  },
+  {
+    "id": "ws_sim_led",
+    "type": "function",
+    "z": "ws_sim_tab",
+    "name": "apply LED",
+    "func": "let cmd = String(msg.payload).trim().toUpperCase();\nlet led = flow.get(\"led\") || \"OFF\";\nif (cmd === \"TOGGLE\") led = (led === \"ON\") ? \"OFF\" : \"ON\";\nelse if ([\"ON\", \"1\", \"TRUE\"].includes(cmd)) led = \"ON\";\nelse if ([\"OFF\", \"0\", \"FALSE\"].includes(cmd)) led = \"OFF\";\nelse return null;\nflow.set(\"led\", led);\nnode.status({ fill: led === \"ON\" ? \"yellow\" : \"grey\", shape: \"dot\", text: led });\nmsg.payload = led;\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 320,
+    "y": 220,
+    "wires": [
+      [
+        "ws_sim_out_ledstate"
+      ]
+    ]
+  },
+  {
+    "id": "ws_sim_out_ledstate",
+    "type": "mqtt out",
+    "z": "ws_sim_tab",
+    "name": "led/state",
+    "topic": "ws/g01/led/state",
+    "qos": "1",
+    "retain": "true",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "ws_broker",
+    "x": 530,
+    "y": 220,
+    "wires": []
+  }
+]

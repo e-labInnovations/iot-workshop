@@ -1,0 +1,22 @@
+# IoT Workshop
+
+**Build your own IoT cloud with ESP32, MQTT (EMQX) and Node-RED.**
+
+```
+ESP32 + sensors ──MQTT/TLS──▶ EMQX Serverless ◀──MQTT/TLS── Node-RED on Render ──▶ live dashboard
+```
+
+## Students
+
+1. **Before the workshop:** [Group setup](docs/student-setup.md) (about 45 min, do it as a group)
+2. **On the day:** [Lab guide](docs/lab-guide.md) · [Hardware & wiring](docs/hardware.md) · [Troubleshooting](docs/troubleshooting.md)
+3. **Slides:** [Open the slides](slides/)
+4. **Code:** [firmware](https://github.com/e-labInnovations/iot-workshop/tree/main/firmware) · [Node-RED starter flow](node-red/starter-flow.json)
+
+## Instructors
+
+- [Workshop plan](docs/workshop-plan.md): goals, timeline, schedule, risks
+- [Instructor checklist](docs/instructor-checklist.md): dry run, venue test, progress cards
+- [Backup plan](docs/backup-plan.md): Raspberry Pi, no internet needed
+
+Source: [github.com/e-labInnovations/iot-workshop](https://github.com/e-labInnovations/iot-workshop)

@@ -1,0 +1,76 @@
+# Raspberry Pi backup: one Mosquitto broker + one Node-RED per group.
+#   docker compose build      # at home, once (downloads images + dashboard)
+#   docker compose up -d      # at the workshop (no internet needed)
+# Group gNN's editor: http://<pi-ip>:18NN   (g01 -> :1801, g10 -> :1810)
+# Fewer groups? Delete the extra services. A Pi 4 (4 GB) handles 10 comfortably.
+
+x-node-red: &node-red
+  build: ./node-red
+  image: iot-workshop/node-red:5.0.10
+  restart: unless-stopped
+  depends_on: [mosquitto]
+  environment:
+    - TZ=Asia/Kolkata
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0.23
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config:ro
+      - mosquitto-data:/mosquitto/data
+  node-red-g01:
+    <<: *node-red
+    ports: ["1801:1880"]
+    volumes: ["nr-g01:/data"]
+  node-red-g02:
+    <<: *node-red
+    ports: ["1802:1880"]
+    volumes: ["nr-g02:/data"]
+  node-red-g03:
+    <<: *node-red
+    ports: ["1803:1880"]
+    volumes: ["nr-g03:/data"]
+  node-red-g04:
+    <<: *node-red
+    ports: ["1804:1880"]
+    volumes: ["nr-g04:/data"]
+  node-red-g05:
+    <<: *node-red
+    ports: ["1805:1880"]
+    volumes: ["nr-g05:/data"]
+  node-red-g06:
+    <<: *node-red
+    ports: ["1806:1880"]
+    volumes: ["nr-g06:/data"]
+  node-red-g07:
+    <<: *node-red
+    ports: ["1807:1880"]
+    volumes: ["nr-g07:/data"]
+  node-red-g08:
+    <<: *node-red
+    ports: ["1808:1880"]
+    volumes: ["nr-g08:/data"]
+  node-red-g09:
+    <<: *node-red
+    ports: ["1809:1880"]
+    volumes: ["nr-g09:/data"]
+  node-red-g10:
+    <<: *node-red
+    ports: ["1810:1880"]
+    volumes: ["nr-g10:/data"]
+volumes:
+  mosquitto-data:
+  nr-g01:
+  nr-g02:
+  nr-g03:
+  nr-g04:
+  nr-g05:
+  nr-g06:
+  nr-g07:
+  nr-g08:
+  nr-g09:
+  nr-g10:

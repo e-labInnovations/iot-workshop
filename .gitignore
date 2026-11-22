@@ -1,0 +1,11 @@
+# Credentials: never commit
+.secrets/
+secrets.h
+
+# Build / editor junk
+build/
+.DS_Store
+*.swp
+.vscode/
+_site/
+.jekyll-cache/

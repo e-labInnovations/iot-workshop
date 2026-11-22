@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IoT Workshop Slides</title>
+<meta name="description" content="Build your own IoT cloud: ESP32, MQTT (EMQX) and Node-RED. Workshop slides.">
+<style>
+  :root {
+    --bg: #0b1220; --panel: #111a2e; --line: #23314f; --text: #e6edf7; --muted: #94a3b8;
+    --accent: #2dd4bf; --accent2: #fbbf24; --danger: #f87171; --ok: #4ade80;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #05080f; color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  #stage { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform-origin: center; }
+  .slide { position: absolute; inset: 0; background: var(--bg); padding: 56px 72px; display: none;
+    flex-direction: column; border-radius: 4px; }
+  .slide.active { display: flex; }
+  .slide::after { content: attr(data-n); position: absolute; right: 28px; bottom: 18px; color: var(--muted); font-size: 16px; }
+  h1 { font-size: 64px; line-height: 1.05; margin: 0 0 20px; letter-spacing: -1px; }
+  h2 { font-size: 44px; margin: 0 0 28px; color: var(--accent); letter-spacing: -0.5px; }
+  h3 { font-size: 26px; margin: 0 0 10px; color: var(--accent2); }
+  p, li { font-size: 27px; line-height: 1.45; }
+  ul { margin: 0; padding-left: 1.1em; } li { margin: 6px 0; }
+  li::marker { color: var(--accent); }
+  .muted { color: var(--muted); } .accent { color: var(--accent); } .amber { color: var(--accent2); }
+  .small, .small li { font-size: 21px; }
+  code, pre { font-family: var(--mono); }
+  code { background: #1b2742; padding: 2px 8px; border-radius: 6px; font-size: .88em; color: #a5f3fc; }
+  pre { background: #0a0f1c; border: 1px solid var(--line); border-radius: 10px; padding: 18px 22px;
+    font-size: 20px; line-height: 1.45; margin: 0; overflow: hidden; white-space: pre; color: #d7e3f4; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; flex: 1; align-items: start; }
+  .cols3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px 26px; }
+  .card p, .card li { font-size: 22px; }
+  table { border-collapse: collapse; width: 100%; font-size: 22px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  th { color: var(--accent2); font-weight: 600; }
+  .center { justify-content: center; align-items: center; text-align: center; }
+  .title-slide { justify-content: center; background: radial-gradient(1200px 600px at 85% 20%, #134e4a 0%, var(--bg) 60%); }
+  .tag { display: inline-block; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px;
+    padding: 6px 16px; font-size: 18px; margin-bottom: 24px; letter-spacing: 1px; text-transform: uppercase; }
+  .lab { background: linear-gradient(135deg, #0f2a2a, var(--bg) 55%); }
+  .lab h2::before { content: "🛠 "; }
+  .check { margin-top: auto; padding: 16px 22px; border-left: 5px solid var(--ok); background: #0f2a1c;
+    border-radius: 8px; font-size: 24px; }
+  .check::before { content: "✅ Checkpoint: "; font-weight: 700; color: var(--ok); }
+  .warn { padding: 14px 20px; border-left: 5px solid var(--accent2); background: #2a230f; border-radius: 8px; font-size: 22px; }
+  /* architecture diagram */
+  .arch { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 30px 0 26px; }
+  .node { flex: 1; text-align: center; background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 22px 10px; }
+  .node .ic { font-size: 46px; } .node b { display: block; font-size: 24px; margin-top: 6px; } .node span { color: var(--muted); font-size: 18px; }
+  .node.hl { border-color: var(--accent); }
+  .arrow { color: var(--accent); font-size: 18px; text-align: center; min-width: 96px; font-family: var(--mono); }
+  .arrow::after { content: "⟷"; display: block; font-size: 38px; line-height: 1; }
+  .arrow.one::after { content: "⟶"; }
+  .big { font-size: 34px; }
+  a { color: var(--accent); }
+  #bar { position: fixed; left: 0; bottom: 0; height: 4px; background: var(--accent); transition: width .2s; z-index: 5; }
+  #help { position: fixed; right: 12px; top: 10px; color: #475569; font-size: 12px; z-index: 5; }
+  @media print {
+    html, body { overflow: visible; background: #fff; }
+    #stage { position: static; transform: none !important; width: auto; height: auto; }
+    .slide { display: flex !important; position: relative; width: 1280px; height: 720px; page-break-after: always; }
+    #bar, #help { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- ============================================================ INTRO -->
+<section class="slide title-slide">
+  <span class="tag">Hands-on IoT workshop</span>
+  <h1>Build your own<br><span class="accent">IoT cloud</span></h1>
+  <p class="big">ESP32 · MQTT (EMQX) · Node-RED</p>
+  <p class="muted">&lt;College name&gt; · &lt;Date&gt; · &lt;Instructor&gt;</p>
+</section>
+
+<section class="slide">
+  <h2>Today</h2>
+  <div class="cols">
+    <ul>
+      <li><b>Morning:</b> the device
+        <ul class="small"><li>Lab 1: Hello ESP32</li><li>Lab 2: Sensors</li><li>Lab 3: Wi-Fi</li><li>Lab 4: Publish to the cloud (MQTT)</li></ul></li>
+    </ul>
+    <ul>
+      <li><b>Afternoon:</b> the cloud
+        <ul class="small"><li>Lab 5: Live dashboard (Node-RED)</li><li>Lab 6: Control your device from your phone</li><li>Challenge: your own automation</li><li>Demos</li></ul></li>
+    </ul>
+  </div>
+  <p class="muted small">Wi-Fi: <b class="amber">&lt;SSID&gt;</b> / <b class="amber">&lt;password&gt;</b> · Code + guides: <b class="amber">e-labinnovations.github.io/iot-workshop</b></p>
+</section>
+
+<section class="slide">
+  <h2>What is IoT?</h2>
+  <p>Everyday things that <b>sense</b>, <b>connect</b>, <b>decide</b> and <b>act</b>.</p>
+  <div class="cols3" style="margin-top:20px">
+    <div class="card"><h3>🌡 Sense</h3><p>Sensors measure the world: temperature, light, motion, soil moisture</p></div>
+    <div class="card"><h3>📡 Connect</h3><p>Send data over Wi-Fi, BLE, LoRa or cellular to a broker/cloud</p></div>
+    <div class="card"><h3>⚙️ Decide + act</h3><p>Rules, dashboards and alerts, then switch something back on the device</p></div>
+  </div>
+  <p class="muted small" style="margin-top:28px">Examples: smart agriculture, energy meters, cold-chain tracking, smart homes, factory monitoring, air-quality stations.</p>
+</section>
+
+<section class="slide">
+  <h2>What you'll build today</h2>
+  <div class="arch">
+    <div class="node hl"><div class="ic">🔌</div><b>ESP32</b><span>sensors + LED</span></div>
+    <div class="arrow">MQTT/TLS</div>
+    <div class="node hl"><div class="ic">📨</div><b>EMQX</b><span>MQTT broker</span></div>
+    <div class="arrow">MQTT/TLS</div>
+    <div class="node hl"><div class="ic">🔀</div><b>Node-RED</b><span>on Render</span></div>
+    <div class="arrow one">HTTPS</div>
+    <div class="node"><div class="ic">📱</div><b>Dashboard</b><span>your phone</span></div>
+  </div>
+  <ul class="small">
+    <li>Each group runs <b>its own</b> broker and Node-RED: real cloud services, free plans, no credit card</li>
+    <li>Node-RED flows are stored in <b>Neon/Turso</b>, so they survive restarts. It stays online 24/7, and you keep it after today</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>Your group</h2>
+  <table>
+    <tr><th>Role</th><th>You own</th></tr>
+    <tr><td>🔧 Hardware lead</td><td>Breadboard, wiring, sensor checks</td></tr>
+    <tr><td>💻 Firmware lead</td><td>Arduino IDE, uploading, Serial Monitor</td></tr>
+    <tr><td>☁️ Cloud lead</td><td>EMQX console, Node-RED editor, dashboard</td></tr>
+    <tr><td>📝 Reporter</td><td>Notes, progress card, final demo</td></tr>
+  </table>
+  <p class="muted small" style="margin-top:22px">Swap roles after lunch. Stuck more than 5 min? Check <b>troubleshooting</b>, then raise your hand.</p>
+</section>
+
+<!-- ============================================================ ESP32 -->
+<section class="slide">
+  <h2>Meet the ESP32</h2>
+  <div class="cols">
+    <ul>
+      <li>Dual-core 32-bit, <b>240 MHz</b></li>
+      <li><b>Wi-Fi</b> (2.4 GHz) + <b>Bluetooth</b></li>
+      <li>520 KB RAM, 4 MB flash</li>
+      <li>~25 usable GPIO, 12-bit ADC, PWM, I²C, SPI, UART</li>
+      <li>Costs less than a pizza 🍕</li>
+    </ul>
+    <div class="card">
+      <h3>⚠️ Rules of thumb</h3>
+      <ul class="small">
+        <li>Pins are <b>3.3 V only</b>. Never 5 V into a GPIO</li>
+        <li><b>ADC2</b> pins don't work while Wi-Fi is on: use GPIO 32 to 39 for analog</li>
+        <li>GPIO 34 to 39 are <b>input only</b></li>
+        <li>GPIO 0, 2, 12, 15 affect <b>boot</b>: be careful what you connect</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide lab">
+  <h2>Lab 1: Hello ESP32</h2>
+  <div class="cols">
+    <ul class="small">
+      <li>Board: <code>ESP32 Dev Module</code>, pick the <b>Port</b></li>
+      <li>Open <code>firmware/lab1_hello_esp32</code> → <b>Upload</b></li>
+      <li>Stuck on <code>Connecting.....</code>? Hold <b>BOOT</b></li>
+      <li>Serial Monitor at <b>115200</b> baud</li>
+    </ul>
+<pre>void loop() {
+  digitalWrite(LED_PIN, HIGH);
+  Serial.println("LED ON");
+  delay(500);
+  digitalWrite(LED_PIN, LOW);
+  Serial.println("LED OFF");
+  delay(500);
+}</pre>
+  </div>
+  <div class="check">blue LED blinks + chip info printed</div>
+</section>
+
+<section class="slide">
+  <h2>Sensors we use</h2>
+  <div class="cols3">
+    <div class="card"><h3>DHT11</h3><p>Temperature + humidity, one digital wire.</p><p class="muted">Pin: GPIO 4<br>Read at most once a second</p></div>
+    <div class="card"><h3>LDR</h3><p>Light-dependent resistor in a voltage divider → analog voltage.</p><p class="muted">Pin: GPIO 34 (ADC1)<br>0 to 4095 → 0 to 100 %</p></div>
+    <div class="card"><h3>Button</h3><p>To GND with the internal <b>pull-up</b>: LOW = pressed.</p><p class="muted">Pin: GPIO 19<br>Debounce: 50 ms</p></div>
+  </div>
+<pre style="margin-top:26px">3V3 ──[ LDR ]──┬──[ 10kΩ ]── GND        more light → lower resistance → higher voltage
+               └── GPIO 34</pre>
+</section>
+
+<section class="slide lab">
+  <h2>Lab 2: Read sensors</h2>
+  <div class="cols">
+    <div>
+      <ul class="small">
+        <li><b>Unplug USB</b> before wiring</li>
+        <li>Wire using the table in <b>hardware.md</b></li>
+        <li>Upload <code>firmware/lab2_sensors</code></li>
+        <li>Breathe on the DHT11, cover the LDR, press the button</li>
+      </ul>
+      <p class="small muted">Why <code>millis()</code> instead of <code>delay()</code>? So the button stays responsive while we wait to read the sensor.</p>
+    </div>
+<pre>if (now - lastRead &gt;= 2000) {
+  lastRead = now;
+  float t = dht.readTemperature();
+  float h = dht.readHumidity();
+  int light = map(analogRead(34),
+                  0, 4095, 0, 100);
+}</pre>
+  </div>
+  <div class="check">real temperature, humidity and light printed</div>
+</section>
+
+<section class="slide lab">
+  <h2>Lab 3: Wi-Fi</h2>
+  <div class="cols">
+    <ul class="small">
+      <li>ESP32 speaks <b>2.4 GHz only</b></li>
+      <li>No captive portals, no "enterprise" login networks</li>
+      <li>Edit <code>WIFI_SSID</code> / <code>WIFI_PASS</code> in <code>lab3_wifi</code></li>
+      <li><b>RSSI</b>: -30 to -60 great · -70 OK · below -80 unreliable</li>
+    </ul>
+<pre>WiFi.mode(WIFI_STA);
+WiFi.begin(WIFI_SSID, WIFI_PASS);
+while (WiFi.status() != WL_CONNECTED) {
+  delay(500);
+  Serial.print(".");
+}
+Serial.println(WiFi.localIP());</pre>
+  </div>
+  <div class="check">your ESP32 prints its IP address</div>
+</section>
+
+<!-- ============================================================ MQTT -->
+<section class="slide">
+  <h2>Why not just HTTP?</h2>
+  <div class="cols">
+    <div class="card"><h3>HTTP: request/response</h3><ul class="small">
+      <li>Device must <b>poll</b> to get commands</li><li>Heavy headers for tiny readings</li><li>Server must know every device's address</li></ul></div>
+    <div class="card"><h3>MQTT: publish/subscribe</h3><ul class="small">
+      <li>One always-open, lightweight connection</li><li>Commands arrive <b>instantly</b></li><li>Devices only know the <b>broker</b></li><li>Built for flaky networks and small devices</li></ul></div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Publish / subscribe</h2>
+  <div class="arch">
+    <div class="node"><div class="ic">🌡</div><b>Publisher</b><span>ESP32</span></div>
+    <div class="arrow one">publish<br>ws/g05/sensors</div>
+    <div class="node hl"><div class="ic">📨</div><b>Broker</b><span>routes by topic</span></div>
+    <div class="arrow one">deliver</div>
+    <div class="node"><div class="ic">📊</div><b>Subscribers</b><span>Node-RED, phone, MQTTX…</span></div>
+  </div>
+  <ul class="small">
+    <li>Publishers and subscribers <b>never talk directly</b>: they don't even know each other exist</li>
+    <li>A client can be both: the ESP32 publishes sensors <i>and</i> subscribes to commands</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>Topics</h2>
+  <div class="cols">
+    <table>
+      <tr><th>Topic</th><th>Who → who</th></tr>
+      <tr><td><code>ws/g05/sensors</code></td><td>ESP32 → JSON</td></tr>
+      <tr><td><code>ws/g05/status</code></td><td>ESP32 → online/offline</td></tr>
+      <tr><td><code>ws/g05/led/set</code></td><td>Dashboard → ESP32</td></tr>
+      <tr><td><code>ws/g05/led/state</code></td><td>ESP32 → real state</td></tr>
+      <tr><td><code>ws/g05/button</code></td><td>ESP32 → pressed</td></tr>
+    </table>
+    <div class="card"><h3>Wildcards (subscribe only)</h3>
+      <p><code>+</code> one level<br><span class="muted small"><code>ws/+/status</code> → every group's status</span></p>
+      <p><code>#</code> everything below<br><span class="muted small"><code>ws/g05/#</code> → all of your group</span></p>
+      <p class="small muted">Topics are case-sensitive. No leading <code>/</code>.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>QoS, retained, Last Will</h2>
+  <div class="cols3">
+    <div class="card"><h3>QoS</h3><ul class="small"><li><b>0</b> at most once (fire and forget)</li><li><b>1</b> at least once (we use this for commands)</li><li><b>2</b> exactly once (heavier)</li></ul></div>
+    <div class="card"><h3>Retained</h3><p>The broker remembers the <b>last</b> message on a topic and gives it to new subscribers immediately.</p><p class="muted small">We retain <code>status</code> and <code>led/state</code>.</p></div>
+    <div class="card"><h3>Last Will (LWT)</h3><p>Set when connecting: "if I vanish, publish <code>offline</code> for me".</p><p class="muted small">Unplug the board and the dashboard knows within ~45 s.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Security: TLS</h2>
+  <div class="cols">
+    <ul class="small">
+      <li>Plain MQTT (port 1883) sends passwords and data <b>in clear text</b></li>
+      <li><b>MQTT over TLS</b> (port <b>8883</b>) encrypts everything, like HTTPS</li>
+      <li>The ESP32 checks the broker's certificate against a trusted <b>root CA</b> (<code>ca_cert.h</code>)</li>
+      <li>Plus a <b>username/password</b> per client</li>
+    </ul>
+<pre>#include &lt;WiFiClientSecure.h&gt;
+#include "ca_cert.h"
+
+WiFiClientSecure net;
+PubSubClient mqtt(net);
+
+net.setCACert(EMQX_CA_CERT);
+mqtt.setServer(MQTT_HOST, 8883);</pre>
+  </div>
+  <p class="warn">EMQX Serverless is <b>TLS only</b>: 8883 (MQTT) or 8084 (WebSocket). Port 1883 doesn't exist there.</p>
+</section>
+
+<section class="slide">
+  <h2>EMQX Serverless (your broker)</h2>
+  <div class="cols">
+    <div>
+      <table class="small">
+        <tr><th colspan="2">Free every month</th></tr>
+        <tr><td>Connection-minutes</td><td>1,000,000</td></tr>
+        <tr><td>Traffic</td><td>1 GB</td></tr>
+        <tr><td>Max connections</td><td>1,000</td></tr>
+        <tr><td>Credit card</td><td>not needed</td></tr>
+      </table>
+      <p class="small muted">Node-RED + one ESP32 online 24/7 ≈ 90k minutes/month, under 10% of the quota.</p>
+    </div>
+    <div class="card"><h3>From setup you have</h3><ul class="small">
+      <li>Address: <code>xxxx.….emqxsl.com</code></li>
+      <li>User <code>esp32</code> + password</li>
+      <li>User <code>nodered</code> + password</li>
+      <li>Online Test → subscribe <code>ws/&lt;group&gt;/#</code></li></ul></div>
+  </div>
+</section>
+
+<section class="slide lab">
+  <h2>Lab 4: Publish to EMQX</h2>
+  <div class="cols">
+<pre>// ====== EDIT ME ======
+#define WIFI_SSID  "IoT-Workshop"
+#define WIFI_PASS  "........"
+#define MQTT_HOST  "xxxx.emqxsl.com"
+#define MQTT_PORT  8883
+#define MQTT_USER  "esp32"
+#define MQTT_PASS  "........"
+#define GROUP_ID   "g05"</pre>
+    <ul class="small">
+      <li>Open <code>firmware/lab4_mqtt_publish</code></li>
+      <li>Watch first: EMQX <b>Online Test</b>, subscribe <code>ws/&lt;group&gt;/#</code></li>
+      <li>Upload, then look for <code>MQTT: connected</code> and <code>PUB …</code> every 5 s</li>
+      <li><code>state=-2</code> network/TLS · <code>4</code> bad password · <code>5</code> not authorised</li>
+    </ul>
+  </div>
+  <div class="check">your sensor JSON appears in the EMQX console</div>
+</section>
+
+<!-- ============================================================ NODE-RED -->
+<section class="slide">
+  <h2>Node-RED</h2>
+  <div class="cols">
+    <ul class="small">
+      <li><b>Flow-based</b> programming: drag nodes, wire them up</li>
+      <li>Messages flow along wires as <code>msg</code>, with the data in <code>msg.payload</code></li>
+      <li>Thousands of community nodes: MQTT, databases, Telegram, AI…</li>
+      <li><b>Deploy</b> to run · <b>debug</b> sidebar 🐞 to see messages</li>
+    </ul>
+    <div class="arch" style="flex-direction:column;align-items:stretch;margin:0">
+      <div class="node"><b>mqtt in</b><span>ws/g05/sensors</span></div>
+      <div class="arrow one" style="transform:rotate(90deg);min-width:0"></div>
+      <div class="node"><b>function</b><span>split readings</span></div>
+      <div class="arrow one" style="transform:rotate(90deg);min-width:0"></div>
+      <div class="node hl"><b>gauge · chart</b><span>dashboard</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Your Node-RED, 24/7 for free</h2>
+  <div class="cols">
+    <ul class="small">
+      <li>Runs on <b>Render</b>'s free plan (750 h/month = always on)</li>
+      <li>Flows, credentials and settings stored in <b>Neon</b> (Postgres) or <b>Turso</b></li>
+      <li>Built-in keep-alive stops it from sleeping</li>
+      <li>Editor: <code>https://&lt;app&gt;.onrender.com</code> → <b>Open the flow editor</b></li>
+      <li>Dashboard: <code>https://&lt;app&gt;.onrender.com/dashboard</code></li>
+    </ul>
+    <div class="card"><h3>Good to know</h3><ul class="small">
+      <li><code>flow.set()</code> values are lost on restart</li>
+      <li>Credentials are stored unencrypted: no personal passwords</li>
+      <li>Your editor is public: use a strong password</li></ul>
+      <p class="small muted">Guide: elabins.com/blog/run-node-red-247-for-free-on-render-with-turso-or-neon</p></div>
+  </div>
+</section>
+
+<section class="slide lab">
+  <h2>Lab 5: Live dashboard</h2>
+  <div class="cols">
+    <ol class="small" style="padding-left:1.1em">
+      <li>☰ → Manage palette → install <code>@flowfuse/node-red-dashboard</code></li>
+      <li>☰ → Import → <code>node-red/starter-flow.json</code></li>
+      <li>Broker <b>EMQX</b>: your address, port 8883, <b>Use TLS ✓</b>, user <code>nodered</code></li>
+      <li>Change <code>g01</code> → your group in every MQTT topic</li>
+      <li><b>Deploy</b> → open <code>/dashboard</code> on your phone</li>
+    </ol>
+    <div class="card"><h3>No hardware yet?</h3><p class="small">Enable the <b>Simulator</b> tab: it publishes fake readings on your topics. Disable it when your ESP32 is online.</p></div>
+  </div>
+  <div class="check">live gauges + chart on your phone</div>
+</section>
+
+<section class="slide">
+  <h2>Closing the loop</h2>
+  <div class="arch">
+    <div class="node"><div class="ic">📱</div><b>Switch</b><span>clicked</span></div>
+    <div class="arrow one">led/set<br>ON</div>
+    <div class="node hl"><div class="ic">🔌</div><b>ESP32</b><span>turns LED on</span></div>
+    <div class="arrow one">led/state<br>ON (retained)</div>
+    <div class="node"><div class="ic">✅</div><b>Switch</b><span>shows ON</span></div>
+  </div>
+  <ul class="small">
+    <li>The switch shows what the device <b>reports</b>, not what you clicked (<i>decoupled</i>)</li>
+    <li>Device offline → the switch can't lie to you</li>
+    <li>The physical button works too, and the dashboard follows</li>
+  </ul>
+</section>
+
+<section class="slide lab">
+  <h2>Lab 6: Two-way control</h2>
+  <div class="cols">
+    <ul class="small">
+      <li>Upload <code>firmware/lab6_two_way_control</code> (same EDIT ME as Lab 4)</li>
+      <li><b>Device</b> shows <code>online</code></li>
+      <li>Flip the <b>LED</b> switch and the board's LED follows</li>
+      <li>Press the board's button → notification + LED toggles</li>
+      <li>Unplug, wait ~45 s → <code>offline</code> (Last Will)</li>
+    </ul>
+<pre>void onMessage(char* topic,
+               byte* payload,
+               unsigned int len) {
+  // "ON" / "OFF" / "TOGGLE"
+  if (msg == "ON")  setLed(true);
+  if (msg == "OFF") setLed(false);
+}
+// setLed() publishes led/state</pre>
+  </div>
+  <div class="check">switch ↔ LED, button toast, online/offline</div>
+</section>
+
+<section class="slide">
+  <h2>Challenge: make it yours</h2>
+  <div class="cols">
+    <ul class="small">
+      <li>🔥 <b>Heat alert</b>: notification when temperature &gt; 32 °C</li>
+      <li>🌙 <b>Night light</b>: LED on when light &lt; 30 %</li>
+      <li>🤖 <b>Telegram bot</b>: ask your device for the temperature</li>
+      <li>⏰ <b>Schedule</b>: LED on at 18:00, off at 23:00</li>
+    </ul>
+    <ul class="small">
+      <li>🧮 <b>Min/max today</b> on the dashboard</li>
+      <li>🗄 <b>Save history</b> in your Neon database</li>
+      <li>🔌 <b>Relay</b>: switch a real (low-voltage!) load</li>
+      <li>💡 Your own idea…</li>
+    </ul>
+  </div>
+  <div class="check">demo your automation to a volunteer</div>
+</section>
+
+<!-- ============================================================ WRAP-UP -->
+<section class="slide">
+  <h2>Good habits</h2>
+  <ul>
+    <li>Never hard-code real passwords in code you publish on GitHub</li>
+    <li>One <b>username per device</b>: you can revoke one without touching others</li>
+    <li>Always TLS on the public internet</li>
+    <li>Use Last Will + retained state, so dashboards never lie</li>
+    <li>Rate-limit alerts (nobody wants 500 notifications)</li>
+    <li>Watch free-plan quotas: they're generous, but not infinite</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>Where next?</h2>
+  <div class="cols">
+    <ul class="small">
+      <li><b>OTA updates</b>: flash the ESP32 over Wi-Fi</li>
+      <li><b>Deep sleep</b>: run on batteries for months</li>
+      <li><b>ESP-IDF</b>: Espressif's professional framework</li>
+      <li><b>InfluxDB + Grafana</b>: time-series storage and graphs</li>
+    </ul>
+    <ul class="small">
+      <li><b>Home Assistant + ESPHome</b>: smart home without code</li>
+      <li><b>LoRa / LoRaWAN</b>: kilometres of range</li>
+      <li><b>Edge AI</b>: run tiny ML models on the device</li>
+      <li><b>Your project</b>: you already own the whole stack</li>
+    </ul>
+  </div>
+</section>
+
+<section class="slide center title-slide">
+  <h1>Thank you! 🎉</h1>
+  <p class="big">Your Node-RED and broker stay online. Keep building.</p>
+  <p class="muted">Code, guides and slides: <b class="accent">e-labinnovations.github.io/iot-workshop</b></p>
+  <p class="muted small">Feedback form: &lt;QR / link&gt;</p>
+</section>
+
+</div>
+<div id="bar"></div>
+<div id="help">← → navigate · F fullscreen</div>
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('.slide')];
+  const stage = document.getElementById('stage');
+  const bar = document.getElementById('bar');
+  slides.forEach((s, i) => s.dataset.n = `${i + 1} / ${slides.length}`);
+  let cur = 0;
+
+  function fit() {
+    const k = Math.min(innerWidth / 1280, innerHeight / 720);
+    stage.style.transform = `translate(-50%, -50%) scale(${k})`;
+  }
+  function show(i) {
+    cur = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, j) => s.classList.toggle('active', j === cur));
+    bar.style.width = `${((cur + 1) / slides.length) * 100}%`;
+    if (location.hash !== `#${cur + 1}`) history.replaceState(null, '', `#${cur + 1}`);
+  }
+  const fromHash = () => show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+
+  addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'l', 'j'].includes(e.key)) { e.preventDefault(); show(cur + 1); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'h', 'k'].includes(e.key)) { e.preventDefault(); show(cur - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key === 'f' || e.key === 'F') {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+    }
+  });
+  let x0 = null;
+  addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50) show(cur + (dx < 0 ? 1 : -1));
+    x0 = null;
+  });
+  addEventListener('resize', fit);
+  addEventListener('hashchange', fromHash);
+  fit(); fromHash();
+})();
+</script>
+</body>
+</html>
