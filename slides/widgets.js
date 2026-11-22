@@ -491,5 +491,36 @@
     },
   });
 
+  /* ------------------------------------------------------------ QR codes
+     <div class="qr" data-qr="site:docs/lab-guide.html" data-size="150" data-label="Lab guide"></div>
+     data-qr: "site[:path]" | "feedback" | "wifi" | a full URL */
+  const CFG = window.DECK_CONFIG || {};
+  const qrText = (spec) => {
+    if (spec === 'feedback') return CFG.feedback || '';
+    if (spec === 'wifi') {
+      const w = CFG.wifi || {}; if (!w.ssid || !w.pass) return '';
+      const esc = (v) => v.replace(/([\;,:"])/g, '\\$1');
+      return `WIFI:T:WPA;S:${esc(w.ssid)};P:${esc(w.pass)};;`;
+    }
+    if (spec.startsWith('site')) return (CFG.site || '').replace(/\/?$/, '/') + spec.replace(/^site:?/, '');
+    return spec;
+  };
+  const qrSvg = (text) => {
+    const q = window.qrcode(0, 'M'); q.addData(text); q.make();
+    const n = q.getModuleCount(), m = 4; let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
+    return `<svg viewBox="0 0 ${n + 2 * m} ${n + 2 * m}" shape-rendering="crispEdges" role="img" aria-label="QR code: ${text.replace(/"/g, '&quot;')}"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#14213d"/></svg>`;
+  };
+  document.querySelectorAll('[data-qr]').forEach((el) => {
+    const text = qrText(el.dataset.qr), size = +(el.dataset.size || 150), label = el.dataset.label || '';
+    if (!text || !window.qrcode) {
+      if (el.dataset.qr === 'wifi') { el.remove(); return; }   // no Wi-Fi configured: hide
+      el.innerHTML = `<div class="qr-missing" style="width:${size}px;height:${size}px">Set <code>${el.dataset.qr}</code> in DECK_CONFIG</div><span>${label}</span>`;
+      return;
+    }
+    const shown = el.dataset.show || text.replace(/^https?:\/\//, '').replace(/^WIFI:.*?S:(.*?);.*$/, 'Wi-Fi: $1');
+    el.innerHTML = `<div class="qr-box" style="width:${size}px;height:${size}px">${qrSvg(text)}</div><span>${label}</span>${el.hasAttribute('data-nourl') ? '' : `<small>${shown}</small>`}`;
+  });
+
   Deck.start();
 })();

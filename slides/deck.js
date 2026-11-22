@@ -28,6 +28,13 @@
   }
 
   const steps = (s) => [...s.querySelectorAll('.step')];
+  // "#12" = sheet 12, "#live" = the slide with id="live"
+  const fromHashIdx = () => {
+    const k = decodeURIComponent(location.hash.slice(1));
+    if (/^\d+$/.test(k)) return parseInt(k, 10) - 1;
+    const i = slides.findIndex((s) => s.id === k);
+    return i >= 0 ? i : 0;
+  };
 
   function callWidget(s, fn) {
     const name = s.dataset.widget;
@@ -108,7 +115,7 @@
   help.addEventListener('click', (e) => { if (e.target === help) help.classList.remove('show'); });
 
   addEventListener('resize', fit);
-  addEventListener('hashchange', () => show((parseInt(location.hash.slice(1), 10) || 1) - 1, { revealAll: true }));
+  addEventListener('hashchange', () => show(fromHashIdx(), { revealAll: true }));
 
   window.Deck = {
     widget(name, def) { widgets[name] = def; },
@@ -118,7 +125,7 @@
       if (window.lucide) window.lucide.createIcons({ attrs: { 'aria-hidden': 'true' } });
       fit();
       document.body.classList.add('instant');
-      show((parseInt(location.hash.slice(1), 10) || 1) - 1, { revealAll: !!location.hash && location.hash !== '#1' });
+      show(fromHashIdx(), { revealAll: !!location.hash && location.hash !== '#1' });
       requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('instant')));
     },
   };

@@ -22,5 +22,6 @@ Brand logos in `logos/` are from [Simple Icons](https://simpleicons.org/) v16.36
 
 - [Lucide](https://lucide.dev/) icons v1.70.0 (ISC)
 - [MQTT.js](https://github.com/mqttjs/MQTT.js) v5.16.1 (MIT)
+- [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) v2.0.4 by Kazuhiko Arase (MIT)
 - [Archivo](https://fonts.google.com/specimen/Archivo) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (SIL Open Font License), via Fontsource
 

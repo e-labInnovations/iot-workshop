@@ -7,6 +7,14 @@
 <meta name="description" content="An interactive introduction to the Internet of Things with ESP32, MQTT and Node-RED, by Mohammed Ashad and Jemshihas.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="deck.css">
+<script>
+  /* Edit these before the workshop. QR codes are generated from them. */
+  window.DECK_CONFIG = {
+    site: 'https://e-labinnovations.github.io/iot-workshop/',
+    feedback: '',                      // e.g. your Google Form link
+    wifi: { ssid: '', pass: '' },      // workshop router; the Wi-Fi QR appears only when both are set
+  };
+</script>
 </head>
 <body>
 <div id="stage">
@@ -31,6 +39,10 @@
   <div class="hosts">
     <div class="host"><span class="av">MA</span><div>Mohammed Ashad<small>Embedded &amp; IoT developer</small></div></div>
     <div class="host"><span class="av">J</span><div>Jemshihas<small>Faculty</small></div></div>
+  </div>
+  <div class="qr-row" style="position:absolute;right:64px;bottom:84px">
+    <div class="qr" data-qr="wifi" data-size="130" data-label="Join the workshop Wi-Fi"></div>
+    <div class="qr" data-qr="site" data-size="130" data-label="Slides, labs and code" data-show="e-labinnovations.github.io/iot-workshop"></div>
   </div>
 </section>
 
@@ -291,7 +303,8 @@ digitalWrite(LED, LOW);  <span class="f">delay</span>(<span class="n">1000</span
       <li>Stuck at <code>Connecting…</code>? Hold <b>BOOT</b></li>
       <li>Open the Serial Monitor at <b>115200</b> baud</li>
     </ol>
-    <div class="sheet soft"><h3><i data-lucide="sparkles"></i>Try this</h3><ul class="small"><li>Make it blink faster</li><li>Blink SOS in Morse code</li><li>Print the uptime using <code>millis()</code></li></ul></div>
+    <div><div class="sheet soft"><h3><i data-lucide="sparkles"></i>Try this</h3><ul class="small"><li>Make it blink faster</li><li>Blink SOS in Morse code</li><li>Print the uptime using <code>millis()</code></li></ul></div>
+      <div class="qr mt" data-qr="site:docs/lab-guide.html" data-size="120" data-label="Lab guide (all labs)" data-show="…/iot-workshop/docs/lab-guide.html"></div></div>
   </div>
   <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> the blue LED blinks and the chip info is printed</span></div>
 </section>
@@ -558,7 +571,7 @@ mqtt.<span class="f">connect</span>(id, <span class="s">"esp32"</span>, PASSWORD
   </div>
 </section>
 
-<section class="slide" data-widget="livemqtt" data-title="Live: MQTT over WebSocket">
+<section class="slide" id="live" data-widget="livemqtt" data-title="Live: MQTT over WebSocket">
   <h2>Live: this slide is an MQTT client</h2>
   <div class="live">
     <div class="form">
@@ -568,9 +581,10 @@ mqtt.<span class="f">connect</span>(id, <span class="s">"esp32"</span>, PASSWORD
       <div><label for="lv-pt">Publish to</label><input id="lv-pt" class="field f-ptopic" value="iotws/demo/hello"></div>
       <div><label for="lv-pl">Message</label><input id="lv-pl" class="field f-payload" value="Hello from the slides!"></div>
       <div><button class="btn" data-act="publish" type="button"><i data-lucide="send"></i> Publish</button></div>
-<pre style="font-size:13.5px;margin-top:4px"><span class="k">const</span> c = mqtt.<span class="f">connect</span>(<span class="s">"wss://…:8084/mqtt"</span>);
-c.<span class="f">subscribe</span>(<span class="s">"iotws/demo/#"</span>);
-c.<span class="f">on</span>(<span class="s">"message"</span>, (t, m) =&gt; show(t, m));</pre>
+<div class="row" style="align-items:center;gap:16px;margin-top:4px">
+        <div class="qr" data-qr="site:slides/#live" data-size="118" data-nourl></div>
+        <p class="small" style="margin:0">Scan to open <b>this same client on your phone</b>. Connect, publish, and watch your message appear on the projector.</p>
+      </div>
     </div>
     <div class="log"><div class="sys">Messages will appear here. Try publishing from MQTTX on your phone to iotws/demo/anything.</div></div>
   </div>
@@ -633,6 +647,7 @@ button.<span class="f">onclick</span> = () =&gt; ws.<span class="f">send</span>(
         <li>User <code>nodered</code> and its password</li>
         <li>Console → Online Test → subscribe to <code>ws/&lt;group&gt;/#</code></li>
       </ul>
+      <div class="qr mt" data-qr="site:docs/student-setup.html" data-size="120" data-label="Setup guide (if you missed a step)" data-show="…/iot-workshop/docs/student-setup.html"></div>
     </div>
   </div>
 </section>
@@ -705,7 +720,7 @@ button.<span class="f">onclick</span> = () =&gt; ws.<span class="f">send</span>(
         <li>Credentials are stored unencrypted: never use personal passwords</li>
         <li>Your editor is on the public internet: choose a strong password</li>
       </ul>
-      <p class="tiny mt">Guide: elabins.com/blog/run-node-red-247-for-free-on-render-with-turso-or-neon</p>
+      <div class="qr mt" data-qr="https://elabins.com/blog/run-node-red-247-for-free-on-render-with-turso-or-neon" data-show="elabins.com/blog/…render-with-turso-or-neon" data-size="120" data-label="Step-by-step setup guide"></div>
     </div>
   </div>
 </section>
@@ -906,7 +921,11 @@ button.<span class="f">onclick</span> = () =&gt; ws.<span class="f">send</span>(
     <div class="host"><span class="av">MA</span><div>Mohammed Ashad</div></div>
     <div class="host"><span class="av">J</span><div>Jemshihas</div></div>
   </div>
-  <p class="tiny mt">Feedback form: &lt;add link&gt;<br>Photo credits: <a href="https://github.com/e-labInnovations/iot-workshop/blob/main/slides/assets/CREDITS.md">slides/assets/CREDITS.md</a></p>
+  <div class="qr-row" style="position:absolute;right:64px;bottom:84px">
+    <div class="qr" data-qr="site" data-size="150" data-label="Everything from today" data-show="e-labinnovations.github.io/iot-workshop"></div>
+    <div class="qr" data-qr="feedback" data-size="150" data-label="Tell us how it went"></div>
+  </div>
+  <p class="tiny mt">Photo credits: <a href="https://github.com/e-labInnovations/iot-workshop/blob/main/slides/assets/CREDITS.md">slides/assets/CREDITS.md</a></p>
 </section>
 
 </div>
@@ -932,6 +951,7 @@ button.<span class="f">onclick</span> = () =&gt; ws.<span class="f">send</span>(
 
 <script src="assets/lib/lucide.min.js"></script>
 <script src="assets/lib/mqtt.min.js"></script>
+<script src="assets/lib/qrcode.js"></script>
 <script src="deck.js"></script>
 <script src="widgets.js"></script>
 </body>
