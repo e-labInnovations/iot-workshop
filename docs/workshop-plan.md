@@ -26,7 +26,7 @@ By the end of the day every group can:
 
 | Item | Plan |
 |---|---|
-| Duration | 1 day, about 6.5 h including breaks (9:30 to 16:15) |
+| Duration | 1 day, about 7 h including breaks (9:30 to 16:30) |
 | Students | 32 to 40, groups of 4, so 8 to 10 groups |
 | Staff | 1 instructor + 1 volunteer per 3 to 4 groups (2 to 3 volunteers) |
 | Kit | 1 kit per group (see [hardware](hardware.md)) |
@@ -77,23 +77,27 @@ Setup guide for Node-RED on Render: [Run Node-RED 24/7 for free on Render with T
 
 ## 5. Schedule (day of)
 
-| Time | Block | What happens | Checkpoint |
-|---|---|---|---|
-| 9:30 | Welcome + IoT intro (slides 1 to 7) | What IoT is, today's architecture, groups and roles | Groups seated, kits opened |
-| 9:50 | **Lab 1**: Hello ESP32 | Install check, upload blink, Serial Monitor | ✅ LED blinks, chip info printed |
-| 10:15 | **Lab 2**: Sensors | Wire DHT11, LDR, button; read them | ✅ Real temperature/light values printed |
-| 10:50 | Break (15 min) | Volunteers fix stragglers | |
-| 11:05 | MQTT concepts (slides) + live demo | Pub/sub, topics, QoS, retain, LWT, TLS. Instructor publishes from MQTTX, students watch. | |
-| 11:30 | **Lab 3**: Wi-Fi | Connect to workshop Wi-Fi, read RSSI | ✅ IP address printed |
-| 11:45 | **Lab 4**: Publish to EMQX | Fill in broker details, publish sensor JSON | ✅ Messages visible in EMQX console / MQTTX |
-| 12:30 | Lunch (45 min) | Rotate roles after lunch | |
-| 13:15 | Node-RED tour (slides) | Nodes, wires, msg.payload, deploy, debug | |
-| 13:30 | **Lab 5**: Dashboard | Install dashboard, import starter flow, configure broker | ✅ Live gauges + chart on phone |
-| 14:15 | **Lab 6**: Two-way control | Upload `lab6_two_way_control`, LED switch, button toast, online/offline status | ✅ Dashboard switch toggles LED, button press shows toast |
-| 14:50 | Break (10 min) | | |
-| 15:00 | **Challenge** | Each group builds one automation (ideas in the [lab guide](lab-guide.md#challenge)) | ✅ Automation demoed to a volunteer |
-| 15:40 | Demos (2 min per group) + wrap-up | What they built, what broke, what's next. Feedback form. Certificates. | |
-| 16:15 | End | | |
+Sheet numbers refer to the [slides](../slides/) (type the number + Enter to jump).
+
+| Time | Block | Sheets | What happens | Checkpoint |
+|---|---|---|---|---|
+| 9:30 | Welcome, what IoT is | 1 to 6 | Hosts, today's journey, IoT loop, flip-card examples, the four layers, what we'll build | Groups seated, kits opened |
+| 9:50 | The device | 7 to 14 | Board explorer (why ESP32), ESP32 hotspot tour, setup()/loop(), **code simulator**, functions, delay() vs millis() game | |
+| 10:10 | **Lab 1**: Hello ESP32 | 15 | Upload blink, Serial Monitor | ✅ LED blinks, chip info printed |
+| 10:30 | Sensors + **Lab 2** | 16 to 18 | DHT11, LDR divider slider, button; wire and read | ✅ Real temperature/light values |
+| 11:05 | Break (15 min) | | Volunteers fix stragglers | |
+| 11:20 | **Lab 3**: Wi-Fi | 19 | Connect, read RSSI | ✅ IP address printed |
+| 11:35 | Messaging | 20 to 26 | **HTTP vs MQTT race**, pub/sub sandbox, topic design, **Last Will demo**, TLS | |
+| 12:05 | WebSockets | 27 to 29 | Upgrade handshake, **live MQTT-over-WebSocket client** (students publish from MQTTX on their phones), ESP32 WebSocket server | |
+| 12:20 | Lunch (45 min) | | Rotate roles after lunch | |
+| 13:05 | EMQX + **Lab 4** | 30 to 32 | Fill in broker details, publish sensor JSON | ✅ Messages visible in EMQX console |
+| 13:45 | Node-RED + **Lab 5** | 33 to 35 | Nodes and wires, Render/Neon, import starter flow | ✅ Live gauges + chart on phone |
+| 14:30 | Closing the loop + **Lab 6** | 36 to 37 | Decoupled switch demo, upload two-way firmware | ✅ Switch ↔ LED, button toast, online/offline |
+| 15:00 | Break (10 min) | | | |
+| 15:10 | Other platforms + **Challenge** | 38 to 39 | Dashboard alternatives (filter chips), then each group builds one automation | ✅ Automation demoed to a volunteer |
+| 15:40 | Your own IoT project | 40 to 43 | 9-step project approach, wireless picker, ideas and traps | |
+| 16:00 | Demos + wrap-up | 44 to 46 | 2 min per group, good habits, where next, feedback form, certificates | |
+| 16:30 | End | | | |
 
 **Buffer rule:** if more than a third of groups are behind at a checkpoint, the instructor solves it live on the projector and everyone catches up from the reference code. Never let the fast groups wait more than about 10 minutes: hand them the "Try this" extras at the end of each sketch.
 

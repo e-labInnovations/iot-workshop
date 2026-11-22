@@ -12,7 +12,7 @@ ESP32 + sensors ──MQTT/TLS──▶ EMQX Serverless ◀──MQTT/TLS── 
 
 | Path | What |
 |---|---|
-| [`slides/`](slides/index.html) | HTML slide deck (arrow keys, F = fullscreen, works offline, prints to PDF) |
+| [`slides/`](slides/index.html) | Interactive slide deck: code simulator, HTTP vs MQTT race, pub/sub sandbox, live MQTT-over-WebSocket client, project planner. Works offline (all assets bundled); arrow keys, F = fullscreen, ? = help |
 | [`docs/workshop-plan.md`](docs/workshop-plan.md) | Instructor plan: goals, timeline, schedule, risks, fallbacks |
 | [`docs/student-setup.md`](docs/student-setup.md) | Pre-workshop homework: accounts, Arduino IDE, Node-RED on Render, EMQX |
 | [`docs/lab-guide.md`](docs/lab-guide.md) | Labs 1 to 6 + challenge, with checkpoints |
