@@ -2,7 +2,13 @@
 """Generates starter-flow.json (single source of truth for the workshop flow).
 
     python3 build_flow.py            -> writes starter-flow.json
-    python3 build_flow.py --group g05 --broker broker.emqx.io --out test.json
+    python3 build_flow.py --group g05 --broker x.emqxsl.com --port 8883 --tls --out g05.json
+
+The flow follows the workshop's three stages:
+    1. HTTP          ESP32 POSTs JSON to /api/sensors, polls /api/led
+    2. MQTT          broker.emqx.io:1883, no TLS, no login (default)
+    3. MQTT + TLS    the group's own EMQX Serverless on 8883 with username/password
+Stage 3 only changes the broker config node; every MQTT node stays the same.
 
 Students never need to run this; they import starter-flow.json.
 """
@@ -11,9 +17,9 @@ import json
 
 p = argparse.ArgumentParser()
 p.add_argument("--group", default="g01")
-p.add_argument("--broker", default="YOUR-DEPLOYMENT.emqxsl.com")
-p.add_argument("--port", default="8883")
-p.add_argument("--no-tls", action="store_true")
+p.add_argument("--broker", default="broker.emqx.io")
+p.add_argument("--port", default="1883")
+p.add_argument("--tls", action="store_true", help="stage 3: TLS (port 8883)")
 p.add_argument("--sim", action="store_true", help="enable the simulator tab")
 p.add_argument("--out", default="starter-flow.json")
 a = p.parse_args()
@@ -30,11 +36,17 @@ add = nodes.append
 
 # ---------------------------------------------------------------- tabs
 add({"id": TAB, "type": "tab", "label": "IoT Workshop", "disabled": False,
-     "info": "ESP32 -> EMQX -> Node-RED dashboard.\n\n"
-             "1. Double-click the **EMQX** broker config: set your deployment address, "
-             "username and password (Security tab).\n"
-             f"2. Every MQTT node uses the group prefix `ws/{G}/`. Change `{G}` to your group id "
-             "(Ctrl+F helps).\n3. Deploy, then open /dashboard."})
+     "info": "ESP32 -> Node-RED dashboard, in three stages.\n\n"
+             "**Stage 1, HTTP** (top half). Nothing to set up. The ESP32 POSTs JSON to "
+             "`/api/sensors` and polls `/api/led`. Open `/api/sensors` in a browser to see "
+             "the last reading.\n\n"
+             "**Stage 2, MQTT** (bottom half). The broker config points at the public "
+             "`broker.emqx.io:1883`: no TLS, no login, anyone can read your topics.\n\n"
+             "**Stage 3, MQTT + TLS**. Double-click the **MQTT broker** config and change only it: "
+             "Server = your EMQX Serverless address, Port `8883`, tick **Use TLS** "
+             "(TLS config *System CAs*), and on the Security tab the username and password.\n\n"
+             f"Every MQTT node uses the group prefix `ws/{G}/`. Change `{G}` to your group id "
+             "(Ctrl+F helps). Deploy, then open /dashboard."})
 add({"id": SIM, "type": "tab", "label": "Simulator (no hardware)", "disabled": not a.sim,
      "info": "Pretends to be an ESP32. Enable this tab (double-click the tab > Enabled) "
              "if your board is not ready yet. Disable it again once the real ESP32 is online."})
@@ -43,9 +55,9 @@ add({"id": SIM, "type": "tab", "label": "Simulator (no hardware)", "disabled": n
 add({"id": TLS, "type": "tls-config", "name": "System CAs", "cert": "", "key": "", "ca": "",
      "certname": "", "keyname": "", "caname": "", "servername": "", "verifyservercert": True,
      "alpnprotocol": ""})
-add({"id": BROKER, "type": "mqtt-broker", "name": "EMQX", "broker": a.broker, "port": a.port,
-     "tls": "" if a.no_tls else TLS, "clientid": "", "autoConnect": True,
-     "usetls": not a.no_tls, "protocolVersion": "4", "keepalive": "60", "cleansession": True,
+add({"id": BROKER, "type": "mqtt-broker", "name": "MQTT broker", "broker": a.broker, "port": a.port,
+     "tls": TLS if a.tls else "", "clientid": "", "autoConnect": True,
+     "usetls": a.tls, "protocolVersion": "4", "keepalive": "60", "cleansession": True,
      "autoUnsubscribe": True, "birthTopic": "", "birthQos": "0", "birthRetain": "false",
      "birthPayload": "", "birthMsg": {}, "closeTopic": "", "closeQos": "0",
      "closeRetain": "false", "closePayload": "", "closeMsg": {}, "willTopic": "",
@@ -108,9 +120,10 @@ def text(id_, label, order, x, y):
          "color": "#334155", "wrapText": False, "className": "", "x": x, "y": y, "wires": []})
 
 # ---------------------------------------------------------------- main tab
-comment("ws_c1", "1) Sensors: ESP32 -> EMQX -> here", 190, 40,
+comment("ws_c1", "Stage 2 + 3) MQTT sensors: ESP32 -> broker -> here", 230, 40,
         f"Subscribes to ws/{G}/sensors (JSON). The function splits it into one message per "
-        "reading, with msg.topic as the series name for the chart.")
+        "reading, with msg.topic as the series name for the chart. Stage 1 (HTTP) feeds the "
+        "same function, so the dashboard works in every stage.")
 mqtt_in("ws_in_sensors", "sensors", 130, 100, ["ws_fn_split", "ws_dbg_sensors"], datatype="json")
 debug("ws_dbg_sensors", "raw sensor JSON", 380, 60)
 add({"id": "ws_fn_split", "type": "function", "z": TAB, "name": "split readings",
@@ -146,7 +159,7 @@ add({"id": "ws_chart", "type": "ui-chart", "z": TAB, "group": G_HIST, "name": "h
      "gridColorDefault": True, "width": 9, "height": 5, "className": "",
      "interpolation": "linear", "x": 610, "y": 200, "wires": [[]]})
 
-comment("ws_c2", "2) Device status + control (two-way)", 200, 280,
+comment("ws_c2", "MQTT device status + control (two-way)", 210, 280,
         "The switch is 'decoupled': it shows the state the ESP32 REPORTS on led/state, "
         "not just what you clicked. Clicking it publishes ON/OFF to led/set.")
 mqtt_in("ws_in_status", "status", 130, 340, ["ws_t_status"], datatype="utf8")
@@ -158,7 +171,7 @@ add({"id": "ws_sw_led", "type": "ui-switch", "z": TAB, "name": "LED", "label": "
      "topic": "topic", "topicType": "msg", "style": "", "className": "", "layout": "row-spread",
      "clickableArea": "switch", "onvalue": "ON", "onvalueType": "str", "onicon": "",
      "oncolor": "", "offvalue": "OFF", "offvalueType": "str", "officon": "", "offcolor": "",
-     "x": 350, "y": 400, "wires": [["ws_out_ledset"]]})
+     "x": 350, "y": 400, "wires": [["ws_out_ledset", "ws_h_ledcmd"]]})
 mqtt_out("ws_out_ledset", "led/set", 540, 400)
 mqtt_in("ws_in_button", "button", 130, 460, ["ws_notify"], datatype="utf8")
 add({"id": "ws_notify", "type": "ui-notification", "z": TAB, "ui": UI_BASE,
@@ -167,12 +180,95 @@ add({"id": "ws_notify", "type": "ui-notification", "z": TAB, "ui": UI_BASE,
      "allowConfirm": False, "confirmText": "Confirm", "raw": False, "className": "",
      "name": "button toast", "x": 370, "y": 460, "wires": []})
 
+# ---------------------------------------------------------------- stage 1: HTTP (same tab, top)
+# Everything above is shifted down by MQTT_Y so the HTTP stage sits on top.
+MQTT_Y = 340
+for n in nodes:
+    if n.get("z") == TAB and "y" in n:
+        n["y"] += MQTT_Y
+
+def http_in(id_, method, url, x, y, wires, name=None):
+    add({"id": id_, "type": "http in", "z": TAB, "name": name or f"{method.upper()} {url}",
+         "url": url, "method": method, "upload": False, "skipBodyParsing": False,
+         "swaggerDoc": "", "x": x, "y": y, "wires": [wires]})
+
+def func(id_, name, code, x, y, wires, outputs=1, labels=None, z=TAB):
+    add({"id": id_, "type": "function", "z": z, "name": name, "func": code,
+         "outputs": outputs, "timeout": 0, "noerr": 0, "initialize": "", "finalize": "",
+         "libs": [], "outputLabels": labels or [], "x": x, "y": y, "wires": wires})
+
+comment("ws_hc1", "Stage 1) HTTP: ESP32 POSTs JSON to /api/sensors", 230, 40,
+        "The ESP32 sends the same JSON it would publish on MQTT:\n\n"
+        "    POST /api/sensors  {\"temperature\":27.5,\"humidity\":61,\"light\":40,\"led\":false,...}\n\n"
+        "The reply carries the LED the dashboard wants: {\"ok\":true,\"led\":\"ON\"}.\n\n"
+        "Note: these endpoints have no login. Anyone who knows the URL can post fake "
+        "readings. MQTT with a username and password (stage 3) fixes that.")
+http_in("ws_h_post", "post", "/api/sensors", 140, 100, ["ws_h_body"])
+func("ws_h_body", "check + remember",
+     "let d = msg.payload;\n"
+     "if (typeof d === \"string\") { try { d = JSON.parse(d); } catch (e) { d = null; } }\n"
+     "if (!d || typeof d !== \"object\") {\n"
+     "    msg.statusCode = 400;\n"
+     "    msg.payload = { ok: false, error: \"send JSON with Content-Type: application/json\" };\n"
+     "    return [null, null, msg];\n"
+     "}\n"
+     "flow.set(\"last\", { ...d, at: new Date().toISOString() });\n"
+     "// reply on the same request: tell the ESP32 what the dashboard wants\n"
+     "msg.statusCode = 200;\n"
+     "const readings = { payload: d };\n"
+     "const reported = (d.led === undefined) ? null : { payload: d.led ? \"ON\" : \"OFF\" };\n"
+     "msg.payload = { ok: true, led: flow.get(\"led_cmd\") || \"OFF\" };\n"
+     "return [readings, reported, msg];",
+     360, 100, [["ws_fn_split", "ws_h_dbg", "ws_h_alive"], ["ws_sw_led"], ["ws_h_resp"]],
+     outputs=3, labels=["readings", "LED the board reports", "HTTP reply"])
+debug("ws_h_dbg", "HTTP body", 610, 60)
+add({"id": "ws_h_alive", "type": "trigger", "z": TAB, "name": "online until 30 s of silence",
+     "op1": "online (HTTP)", "op2": "offline: no POST for 30 s", "op1type": "str",
+     "op2type": "str", "duration": "30", "extend": True, "overrideDelay": False, "units": "s",
+     "reset": "", "bytopic": "all", "topic": "topic", "outputs": 1, "x": 650, "y": 140,
+     "wires": [["ws_t_status"]]})
+add({"id": "ws_h_resp", "type": "http response", "z": TAB, "name": "reply", "statusCode": "",
+     "headers": {}, "x": 870, "y": 200, "wires": []})
+
+http_in("ws_h_get_led", "get", "/api/led", 130, 200, ["ws_h_led"])
+func("ws_h_led", "wanted LED",
+     "// the ESP32 polls this: Node-RED cannot call the board, it sits behind the router\n"
+     "msg.payload = flow.get(\"led_cmd\") || \"OFF\";\n"
+     "msg.headers = { \"Content-Type\": \"text/plain\", \"Cache-Control\": \"no-store\" };\n"
+     "return msg;", 360, 200, [["ws_h_resp"]])
+http_in("ws_h_get_last", "get", "/api/sensors", 140, 240, ["ws_h_last"])
+func("ws_h_last", "last reading",
+     "// open https://<your-app>.onrender.com/api/sensors in a browser\n"
+     "msg.payload = flow.get(\"last\") || { error: \"nothing posted yet\" };\n"
+     "msg.headers = { \"Cache-Control\": \"no-store\" };\n"
+     "return msg;", 360, 240, [["ws_h_resp"]])
+add({"id": "ws_h_ledcmd", "type": "change", "z": TAB, "name": "remember wanted LED",
+     "rules": [{"t": "set", "p": "led_cmd", "pt": "flow", "to": "payload", "tot": "msg"}],
+     "action": "", "property": "", "from": "", "to": "", "reg": False,
+     "x": 790, "y": 400 + MQTT_Y + 50, "wires": [[]]})
+comment("ws_hc2", "The LED switch below also feeds GET /api/led", 230, 290,
+        "Clicking the dashboard switch stores ON/OFF in flow.led_cmd (for HTTP) and "
+        "publishes it to led/set (for MQTT).")
+
 # ---------------------------------------------------------------- simulator tab
-comment("ws_sc1", "Fake ESP32: publishes like lab6_two_way_control.ino", 230, 40, z=SIM)
+comment("ws_sc1", "Fake ESP32: talks HTTP or MQTT, like the real firmware", 240, 40,
+        "Click **use HTTP** or **use MQTT** to pick the stage. HTTP mode posts to this "
+        "Node-RED's own /api/sensors and takes the wanted LED from the reply.", z=SIM)
 add({"id": "ws_sim_tick", "type": "inject", "z": SIM, "name": "every 5 s",
      "props": [{"p": "payload"}], "repeat": "5", "crontab": "", "once": True, "onceDelay": "1",
      "topic": "", "payload": "", "payloadType": "date", "x": 140, "y": 100,
      "wires": [["ws_sim_fake"]]})
+for i, mode in enumerate(["http", "mqtt"]):
+    add({"id": f"ws_sim_mode_{mode}", "type": "inject", "z": SIM, "name": f"use {mode.upper()}",
+         "props": [{"p": "payload"}], "repeat": "", "crontab": "", "once": mode == "http",
+         "onceDelay": "0.5", "topic": "", "payload": mode, "payloadType": "str",
+         "x": 130 + i * 140, "y": 300, "wires": [["ws_sim_setmode"]]})
+add({"id": "ws_sim_setmode", "type": "function", "z": SIM, "name": "set mode",
+     "func": "flow.set(\"mode\", msg.payload);\n"
+             "node.status({ fill: \"blue\", shape: \"dot\", text: msg.payload });\n"
+             "return null;",
+     "outputs": 0, "timeout": 0, "noerr": 0, "initialize": "", "finalize": "", "libs": [],
+     "x": 470, "y": 300, "wires": []})
 add({"id": "ws_sim_fake", "type": "function", "z": SIM, "name": "fake readings",
      "func": "const start = context.get(\"start\") || Date.now();\n"
              "context.set(\"start\", start);\n"
@@ -186,9 +282,27 @@ add({"id": "ws_sim_fake", "type": "function", "z": SIM, "name": "fake readings",
              "    rssi: -55 - Math.round(Math.random() * 10),\n"
              "    uptime: Math.round((Date.now() - start) / 1000)\n"
              "};\n"
-             "return msg;",
-     "outputs": 1, "timeout": 0, "noerr": 0, "initialize": "", "finalize": "", "libs": [],
-     "x": 330, "y": 100, "wires": [["ws_sim_out_sensors"]]})
+             "if (flow.get(\"mode\") !== \"http\") return [msg, null];\n"
+             "// same machine: post to our own http-in node\n"
+             "msg.url = \"http://127.0.0.1:\" + (env.get(\"PORT\") || 1880) + \"/api/sensors\";\n"
+             "msg.method = \"POST\";\n"
+             "return [null, msg];",
+     "outputs": 2, "outputLabels": ["MQTT", "HTTP"], "timeout": 0, "noerr": 0, "initialize": "", "finalize": "", "libs": [],
+     "x": 330, "y": 100, "wires": [["ws_sim_out_sensors"], ["ws_sim_post"]]})
+add({"id": "ws_sim_post", "type": "http request", "z": SIM, "name": "POST /api/sensors",
+     "method": "use", "ret": "obj", "paytoqs": "ignore", "url": "", "tls": "",
+     "persist": False, "proxy": "", "insecureHTTPParser": False, "authType": "",
+     "senderr": False, "headers": [], "x": 550, "y": 360, "wires": [["ws_sim_reply"]]})
+add({"id": "ws_sim_reply", "type": "function", "z": SIM, "name": "LED from reply",
+     "func": "if (msg.statusCode !== 200 || !msg.payload || !msg.payload.led) {\n"
+             "    node.status({ fill: \"red\", shape: \"ring\", text: \"HTTP \" + msg.statusCode });\n"
+             "    return null;\n"
+             "}\n"
+             "flow.set(\"led\", msg.payload.led);\n"
+             "node.status({ fill: msg.payload.led === \"ON\" ? \"yellow\" : \"grey\", shape: \"dot\", text: \"LED \" + msg.payload.led });\n"
+             "return null;",
+     "outputs": 0, "timeout": 0, "noerr": 0, "initialize": "", "finalize": "", "libs": [],
+     "x": 760, "y": 360, "wires": []})
 mqtt_out("ws_sim_out_sensors", "sensors", 530, 100, z=SIM, name="sensors")
 add({"id": "ws_sim_online", "type": "inject", "z": SIM, "name": "online",
      "props": [{"p": "payload"}], "repeat": "", "crontab": "", "once": True, "onceDelay": "1",
@@ -217,4 +331,4 @@ with open(a.out, "w") as f:
     json.dump(nodes, f, indent=2, ensure_ascii=False)
     f.write("\n")
 print(f"wrote {a.out}: {len(nodes)} nodes, group={G}, broker={a.broker}:{a.port}, "
-      f"tls={not a.no_tls}, sim={a.sim}")
+      f"tls={a.tls}, sim={a.sim}")

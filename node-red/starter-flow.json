@@ -4,7 +4,7 @@
     "type": "tab",
     "label": "IoT Workshop",
     "disabled": false,
-    "info": "ESP32 -> EMQX -> Node-RED dashboard.\n\n1. Double-click the **EMQX** broker config: set your deployment address, username and password (Security tab).\n2. Every MQTT node uses the group prefix `ws/g01/`. Change `g01` to your group id (Ctrl+F helps).\n3. Deploy, then open /dashboard."
+    "info": "ESP32 -> Node-RED dashboard, in three stages.\n\n**Stage 1, HTTP** (top half). Nothing to set up. The ESP32 POSTs JSON to `/api/sensors` and polls `/api/led`. Open `/api/sensors` in a browser to see the last reading.\n\n**Stage 2, MQTT** (bottom half). The broker config points at the public `broker.emqx.io:1883`: no TLS, no login, anyone can read your topics.\n\n**Stage 3, MQTT + TLS**. Double-click the **MQTT broker** config and change only it: Server = your EMQX Serverless address, Port `8883`, tick **Use TLS** (TLS config *System CAs*), and on the Security tab the username and password.\n\nEvery MQTT node uses the group prefix `ws/g01/`. Change `g01` to your group id (Ctrl+F helps). Deploy, then open /dashboard."
   },
   {
     "id": "ws_sim_tab",
@@ -30,13 +30,13 @@
   {
     "id": "ws_broker",
     "type": "mqtt-broker",
-    "name": "EMQX",
-    "broker": "YOUR-DEPLOYMENT.emqxsl.com",
-    "port": "8883",
-    "tls": "ws_tls",
+    "name": "MQTT broker",
+    "broker": "broker.emqx.io",
+    "port": "1883",
+    "tls": "",
     "clientid": "",
     "autoConnect": true,
-    "usetls": true,
+    "usetls": false,
     "protocolVersion": "4",
     "keepalive": "60",
     "cleansession": true,
@@ -176,10 +176,10 @@
     "id": "ws_c1",
     "type": "comment",
     "z": "ws_main_tab",
-    "name": "1) Sensors: ESP32 -> EMQX -> here",
-    "info": "Subscribes to ws/g01/sensors (JSON). The function splits it into one message per reading, with msg.topic as the series name for the chart.",
-    "x": 190,
-    "y": 40,
+    "name": "Stage 2 + 3) MQTT sensors: ESP32 -> broker -> here",
+    "info": "Subscribes to ws/g01/sensors (JSON). The function splits it into one message per reading, with msg.topic as the series name for the chart. Stage 1 (HTTP) feeds the same function, so the dashboard works in every stage.",
+    "x": 230,
+    "y": 380,
     "wires": []
   },
   {
@@ -196,7 +196,7 @@
     "rh": 0,
     "inputs": 0,
     "x": 130,
-    "y": 100,
+    "y": 440,
     "wires": [
       [
         "ws_fn_split",
@@ -218,7 +218,7 @@
     "statusVal": "",
     "statusType": "auto",
     "x": 380,
-    "y": 60,
+    "y": 400,
     "wires": []
   },
   {
@@ -240,7 +240,7 @@
       "rssi"
     ],
     "x": 370,
-    "y": 140,
+    "y": 480,
     "wires": [
       [
         "ws_g_temp",
@@ -301,7 +301,7 @@
     "styleGlow": false,
     "className": "",
     "x": 620,
-    "y": 80,
+    "y": 420,
     "wires": []
   },
   {
@@ -343,7 +343,7 @@
     "styleGlow": false,
     "className": "",
     "x": 620,
-    "y": 120,
+    "y": 460,
     "wires": []
   },
   {
@@ -385,7 +385,7 @@
     "styleGlow": false,
     "className": "",
     "x": 610,
-    "y": 160,
+    "y": 500,
     "wires": []
   },
   {
@@ -445,7 +445,7 @@
     "className": "",
     "interpolation": "linear",
     "x": 610,
-    "y": 200,
+    "y": 540,
     "wires": [
       []
     ]
@@ -454,10 +454,10 @@
     "id": "ws_c2",
     "type": "comment",
     "z": "ws_main_tab",
-    "name": "2) Device status + control (two-way)",
+    "name": "MQTT device status + control (two-way)",
     "info": "The switch is 'decoupled': it shows the state the ESP32 REPORTS on led/state, not just what you clicked. Clicking it publishes ON/OFF to led/set.",
-    "x": 200,
-    "y": 280,
+    "x": 210,
+    "y": 620,
     "wires": []
   },
   {
@@ -474,7 +474,7 @@
     "rh": 0,
     "inputs": 0,
     "x": 130,
-    "y": 340,
+    "y": 680,
     "wires": [
       [
         "ws_t_status"
@@ -500,7 +500,7 @@
     "wrapText": false,
     "className": "",
     "x": 360,
-    "y": 340,
+    "y": 680,
     "wires": []
   },
   {
@@ -522,7 +522,7 @@
     "wrapText": false,
     "className": "",
     "x": 620,
-    "y": 240,
+    "y": 580,
     "wires": []
   },
   {
@@ -539,7 +539,7 @@
     "rh": 0,
     "inputs": 0,
     "x": 140,
-    "y": 400,
+    "y": 740,
     "wires": [
       [
         "ws_sw_led"
@@ -573,10 +573,11 @@
     "officon": "",
     "offcolor": "",
     "x": 350,
-    "y": 400,
+    "y": 740,
     "wires": [
       [
-        "ws_out_ledset"
+        "ws_out_ledset",
+        "ws_h_ledcmd"
       ]
     ]
   },
@@ -595,7 +596,7 @@
     "expiry": "",
     "broker": "ws_broker",
     "x": 540,
-    "y": 400,
+    "y": 740,
     "wires": []
   },
   {
@@ -612,7 +613,7 @@
     "rh": 0,
     "inputs": 0,
     "x": 130,
-    "y": 460,
+    "y": 800,
     "wires": [
       [
         "ws_notify"
@@ -638,16 +639,243 @@
     "className": "",
     "name": "button toast",
     "x": 370,
-    "y": 460,
+    "y": 800,
+    "wires": []
+  },
+  {
+    "id": "ws_hc1",
+    "type": "comment",
+    "z": "ws_main_tab",
+    "name": "Stage 1) HTTP: ESP32 POSTs JSON to /api/sensors",
+    "info": "The ESP32 sends the same JSON it would publish on MQTT:\n\n    POST /api/sensors  {\"temperature\":27.5,\"humidity\":61,\"light\":40,\"led\":false,...}\n\nThe reply carries the LED the dashboard wants: {\"ok\":true,\"led\":\"ON\"}.\n\nNote: these endpoints have no login. Anyone who knows the URL can post fake readings. MQTT with a username and password (stage 3) fixes that.",
+    "x": 230,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "ws_h_post",
+    "type": "http in",
+    "z": "ws_main_tab",
+    "name": "POST /api/sensors",
+    "url": "/api/sensors",
+    "method": "post",
+    "upload": false,
+    "skipBodyParsing": false,
+    "swaggerDoc": "",
+    "x": 140,
+    "y": 100,
+    "wires": [
+      [
+        "ws_h_body"
+      ]
+    ]
+  },
+  {
+    "id": "ws_h_body",
+    "type": "function",
+    "z": "ws_main_tab",
+    "name": "check + remember",
+    "func": "let d = msg.payload;\nif (typeof d === \"string\") { try { d = JSON.parse(d); } catch (e) { d = null; } }\nif (!d || typeof d !== \"object\") {\n    msg.statusCode = 400;\n    msg.payload = { ok: false, error: \"send JSON with Content-Type: application/json\" };\n    return [null, null, msg];\n}\nflow.set(\"last\", { ...d, at: new Date().toISOString() });\n// reply on the same request: tell the ESP32 what the dashboard wants\nmsg.statusCode = 200;\nconst readings = { payload: d };\nconst reported = (d.led === undefined) ? null : { payload: d.led ? \"ON\" : \"OFF\" };\nmsg.payload = { ok: true, led: flow.get(\"led_cmd\") || \"OFF\" };\nreturn [readings, reported, msg];",
+    "outputs": 3,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      "readings",
+      "LED the board reports",
+      "HTTP reply"
+    ],
+    "x": 360,
+    "y": 100,
+    "wires": [
+      [
+        "ws_fn_split",
+        "ws_h_dbg",
+        "ws_h_alive"
+      ],
+      [
+        "ws_sw_led"
+      ],
+      [
+        "ws_h_resp"
+      ]
+    ]
+  },
+  {
+    "id": "ws_h_dbg",
+    "type": "debug",
+    "z": "ws_main_tab",
+    "name": "HTTP body",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 610,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "ws_h_alive",
+    "type": "trigger",
+    "z": "ws_main_tab",
+    "name": "online until 30 s of silence",
+    "op1": "online (HTTP)",
+    "op2": "offline: no POST for 30 s",
+    "op1type": "str",
+    "op2type": "str",
+    "duration": "30",
+    "extend": true,
+    "overrideDelay": false,
+    "units": "s",
+    "reset": "",
+    "bytopic": "all",
+    "topic": "topic",
+    "outputs": 1,
+    "x": 650,
+    "y": 140,
+    "wires": [
+      [
+        "ws_t_status"
+      ]
+    ]
+  },
+  {
+    "id": "ws_h_resp",
+    "type": "http response",
+    "z": "ws_main_tab",
+    "name": "reply",
+    "statusCode": "",
+    "headers": {},
+    "x": 870,
+    "y": 200,
+    "wires": []
+  },
+  {
+    "id": "ws_h_get_led",
+    "type": "http in",
+    "z": "ws_main_tab",
+    "name": "GET /api/led",
+    "url": "/api/led",
+    "method": "get",
+    "upload": false,
+    "skipBodyParsing": false,
+    "swaggerDoc": "",
+    "x": 130,
+    "y": 200,
+    "wires": [
+      [
+        "ws_h_led"
+      ]
+    ]
+  },
+  {
+    "id": "ws_h_led",
+    "type": "function",
+    "z": "ws_main_tab",
+    "name": "wanted LED",
+    "func": "// the ESP32 polls this: Node-RED cannot call the board, it sits behind the router\nmsg.payload = flow.get(\"led_cmd\") || \"OFF\";\nmsg.headers = { \"Content-Type\": \"text/plain\", \"Cache-Control\": \"no-store\" };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [],
+    "x": 360,
+    "y": 200,
+    "wires": [
+      [
+        "ws_h_resp"
+      ]
+    ]
+  },
+  {
+    "id": "ws_h_get_last",
+    "type": "http in",
+    "z": "ws_main_tab",
+    "name": "GET /api/sensors",
+    "url": "/api/sensors",
+    "method": "get",
+    "upload": false,
+    "skipBodyParsing": false,
+    "swaggerDoc": "",
+    "x": 140,
+    "y": 240,
+    "wires": [
+      [
+        "ws_h_last"
+      ]
+    ]
+  },
+  {
+    "id": "ws_h_last",
+    "type": "function",
+    "z": "ws_main_tab",
+    "name": "last reading",
+    "func": "// open https://<your-app>.onrender.com/api/sensors in a browser\nmsg.payload = flow.get(\"last\") || { error: \"nothing posted yet\" };\nmsg.headers = { \"Cache-Control\": \"no-store\" };\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [],
+    "x": 360,
+    "y": 240,
+    "wires": [
+      [
+        "ws_h_resp"
+      ]
+    ]
+  },
+  {
+    "id": "ws_h_ledcmd",
+    "type": "change",
+    "z": "ws_main_tab",
+    "name": "remember wanted LED",
+    "rules": [
+      {
+        "t": "set",
+        "p": "led_cmd",
+        "pt": "flow",
+        "to": "payload",
+        "tot": "msg"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 790,
+    "y": 790,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "ws_hc2",
+    "type": "comment",
+    "z": "ws_main_tab",
+    "name": "The LED switch below also feeds GET /api/led",
+    "info": "Clicking the dashboard switch stores ON/OFF in flow.led_cmd (for HTTP) and publishes it to led/set (for MQTT).",
+    "x": 230,
+    "y": 290,
     "wires": []
   },
   {
     "id": "ws_sc1",
     "type": "comment",
     "z": "ws_sim_tab",
-    "name": "Fake ESP32: publishes like lab6_two_way_control.ino",
-    "info": "",
-    "x": 230,
+    "name": "Fake ESP32: talks HTTP or MQTT, like the real firmware",
+    "info": "Click **use HTTP** or **use MQTT** to pick the stage. HTTP mode posts to this Node-RED's own /api/sensors and takes the wanted LED from the reply.",
+    "x": 240,
     "y": 40,
     "wires": []
   },
@@ -677,12 +905,82 @@
     ]
   },
   {
+    "id": "ws_sim_mode_http",
+    "type": "inject",
+    "z": "ws_sim_tab",
+    "name": "use HTTP",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "0.5",
+    "topic": "",
+    "payload": "http",
+    "payloadType": "str",
+    "x": 130,
+    "y": 300,
+    "wires": [
+      [
+        "ws_sim_setmode"
+      ]
+    ]
+  },
+  {
+    "id": "ws_sim_mode_mqtt",
+    "type": "inject",
+    "z": "ws_sim_tab",
+    "name": "use MQTT",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "0.5",
+    "topic": "",
+    "payload": "mqtt",
+    "payloadType": "str",
+    "x": 270,
+    "y": 300,
+    "wires": [
+      [
+        "ws_sim_setmode"
+      ]
+    ]
+  },
+  {
+    "id": "ws_sim_setmode",
+    "type": "function",
+    "z": "ws_sim_tab",
+    "name": "set mode",
+    "func": "flow.set(\"mode\", msg.payload);\nnode.status({ fill: \"blue\", shape: \"dot\", text: msg.payload });\nreturn null;",
+    "outputs": 0,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 470,
+    "y": 300,
+    "wires": []
+  },
+  {
     "id": "ws_sim_fake",
     "type": "function",
     "z": "ws_sim_tab",
     "name": "fake readings",
-    "func": "const start = context.get(\"start\") || Date.now();\ncontext.set(\"start\", start);\nconst t = 27 + 3 * Math.sin(Date.now() / 60000) + Math.random();\nconst h = 60 + 10 * Math.cos(Date.now() / 90000) + Math.random() * 2;\nmsg.payload = {\n    temperature: Math.round(t * 10) / 10,\n    humidity: Math.round(h * 10) / 10,\n    light: Math.round(50 + 40 * Math.sin(Date.now() / 30000)),\n    led: flow.get(\"led\") === \"ON\",\n    rssi: -55 - Math.round(Math.random() * 10),\n    uptime: Math.round((Date.now() - start) / 1000)\n};\nreturn msg;",
-    "outputs": 1,
+    "func": "const start = context.get(\"start\") || Date.now();\ncontext.set(\"start\", start);\nconst t = 27 + 3 * Math.sin(Date.now() / 60000) + Math.random();\nconst h = 60 + 10 * Math.cos(Date.now() / 90000) + Math.random() * 2;\nmsg.payload = {\n    temperature: Math.round(t * 10) / 10,\n    humidity: Math.round(h * 10) / 10,\n    light: Math.round(50 + 40 * Math.sin(Date.now() / 30000)),\n    led: flow.get(\"led\") === \"ON\",\n    rssi: -55 - Math.round(Math.random() * 10),\n    uptime: Math.round((Date.now() - start) / 1000)\n};\nif (flow.get(\"mode\") !== \"http\") return [msg, null];\n// same machine: post to our own http-in node\nmsg.url = \"http://127.0.0.1:\" + (env.get(\"PORT\") || 1880) + \"/api/sensors\";\nmsg.method = \"POST\";\nreturn [null, msg];",
+    "outputs": 2,
+    "outputLabels": [
+      "MQTT",
+      "HTTP"
+    ],
     "timeout": 0,
     "noerr": 0,
     "initialize": "",
@@ -693,8 +991,51 @@
     "wires": [
       [
         "ws_sim_out_sensors"
+      ],
+      [
+        "ws_sim_post"
       ]
     ]
+  },
+  {
+    "id": "ws_sim_post",
+    "type": "http request",
+    "z": "ws_sim_tab",
+    "name": "POST /api/sensors",
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 550,
+    "y": 360,
+    "wires": [
+      [
+        "ws_sim_reply"
+      ]
+    ]
+  },
+  {
+    "id": "ws_sim_reply",
+    "type": "function",
+    "z": "ws_sim_tab",
+    "name": "LED from reply",
+    "func": "if (msg.statusCode !== 200 || !msg.payload || !msg.payload.led) {\n    node.status({ fill: \"red\", shape: \"ring\", text: \"HTTP \" + msg.statusCode });\n    return null;\n}\nflow.set(\"led\", msg.payload.led);\nnode.status({ fill: msg.payload.led === \"ON\" ? \"yellow\" : \"grey\", shape: \"dot\", text: \"LED \" + msg.payload.led });\nreturn null;",
+    "outputs": 0,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 760,
+    "y": 360,
+    "wires": []
   },
   {
     "id": "ws_sim_out_sensors",

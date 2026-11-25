@@ -1,5 +1,6 @@
 /*
  * Lab 6: Two-way IoT. Sensors go up, commands come down.
+ * Lab 7: same sketch; switch the EDIT ME block to your own EMQX Serverless (TLS + login).
  *
  * Publishes
  *   ws/<GROUP_ID>/sensors     JSON every 5 s
@@ -21,12 +22,21 @@
 // ====== EDIT ME ======
 #define WIFI_SSID     "IoT-Workshop"
 #define WIFI_PASS     "change-me"
-#define MQTT_HOST     "xxxxxxxx.ala.asia-southeast1.emqxsl.com"  // EMQX Overview page
-#define MQTT_PORT     8883                    // EMQX Serverless = 8883 (TLS only)
-#define MQTT_USER     "esp32"                 // EMQX > Access Control > Authentication
-#define MQTT_PASS     "change-me"
 #define GROUP_ID      "g01"                   // your group number, lowercase, no spaces
-#define USE_TLS       1                       // 1 = EMQX Serverless, 0 = Pi backup broker (port 1883)
+
+// Lab 5 + 6: public broker, no TLS, no login. Anyone can read ws/<GROUP_ID>/#
+#define MQTT_HOST     "broker.emqx.io"
+#define MQTT_PORT     1883
+#define MQTT_USER     ""                      // empty = no login
+#define MQTT_PASS     ""
+#define USE_TLS       0
+
+// Lab 7: your own EMQX Serverless (TLS only). Replace the five lines above with:
+//   #define MQTT_HOST  "xxxxxxxx.ala.asia-southeast1.emqxsl.com"  // EMQX Overview page
+//   #define MQTT_PORT  8883
+//   #define MQTT_USER  "esp32"                // EMQX > Access Control > Authentication
+//   #define MQTT_PASS  "your-password"
+//   #define USE_TLS    1
 #define TLS_INSECURE  0                       // 1 = skip certificate check (debugging only!)
 // =====================
 
@@ -56,6 +66,10 @@ String clientId;
 bool ledOn = false;
 unsigned long lastPublish = 0, lastMqttTry = 0, lastButtonChange = 0;
 int lastButton = HIGH;
+
+// No username -> connect without login (NULL), instead of logging in as ""
+const char* user() { return MQTT_USER[0] ? MQTT_USER : nullptr; }
+const char* pass() { return MQTT_USER[0] ? MQTT_PASS : nullptr; }
 
 String num(float v, int decimals) {
   return isnan(v) ? String("null") : String(v, decimals);
@@ -98,7 +112,7 @@ void connectWiFi() {
 bool connectMqtt() {
   Serial.printf("MQTT: connecting to %s:%d as %s ... ", MQTT_HOST, MQTT_PORT, clientId.c_str());
   // Last Will: if we vanish without saying goodbye, the broker publishes "offline" for us
-  if (!mqtt.connect(clientId.c_str(), MQTT_USER, MQTT_PASS, tStatus.c_str(), 1, true, "offline")) {
+  if (!mqtt.connect(clientId.c_str(), user(), pass(), tStatus.c_str(), 1, true, "offline")) {
     Serial.printf("failed, state=%d (see docs/troubleshooting.md)\n", mqtt.state());
     return false;
   }

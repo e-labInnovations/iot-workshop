@@ -39,61 +39,115 @@ Stuck for more than 5 minutes? Check [troubleshooting](troubleshooting.md), then
 
 ---
 
-## Lab 4: Publish to EMQX (45 min)
+## The three stages
 
-1. **Watch first.** In the EMQX console **Online Test** (or MQTTX), connect as `nodered` and subscribe to `ws/<group>/#`.
-2. Open `firmware/lab4_mqtt_publish` and fill in the **EDIT ME** block:
+Labs 4 to 7 send the same sensor JSON to the same dashboard. Only the way it travels changes:
 
-   ```cpp
-   #define WIFI_SSID   "IoT-Workshop"
-   #define WIFI_PASS   "........"
-   #define MQTT_HOST   "abc12345.ala.asia-southeast1.emqxsl.com"   // EMQX Overview
-   #define MQTT_PORT   8883
-   #define MQTT_USER   "esp32"
-   #define MQTT_PASS   "........"
-   #define GROUP_ID    "g05"
-   ```
-
-3. Upload. The Serial Monitor should show `MQTT: ... connected` and then a `PUB` line every 5 s.
-4. In the EMQX console you should see the JSON arrive on `ws/<group>/sensors`.
-
-✅ **Checkpoint 4:** your sensor JSON appears in the EMQX console / MQTTX.
-
-Think about it: what happens in the console when you unplug the ESP32? (Nothing yet... until Lab 6.)
+| Lab | How | Address | Encrypted | Login |
+|---|---|---|---|---|
+| 4 | HTTP POST | `https://<your-app>.onrender.com/api/sensors` | yes (HTTPS), server not checked | no |
+| 5, 6 | MQTT | `broker.emqx.io:1883` (public) | **no** | no |
+| 7 | MQTT + TLS | your EMQX Serverless, port `8883` | yes, server checked | yes |
 
 ---
 
-## Lab 5: Node-RED dashboard (45 min)
+## Lab 4: HTTP to your Node-RED (45 min)
+
+**Node-RED first**
 
 1. Open your Node-RED editor (`https://<your-app>.onrender.com` → **Open the flow editor**) and log in.
 2. If you haven't yet: **☰ → Manage palette → Install → @flowfuse/node-red-dashboard**.
-3. **☰ → Import**, paste the contents of [`node-red/starter-flow.json`](../node-red/starter-flow.json) (or select the file), and click **Import**.
-4. Configure the broker: double-click any purple MQTT node, then the ✏️ next to **Server = EMQX**:
-   - **Connection** tab: Server = your EMQX address, Port = `8883`, **Use TLS** ticked (TLS config = *System CAs*)
-   - **Security** tab: Username `nodered` and its password
-   - Click **Update**, then **Done**.
-5. Change the group id: every MQTT node's topic starts with `ws/g01/`. Change `g01` to your group id in all of them (the **Search** box, Ctrl+F, finds them).
-6. Click **Deploy**. The MQTT nodes should show a green *connected* dot.
-7. Open `https://<your-app>.onrender.com/dashboard` on your laptop **and on your phone**.
+3. **☰ → Import**, paste the contents of [`node-red/starter-flow.json`](../node-red/starter-flow.json) (or select the file), click **Import**, then **Deploy**.
+4. Open `https://<your-app>.onrender.com/dashboard` on your laptop **and on your phone**. The gauges are empty for now.
 
-ESP32 not ready? Double-click the **Simulator (no hardware)** tab, set it to **Enabled**, and deploy. It publishes fake data on your topics. Disable it again when your real board is online.
+**Then the ESP32**
 
-✅ **Checkpoint 5:** live gauges and the history chart update on your phone.
+5. Open `firmware/lab4_http_post` and fill in the **EDIT ME** block:
+
+   ```cpp
+   #define WIFI_SSID     "IoT-Workshop"
+   #define WIFI_PASS     "........"
+   #define NODE_RED_URL  "https://g05-red.onrender.com"   // your app, no trailing slash, no /red
+   #define HTTPS_CHECK   0
+   ```
+
+6. Upload. Every 5 s the Serial Monitor shows a line like
+   `POST {...} -> 200 in 2600 ms, reply {"ok":true,"led":"OFF"}`.
+7. Open `https://<your-app>.onrender.com/api/sensors` in a browser: that's your last reading.
+8. Flip the **LED** switch on the dashboard and count. The LED changes only on the **next** post, up to 5 s later.
+
+ESP32 not ready? Double-click the **Simulator (no hardware)** tab, set it to **Enabled**, deploy, then click the **use HTTP** button. It posts fake readings to your own `/api/sensors`. Disable it again when your real board is online.
+
+✅ **Checkpoint 4:** live gauges on your phone, and the switch reaches the LED within 5 s.
+
+Think about it: why can't Node-RED just tell the ESP32 "LED on" right away? (Your ESP32 sits behind the Wi-Fi router. Nobody on the internet can open a connection to it, so it has to keep asking.) And who else could post to your `/api/sensors`?
+
+---
+
+## Lab 5: Switch to MQTT (25 min)
+
+1. **Watch first.** On the projector, the live client subscribes to `ws/#` on the public broker.
+2. Open `firmware/lab5_mqtt_publish`. Copy your Wi-Fi settings and set `GROUP_ID`. Leave the broker lines as they are:
+
+   ```cpp
+   #define GROUP_ID      "g05"
+   #define MQTT_HOST     "broker.emqx.io"
+   #define MQTT_PORT     1883
+   #define MQTT_USER     ""          // no login
+   #define USE_TLS       0
+   ```
+
+3. Upload. The Serial Monitor shows `MQTT: ... connected`, then a `PUB` line every 5 s.
+4. In Node-RED, change the group id: every MQTT node's topic starts with `ws/g01/`. Change `g01` to your group id in all of them (the **Search** box, Ctrl+F, finds them). **Deploy.** The MQTT nodes show a green *connected* dot.
+5. Your dashboard updates again, now through MQTT. Find your group on the projector too.
+
+✅ **Checkpoint 5:** your readings reach the dashboard over MQTT, and the whole room can see them on the projector.
+
+That last part is the problem: port 1883 is plain text, and a public broker lets anyone subscribe. We fix it in Lab 7.
 
 ---
 
 ## Lab 6: Two-way control (35 min)
 
-1. Open `firmware/lab6_two_way_control`, copy your **EDIT ME** settings from Lab 4, and upload.
+1. Open `firmware/lab6_two_way_control`, copy your **EDIT ME** settings from Lab 5, and upload.
 2. On the dashboard:
    - **Device** should say `online`.
-   - Flip the **LED** switch. The LED on the board follows.
+   - Flip the **LED** switch. The LED on the board follows **instantly**. Compare that with Lab 4.
    - Press the **button** on the breadboard. A notification pops up and the LED toggles; the dashboard switch follows too.
 3. Unplug the ESP32 and wait about 45 s. **Device** changes to `offline`. That's the broker publishing your device's **Last Will**.
 
 Why does the switch wait for the ESP32? The switch is *decoupled*: it only shows what the device **reports** on `led/state`, not what you clicked. If the device is offline, the switch doesn't lie to you.
 
 ✅ **Checkpoint 6:** the dashboard switch controls the LED, the button shows a notification, and online/offline works.
+
+---
+
+## Lab 7: Secure it, TLS and a login (30 min)
+
+You need your EMQX Serverless details from [setup](student-setup.md#step-2-emqx-serverless-mqtt-broker-one-per-group): the address and the `esp32` and `nodered` passwords.
+
+1. **ESP32.** In `lab6_two_way_control`, replace the five broker lines with your own broker and upload:
+
+   ```cpp
+   #define MQTT_HOST     "abc12345.ala.asia-southeast1.emqxsl.com"   // EMQX Overview
+   #define MQTT_PORT     8883
+   #define MQTT_USER     "esp32"
+   #define MQTT_PASS     "........"
+   #define USE_TLS       1
+   ```
+
+   The board now checks the broker's certificate (`ca_cert.h`) and logs in.
+
+2. **Node-RED.** Double-click any purple MQTT node, then the ✏️ next to **Server = MQTT broker**:
+   - **Connection** tab: Server = your EMQX address, Port = `8883`, **Use TLS** ticked (TLS config = *System CAs*)
+   - **Security** tab: Username `nodered` and its password
+   - Click **Update**, **Done**, then **Deploy**. Every MQTT node reconnects through the new broker; nothing else changes.
+3. Check the dashboard and the LED switch: everything works as before.
+4. Look at the projector: your group's messages have stopped appearing on the public broker.
+
+✅ **Checkpoint 7:** dashboard, LED and online/offline work through your own broker, and your group is gone from the public one.
+
+Extra: set `HTTPS_CHECK 1` in `lab4_http_post` and upload it. Now the HTTP version also verifies the server (with `render_ca.h`). It still has no login, though.
 
 ---
 
@@ -112,4 +166,4 @@ Pick one (or invent your own) and demo it at the end:
 | **Relay**: switch a real (low-voltage!) load | relay module on GPIO 2; check active-LOW |
 | **Min/max today** shown on the dashboard | function node with `context.get/set`, `ui-text` |
 
-✅ **Checkpoint 7:** your automation works in front of a volunteer.
+✅ **Checkpoint 8:** your automation works in front of a volunteer.

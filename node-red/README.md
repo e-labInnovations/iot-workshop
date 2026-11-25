@@ -2,16 +2,43 @@
 
 `starter-flow.json` gives every group a working dashboard in a few minutes. It needs **@flowfuse/node-red-dashboard** (Dashboard 2.0) installed from the palette.
 
+The flow follows the workshop's three stages. The dashboard is the same in all three; only the way data reaches Node-RED changes.
+
+| Stage | ESP32 talks to | What you change in Node-RED |
+|---|---|---|
+| 1. HTTP | `https://<app>.onrender.com/api/sensors` | Nothing |
+| 2. MQTT | `broker.emqx.io:1883`, no TLS, no login | Nothing (the flow's default broker) |
+| 3. MQTT + TLS | Your own EMQX Serverless on `8883` | The **MQTT broker** config node only |
+
 ## Import
 
 1. ☰ → **Import** → select `starter-flow.json` → **Import**.
-2. Double-click the **EMQX** broker config: Server = your deployment address, Port `8883`, **Use TLS** ticked (TLS config *System CAs*), and on the **Security** tab the username `nodered` and its password.
-3. Replace `g01` with your group id in every MQTT node's topic.
-4. **Deploy**, then open `/dashboard`.
+2. Replace `g01` with your group id in every MQTT node's topic (Ctrl+F helps).
+3. **Deploy**, then open `/dashboard`.
+
+### Stage 3: switch to your own broker
+
+Double-click any MQTT node, then the pencil next to **MQTT broker**:
+
+- **Server**: your deployment address (`xxxxxxxx.ala.asia-southeast1.emqxsl.com`), **Port** `8883`
+- Tick **Use TLS**, TLS configuration *System CAs*
+- **Security** tab: the username `nodered` and its password
+
+Deploy. Every MQTT node reconnects through the new broker; nothing else changes.
 
 ## What's in it
 
-**Tab "IoT Workshop"**
+**Tab "IoT Workshop", top half: stage 1 (HTTP)**
+
+| Endpoint | Does |
+|---|---|
+| `POST /api/sensors` | ESP32 sends JSON (`{"temperature":27.5,"humidity":61,"light":40,"led":false,"rssi":-60,"uptime":12}`). Feeds the dashboard. Reply: `{"ok":true,"led":"ON"}`, the LED state the dashboard wants. Non-JSON gets `400`. |
+| `GET /api/led` | `ON` or `OFF` as plain text, for boards that poll instead of reading the POST reply |
+| `GET /api/sensors` | Last reading plus a timestamp. Open it in a phone browser. |
+
+The **Device** text shows `online (HTTP)` while posts arrive and `offline` after 30 s of silence. These endpoints have no login: anyone with the URL can post fake readings. That is the lead-in to MQTT with a username and password.
+
+**Tab "IoT Workshop", bottom half: stages 2 and 3 (MQTT)**
 
 | Subscribes to | Shows |
 |---|---|
@@ -20,15 +47,21 @@
 | `ws/g01/led/state` | LED switch (decoupled: shows the device's reported state) |
 | `ws/g01/button` | Pop-up notification |
 
-The LED switch publishes `ON`/`OFF` to `ws/g01/led/set`.
+The LED switch publishes `ON`/`OFF` to `ws/g01/led/set` and also stores it for `GET /api/led`, so one switch works in every stage.
 
-**Tab "Simulator (no hardware)"**: disabled by default. Enable it to fake an ESP32: it publishes sensors every 5 s, an `online` status, and answers `led/set` with `led/state`. Disable it when the real board is online.
+**Tab "Simulator (no hardware)"**: disabled by default. Enable it to fake an ESP32. Click **use HTTP** (the default) or **use MQTT**:
+
+- HTTP: posts readings to this Node-RED's own `/api/sensors` every 5 s and takes the LED from the reply.
+- MQTT: publishes sensors every 5 s, an `online` status, and answers `led/set` with `led/state`.
+
+Disable it when the real board is online.
 
 ## Regenerating
 
 `build_flow.py` generates the JSON (instructors only):
 
 ```bash
-python3 build_flow.py                                   # starter-flow.json
-python3 build_flow.py --group g05 --broker 192.168.0.10 --port 1883 --no-tls --out pi-g05.json
+python3 build_flow.py                                          # starter-flow.json (stage 1 + 2 defaults)
+python3 build_flow.py --group g05 --broker xxxx.emqxsl.com --port 8883 --tls --out g05.json
+python3 build_flow.py --group g05 --broker 192.168.0.10 --out pi-g05.json   # Pi backup, plain 1883
 ```

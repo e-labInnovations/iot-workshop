@@ -29,6 +29,8 @@ Your instructor gives you a **group id** like `g05`. Use it wherever you see `<g
 
 ## Step 2: EMQX Serverless MQTT broker (one per group)
 
+You use this broker in the last lab (Lab 7), when you secure your device. Set it up now anyway: on the day there is no time.
+
 1. Sign up at [emqx.com](https://www.emqx.com/en/cloud) and open the **Cloud Console**.
 2. **New Deployment → Serverless**. Pick the region closest to you, name it `iot-<group>`, and deploy. It's ready in about a minute.
 3. Open the deployment's **Overview** and note:
@@ -83,6 +85,8 @@ Short version:
 5. Open `https://<your-app>.onrender.com`, click **Open the flow editor** and log in.
 6. In the editor menu (☰) go to **Manage palette → Install**, search **@flowfuse/node-red-dashboard** and install it.
 
+You use this Node-RED from Lab 4 onwards: first the ESP32 sends its readings to it over HTTP, later over MQTT.
+
 **Check:** you can log in to your Node-RED editor and the dashboard nodes (blue, "dashboard 2") appear in the left palette.
 
 Good to know:
@@ -105,5 +109,5 @@ Send your instructor (form link from the instructor):
 ## Bring on the day
 
 - Laptops (charged) + chargers. At least 2 per group.
-- Steps 1 to 4 done and **all passwords written down** (EMQX users, Node-RED login).
+- Steps 1 to 4 done and **all passwords written down** (EMQX users, Node-RED login), plus your Node-RED address (`https://<your-app>.onrender.com`): the ESP32 needs it in Lab 4.
 - A phone, to open your dashboard.

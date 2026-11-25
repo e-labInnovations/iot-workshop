@@ -32,7 +32,13 @@ Each group's Node-RED keeps its flows in its own Docker volume. These editors ha
 
 ## Switch over on the day
 
-**ESP32** (`lab4_mqtt_publish` / `lab6_two_way_control`, EDIT ME block):
+**ESP32**, Lab 4 (`lab4_http_post`): point it at the group's Node-RED on the Pi. Plain `http://` works; the sketch picks a plain client for it.
+
+```cpp
+#define NODE_RED_URL  "http://192.168.0.10:1805"   // 18NN, NN = group number
+```
+
+Labs 5 and 6 (`lab5_mqtt_publish` / `lab6_two_way_control`, EDIT ME block):
 
 ```cpp
 #define WIFI_SSID   "IoT-Workshop"      // your router
@@ -43,6 +49,8 @@ Each group's Node-RED keeps its flows in its own Docker volume. These editors ha
 
 `MQTT_USER` / `MQTT_PASS` can stay as they are; the backup broker ignores them.
 
+Lab 7 (TLS + login) needs the internet. Offline, explain it on the slides and skip the hands-on part, or show it from your own phone hotspot.
+
 **Node-RED** (each group's editor at `http://<pi-ip>:18NN`, where NN = group number):
 
 - Broker config: Server `mosquitto` (the Docker service name), Port `1883`, **Use TLS unticked**, no username.
@@ -52,7 +60,7 @@ Each group's Node-RED keeps its flows in its own Docker volume. These editors ha
 
 ## Partial outage: only port 8883 is blocked
 
-If students' laptops have internet (so Render works) but the ESP32s can't reach EMQX on 8883, the quickest fix is still your own router on mobile data. If that's impossible, run the whole session on the Pi: the labs are identical.
+If students' laptops have internet (so Render works) but the ESP32s can't reach EMQX on 8883, the quickest fix is still your own router on mobile data. If only **1883** is blocked, run Labs 5 and 6 on `broker.emqx.io:8883` with `USE_TLS 1` (any username works there). If that's impossible, run the whole session on the Pi: the labs are identical.
 
 ## Using EMQX instead of Mosquitto (optional)
 

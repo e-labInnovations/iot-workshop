@@ -6,6 +6,12 @@
 ESP32 + sensors ──MQTT/TLS──▶ EMQX Serverless ◀──MQTT/TLS── Node-RED on Render ──▶ live dashboard
 ```
 
+You get there in three stages, with the same dashboard throughout:
+
+1. **HTTP**: the ESP32 POSTs readings to its own Node-RED (Lab 4)
+2. **MQTT**: the public `broker.emqx.io:1883`, no TLS, no login (Labs 5, 6)
+3. **MQTT + TLS**: the group's own EMQX Serverless with certificate check and login (Lab 7)
+
 ## Students
 
 1. **Before the workshop:** [Group setup](docs/student-setup.md) (about 45 min, do it as a group)

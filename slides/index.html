@@ -53,9 +53,9 @@
     <div class="stop step"><div class="dot"><i data-lucide="lightbulb"></i></div><b>Understand</b><span>What IoT is and how the pieces fit</span></div>
     <div class="stop step"><div class="dot"><i data-lucide="code-xml"></i></div><b>Program</b><span>Arduino basics on the ESP32</span><div class="labs">Lab 1</div></div>
     <div class="stop step"><div class="dot"><i data-lucide="thermometer"></i></div><b>Sense</b><span>Temperature, light, a button</span><div class="labs">Lab 2</div></div>
-    <div class="stop step"><div class="dot"><i data-lucide="wifi"></i></div><b>Connect</b><span>Wi-Fi, then MQTT to the cloud</span><div class="labs">Labs 3, 4</div></div>
-    <div class="stop step"><div class="dot"><i data-lucide="gauge"></i></div><b>Visualise</b><span>A live dashboard in Node-RED</span><div class="labs">Lab 5</div></div>
-    <div class="stop step"><div class="dot"><i data-lucide="toggle-right"></i></div><b>Control</b><span>Switch things from your phone</span><div class="labs">Lab 6</div></div>
+    <div class="stop step"><div class="dot"><i data-lucide="gauge"></i></div><b>Connect</b><span>Wi-Fi, then HTTP to your own dashboard</span><div class="labs">Labs 3, 4</div></div>
+    <div class="stop step"><div class="dot"><i data-lucide="toggle-right"></i></div><b>Go live</b><span>MQTT: instant control from your phone</span><div class="labs">Labs 5, 6</div></div>
+    <div class="stop step"><div class="dot"><i data-lucide="lock"></i></div><b>Lock it</b><span>TLS and a login on your own broker</span><div class="labs">Lab 7</div></div>
     <div class="stop step"><div class="dot"><i data-lucide="rocket"></i></div><b>Build yours</b><span>Your own automation, and how to plan a project</span></div>
   </div>
 </section>
@@ -394,11 +394,141 @@ Serial.<span class="f">println</span>(WiFi.<span class="f">localIP</span>());
 <section class="slide s-section" data-part="Messaging" data-title="Talking to the cloud">
   <div class="secno">Part 2</div>
   <h1>Talking to the cloud</h1>
-  <p class="lede">How devices send data and receive commands: HTTP, MQTT and WebSockets.</p>
+  <p class="lede">Three steps, each fixing a problem of the one before: HTTP, then MQTT, then MQTT with TLS.</p>
+</section>
+
+<section class="slide" data-title="Three steps">
+  <h2>Three steps to the cloud</h2>
+  <p class="lede">Same ESP32, same dashboard. Only the way the data travels changes.</p>
+  <div class="cols-3 mt">
+    <div class="sheet step">
+      <h3><i data-lucide="globe"></i>1. HTTP</h3>
+      <p class="small">ESP32 <b>POSTs</b> readings to your Node-RED, like a web form.</p>
+      <p class="small"><code>https://&lt;app&gt;.onrender.com</code></p>
+      <p class="small"><span class="pill">easy</span> <span class="pill no">slow commands</span> <span class="pill no">no login</span></p>
+      <div class="tiny mt">Lab 4</div>
+    </div>
+    <div class="sheet step">
+      <h3><i data-lucide="radio-tower"></i>2. MQTT</h3>
+      <p class="small">One open connection to a <b>broker</b>. Commands arrive instantly.</p>
+      <p class="small"><code>broker.emqx.io:1883</code></p>
+      <p class="small"><span class="pill">instant</span> <span class="pill no">plain text</span> <span class="pill no">anyone can read</span></p>
+      <div class="tiny mt">Labs 5, 6</div>
+    </div>
+    <div class="sheet step">
+      <h3><i data-lucide="lock"></i>3. MQTT + TLS</h3>
+      <p class="small">Your <b>own</b> EMQX broker: encrypted, server verified, password per device.</p>
+      <p class="small"><code>xxxx.emqxsl.com:8883</code></p>
+      <p class="small"><span class="pill">instant</span> <span class="pill">encrypted</span> <span class="pill">login</span></p>
+      <div class="tiny mt">Lab 7</div>
+    </div>
+  </div>
+  <p class="small muted mt step">Why not jump straight to step 3? EMQX Serverless accepts <b>only</b> TLS, so step 2 uses a public broker, and you'll see for yourself why that isn't enough.</p>
+</section>
+
+<section class="slide" data-title="Node-RED">
+  <h2>Node-RED: program by wiring boxes</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li class="step">Drag <b>nodes</b> onto the canvas and wire them together</li>
+        <li class="step">A <b>message</b> (<code>msg</code>) flows along the wires; the data is in <code>msg.payload</code></li>
+        <li class="step">Over 5,000 community nodes: MQTT, databases, Telegram, AI…</li>
+        <li class="step">Click <b>Deploy</b> to run it; the <b>debug</b> sidebar shows every message</li>
+      </ul>
+      <div class="logo-row mt"><img src="assets/logos/nodered.svg" alt="Node-RED"><span class="small muted">Created at IBM in 2013, open source, used in factories worldwide.</span></div>
+    </div>
+    <svg viewBox="0 0 520 330" class="step" aria-label="Example flow: mqtt in to function to gauge and chart">
+      <defs><path id="nr1" d="M150 75 C 200 75, 200 165, 250 165"/><path id="nr2" d="M370 165 C 410 165, 410 90, 440 90"/><path id="nr3" d="M370 165 C 410 165, 410 250, 440 250"/></defs>
+      <g fill="none" stroke="#8a96ad" stroke-width="3"><use href="#nr1"/><use href="#nr2"/><use href="#nr3"/></g>
+      <rect x="20" y="55" width="130" height="40" rx="6" fill="#d8bfd8" stroke="#14213d" stroke-width="1.5"/><text x="85" y="80" text-anchor="middle" font-size="15" font-family="Archivo">mqtt in</text>
+      <rect x="250" y="145" width="120" height="40" rx="6" fill="#fdd0a2" stroke="#14213d" stroke-width="1.5"/><text x="310" y="170" text-anchor="middle" font-size="15" font-family="Archivo">function</text>
+      <rect x="440" y="70" width="70" height="40" rx="6" fill="#bfdbfe" stroke="#14213d" stroke-width="1.5"/><text x="475" y="95" text-anchor="middle" font-size="15" font-family="Archivo">gauge</text>
+      <rect x="440" y="230" width="70" height="40" rx="6" fill="#bfdbfe" stroke="#14213d" stroke-width="1.5"/><text x="475" y="255" text-anchor="middle" font-size="15" font-family="Archivo">chart</text>
+      <circle r="7" fill="#f2b705" stroke="#14213d"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#nr1"/></animateMotion></circle>
+      <circle r="7" fill="#f2b705" stroke="#14213d"><animateMotion dur="1.4s" begin="-.7s" repeatCount="indefinite"><mpath href="#nr2"/></animateMotion></circle>
+      <circle r="7" fill="#f2b705" stroke="#14213d"><animateMotion dur="1.4s" begin="-.7s" repeatCount="indefinite"><mpath href="#nr3"/></animateMotion></circle>
+      <text x="200" y="310" font-size="14" fill="#4a5878" font-family="JetBrains Mono">msg.payload = 28.4</text>
+    </svg>
+  </div>
+</section>
+
+<section class="slide" data-title="Node-RED on Render">
+  <h2>Your Node-RED, online 24/7 for free</h2>
+  <div class="cols">
+    <div>
+      <ul class="small">
+        <li class="step">Runs on <b>Render</b>'s free plan: 750 hours a month, enough to stay on all the time</li>
+        <li class="step">Flows, credentials and settings live in <b>Neon</b> (Postgres) or <b>Turso</b>, so restarts lose nothing</li>
+        <li class="step">A built-in keep-alive stops it from going to sleep</li>
+        <li class="step">Editor at <code>https://&lt;app&gt;.onrender.com</code>, dashboard at <code>…/dashboard</code></li>
+      </ul>
+      <div class="logo-row mt"><img src="assets/logos/render.svg" alt="Render"><img src="assets/logos/neon.svg" alt="Neon"><img src="assets/logos/turso.svg" alt="Turso"><img src="assets/logos/nodered.svg" alt="Node-RED"></div>
+    </div>
+    <div class="sheet">
+      <h3><i data-lucide="triangle-alert"></i>Good to know</h3>
+      <ul class="small">
+        <li>Values saved with <code>flow.set()</code> are lost on restart</li>
+        <li>Credentials are stored unencrypted: never use personal passwords</li>
+        <li>Your editor is on the public internet: choose a strong password</li>
+      </ul>
+      <div class="qr mt" data-qr="https://elabins.com/blog/run-node-red-247-for-free-on-render-with-turso-or-neon" data-show="elabins.com/blog/…render-with-turso-or-neon" data-size="120" data-label="Step-by-step setup guide"></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-title="HTTP: POST and reply">
+  <h2>Step 1: the ESP32 posts, Node-RED replies</h2>
+  <div class="hs-seq">
+    <div class="end"><i data-lucide="cpu"></i>ESP32</div>
+    <div class="msg r step"><span>POST /api/sensors  {"temperature":28.4, "led":false}</span></div>
+    <div class="end"><img src="assets/logos/nodered.svg" alt="" style="width:44px;height:44px;display:block;margin:0 auto 4px">Node-RED</div>
+    <div></div>
+    <div class="msg l step"><span>200  {"ok":true, "led":"ON"}</span></div>
+    <div></div>
+  </div>
+  <div class="cols mt">
+<pre class="step" style="font-size:15.5px">HTTPClient http;
+http.<span class="f">begin</span>(tlsClient, URL + <span class="s">"/api/sensors"</span>);
+http.<span class="f">addHeader</span>(<span class="s">"Content-Type"</span>, <span class="s">"application/json"</span>);
+<span class="k">int</span> code = http.<span class="f">POST</span>(json);     <span class="c">// ~2.5 s with HTTPS</span>
+String reply = http.<span class="f">getString</span>();
+<span class="k">if</span> (reply.<span class="f">indexOf</span>(<span class="s">"\"led\":\"ON\""</span>) &gt;= <span class="n">0</span>) setLed(<span class="k">true</span>);</pre>
+    <div>
+      <ul class="small">
+        <li class="step">Node-RED: <code>http in</code> → <code>function</code> → <code>http response</code>, already in the starter flow</li>
+        <li class="step">The reply carries the LED state the dashboard wants. Node-RED <b>can't call the ESP32</b>: it sits behind the Wi-Fi router.</li>
+        <li class="step">Render only speaks HTTPS, so it's encrypted, but nobody checks the server is really yours, and anyone with the URL can post.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide s-lab" data-title="Lab 4">
+  <div class="labno"><span>Lab</span><b>4</b><i data-lucide="globe"></i></div>
+  <h2>Send your data over HTTP</h2>
+  <div class="cols">
+    <ol class="steps">
+      <li>Node-RED: ☰ → Manage palette → install <code>@flowfuse/node-red-dashboard</code></li>
+      <li>☰ → Import → <code>node-red/starter-flow.json</code> → <b>Deploy</b></li>
+      <li>Open <code>firmware/lab4_http_post</code>, set Wi-Fi and <code>NODE_RED_URL</code>, upload</li>
+      <li>Serial Monitor: <code>POST … -&gt; 200</code> every 5 s</li>
+      <li>Open <code>/dashboard</code> on your phone and flip the LED switch. Count the seconds.</li>
+    </ol>
+    <div>
+<pre style="font-size:16px"><span class="c">// ====== EDIT ME ======</span>
+<span class="k">#define</span> WIFI_SSID    <span class="s">"IoT-Workshop"</span>
+<span class="k">#define</span> WIFI_PASS    <span class="s">"........"</span>
+<span class="k">#define</span> NODE_RED_URL <span class="s">"https://g05.onrender.com"</span>
+<span class="k">#define</span> HTTPS_CHECK  <span class="n">0</span></pre>
+      <div class="sheet soft mt"><p class="small" style="margin:0"><b>No hardware yet?</b> Enable the <b>Simulator</b> tab and click <b>use HTTP</b>. Open <code>/api/sensors</code> in a browser to see the last reading.</p></div>
+    </div>
+  </div>
+  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> gauges move on your phone, and the switch reaches the LED within 5 s</span></div>
 </section>
 
 <section class="slide" data-widget="race" data-title="Why not just HTTP?">
-  <h2>Why not just use HTTP, like websites do?</h2>
+  <h2>You felt it in Lab 4: HTTP has to keep asking</h2>
   <div class="race">
     <div class="lane lane-http">
       <h3>HTTP polling: the device keeps asking "any commands for me?"</h3>
@@ -527,30 +657,6 @@ Serial.<span class="f">println</span>(WiFi.<span class="f">localIP</span>());
   </div>
 </section>
 
-<section class="slide" data-title="Security: TLS">
-  <h2>Keep it private: TLS</h2>
-  <div class="cols">
-    <div>
-      <ul>
-        <li class="step">Plain MQTT (port 1883) sends passwords and data as <b>readable text</b>. Anyone on the network can see them.</li>
-        <li class="step"><b>MQTT over TLS</b> (port <b>8883</b>) encrypts everything, exactly like the padlock in HTTPS.</li>
-        <li class="step">The ESP32 checks the broker's certificate against a trusted <b>root CA</b>, so nobody can impersonate it.</li>
-        <li class="step">Plus a <b>username and password</b> for every device.</li>
-      </ul>
-      <div class="note mt step">EMQX Serverless accepts <b>only TLS</b>: port 8883 for devices, 8084 for browsers. Port 1883 doesn't exist there.</div>
-    </div>
-<pre class="step"><span class="k">#include</span> <span class="s">&lt;WiFiClientSecure.h&gt;</span>
-<span class="k">#include</span> <span class="s">"ca_cert.h"</span>   <span class="c">// DigiCert root</span>
-
-WiFiClientSecure net;
-PubSubClient mqtt(net);
-
-net.<span class="f">setCACert</span>(EMQX_CA_CERT);
-mqtt.<span class="f">setServer</span>(MQTT_HOST, <span class="n">8883</span>);
-mqtt.<span class="f">connect</span>(id, <span class="s">"esp32"</span>, PASSWORD);</pre>
-  </div>
-</section>
-
 <section class="slide" data-title="WebSockets">
   <h2>WebSockets: a two-way pipe for the browser</h2>
   <div class="hs-seq">
@@ -622,123 +728,27 @@ button.<span class="f">onclick</span> = () =&gt; ws.<span class="f">send</span>(
   </div>
 </section>
 
-<!-- =================================================================== CLOUD -->
-<section class="slide s-section" data-part="Cloud" data-title="Your own cloud">
-  <div class="secno">Part 3</div>
-  <h1>Your own cloud</h1>
-  <p class="lede">A free MQTT broker, a Node-RED server that never sleeps, and a dashboard on your phone.</p>
-</section>
-
-<section class="slide" data-title="EMQX Serverless">
-  <h2>EMQX Serverless: your broker</h2>
-  <div class="cols">
-    <div class="sheet">
-      <h3><i data-lucide="gift"></i>Free every month</h3>
-      <dl class="spec" style="grid-template-columns:220px 1fr;font-size:20px">
-        <dt>Connection-minutes</dt><dd>1,000,000</dd><dt>Traffic</dt><dd>1 GB</dd><dt>Max connections</dt><dd>1,000</dd><dt>Credit card</dt><dd>not needed</dd>
-      </dl>
-      <p class="small muted mt">Node-RED + one ESP32 online all month ≈ 90,000 minutes: under 10% of the free quota. With the spend limit at 0 you can never be billed.</p>
-    </div>
-    <div class="sheet soft">
-      <h3><i data-lucide="clipboard-list"></i>From your setup homework</h3>
-      <ul class="small">
-        <li>Address: <code>xxxx.….emqxsl.com</code>, port <code>8883</code></li>
-        <li>User <code>esp32</code> and its password</li>
-        <li>User <code>nodered</code> and its password</li>
-        <li>Console → Online Test → subscribe to <code>ws/&lt;group&gt;/#</code></li>
-      </ul>
-      <div class="qr mt" data-qr="site:docs/student-setup.html" data-size="120" data-label="Setup guide (if you missed a step)" data-show="…/iot-workshop/docs/student-setup.html"></div>
-    </div>
-  </div>
-</section>
-
-<section class="slide s-lab" data-title="Lab 4">
-  <div class="labno"><span>Lab</span><b>4</b><i data-lucide="upload"></i></div>
-  <h2>Publish to EMQX</h2>
-  <div class="cols">
-<pre style="font-size:16.5px"><span class="c">// ====== EDIT ME ======</span>
-<span class="k">#define</span> WIFI_SSID  <span class="s">"IoT-Workshop"</span>
-<span class="k">#define</span> WIFI_PASS  <span class="s">"........"</span>
-<span class="k">#define</span> MQTT_HOST  <span class="s">"xxxx.emqxsl.com"</span>
-<span class="k">#define</span> MQTT_PORT  <span class="n">8883</span>
-<span class="k">#define</span> MQTT_USER  <span class="s">"esp32"</span>
-<span class="k">#define</span> MQTT_PASS  <span class="s">"........"</span>
-<span class="k">#define</span> GROUP_ID   <span class="s">"g05"</span></pre>
-    <ol class="steps">
-      <li>In the EMQX console, subscribe to <code>ws/&lt;group&gt;/#</code> first</li>
-      <li>Open <code>firmware/lab4_mqtt_publish</code>, fill in EDIT ME</li>
-      <li>Upload: look for <code>MQTT: connected</code>, then <code>PUB</code> every 5 s</li>
-      <li><code>state=-2</code> network or TLS, <code>4</code> wrong password, <code>5</code> not authorised</li>
-    </ol>
-  </div>
-  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> your sensor JSON appears in the EMQX console</span></div>
-</section>
-
-<section class="slide" data-title="Node-RED">
-  <h2>Node-RED: program by wiring boxes</h2>
-  <div class="cols">
-    <div>
-      <ul>
-        <li class="step">Drag <b>nodes</b> onto the canvas and wire them together</li>
-        <li class="step">A <b>message</b> (<code>msg</code>) flows along the wires; the data is in <code>msg.payload</code></li>
-        <li class="step">Over 5,000 community nodes: MQTT, databases, Telegram, AI…</li>
-        <li class="step">Click <b>Deploy</b> to run it; the <b>debug</b> sidebar shows every message</li>
-      </ul>
-      <div class="logo-row mt"><img src="assets/logos/nodered.svg" alt="Node-RED"><span class="small muted">Created at IBM in 2013, open source, used in factories worldwide.</span></div>
-    </div>
-    <svg viewBox="0 0 520 330" class="step" aria-label="Example flow: mqtt in to function to gauge and chart">
-      <defs><path id="nr1" d="M150 75 C 200 75, 200 165, 250 165"/><path id="nr2" d="M370 165 C 410 165, 410 90, 440 90"/><path id="nr3" d="M370 165 C 410 165, 410 250, 440 250"/></defs>
-      <g fill="none" stroke="#8a96ad" stroke-width="3"><use href="#nr1"/><use href="#nr2"/><use href="#nr3"/></g>
-      <rect x="20" y="55" width="130" height="40" rx="6" fill="#d8bfd8" stroke="#14213d" stroke-width="1.5"/><text x="85" y="80" text-anchor="middle" font-size="15" font-family="Archivo">mqtt in</text>
-      <rect x="250" y="145" width="120" height="40" rx="6" fill="#fdd0a2" stroke="#14213d" stroke-width="1.5"/><text x="310" y="170" text-anchor="middle" font-size="15" font-family="Archivo">function</text>
-      <rect x="440" y="70" width="70" height="40" rx="6" fill="#bfdbfe" stroke="#14213d" stroke-width="1.5"/><text x="475" y="95" text-anchor="middle" font-size="15" font-family="Archivo">gauge</text>
-      <rect x="440" y="230" width="70" height="40" rx="6" fill="#bfdbfe" stroke="#14213d" stroke-width="1.5"/><text x="475" y="255" text-anchor="middle" font-size="15" font-family="Archivo">chart</text>
-      <circle r="7" fill="#f2b705" stroke="#14213d"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#nr1"/></animateMotion></circle>
-      <circle r="7" fill="#f2b705" stroke="#14213d"><animateMotion dur="1.4s" begin="-.7s" repeatCount="indefinite"><mpath href="#nr2"/></animateMotion></circle>
-      <circle r="7" fill="#f2b705" stroke="#14213d"><animateMotion dur="1.4s" begin="-.7s" repeatCount="indefinite"><mpath href="#nr3"/></animateMotion></circle>
-      <text x="200" y="310" font-size="14" fill="#4a5878" font-family="JetBrains Mono">msg.payload = 28.4</text>
-    </svg>
-  </div>
-</section>
-
-<section class="slide" data-title="Node-RED on Render">
-  <h2>Your Node-RED, online 24/7 for free</h2>
-  <div class="cols">
-    <div>
-      <ul class="small">
-        <li class="step">Runs on <b>Render</b>'s free plan: 750 hours a month, enough to stay on all the time</li>
-        <li class="step">Flows, credentials and settings live in <b>Neon</b> (Postgres) or <b>Turso</b>, so restarts lose nothing</li>
-        <li class="step">A built-in keep-alive stops it from going to sleep</li>
-        <li class="step">Editor at <code>https://&lt;app&gt;.onrender.com</code>, dashboard at <code>…/dashboard</code></li>
-      </ul>
-      <div class="logo-row mt"><img src="assets/logos/render.svg" alt="Render"><img src="assets/logos/neon.svg" alt="Neon"><img src="assets/logos/turso.svg" alt="Turso"><img src="assets/logos/nodered.svg" alt="Node-RED"></div>
-    </div>
-    <div class="sheet">
-      <h3><i data-lucide="triangle-alert"></i>Good to know</h3>
-      <ul class="small">
-        <li>Values saved with <code>flow.set()</code> are lost on restart</li>
-        <li>Credentials are stored unencrypted: never use personal passwords</li>
-        <li>Your editor is on the public internet: choose a strong password</li>
-      </ul>
-      <div class="qr mt" data-qr="https://elabins.com/blog/run-node-red-247-for-free-on-render-with-turso-or-neon" data-show="elabins.com/blog/…render-with-turso-or-neon" data-size="120" data-label="Step-by-step setup guide"></div>
-    </div>
-  </div>
-</section>
-
 <section class="slide s-lab" data-title="Lab 5">
-  <div class="labno"><span>Lab</span><b>5</b><i data-lucide="gauge"></i></div>
-  <h2>Build a live dashboard</h2>
+  <div class="labno"><span>Lab</span><b>5</b><i data-lucide="radio-tower"></i></div>
+  <h2>Switch to MQTT</h2>
   <div class="cols">
     <ol class="steps">
-      <li>☰ → Manage palette → install <code>@flowfuse/node-red-dashboard</code></li>
-      <li>☰ → Import → <code>node-red/starter-flow.json</code></li>
-      <li>Broker <b>EMQX</b>: your address, port 8883, <b>Use TLS</b> ticked, user <code>nodered</code></li>
-      <li>Change <code>g01</code> to your group in every MQTT topic</li>
-      <li><b>Deploy</b>, then open <code>/dashboard</code> on your phone</li>
+      <li>Open <code>firmware/lab5_mqtt_publish</code>, copy Wi-Fi, set <code>GROUP_ID</code>, upload</li>
+      <li>Serial Monitor: <code>MQTT: connected</code>, then <code>PUB</code> every 5 s</li>
+      <li>Node-RED: change <code>g01</code> to your group in every MQTT topic, <b>Deploy</b></li>
+      <li>Same dashboard, now fed by MQTT. Nothing else to set up.</li>
     </ol>
-    <div class="sheet soft"><h3><i data-lucide="flask-conical"></i>No hardware yet?</h3><p class="small">Enable the <b>Simulator</b> tab. It publishes fake readings on your topics so you can build the dashboard now. Disable it when your ESP32 is online.</p></div>
+    <div>
+<pre style="font-size:16px"><span class="c">// Labs 5 + 6: public broker</span>
+<span class="k">#define</span> MQTT_HOST <span class="s">"broker.emqx.io"</span>
+<span class="k">#define</span> MQTT_PORT <span class="n">1883</span>
+<span class="k">#define</span> MQTT_USER <span class="s">""</span>      <span class="c">// no login</span>
+<span class="k">#define</span> USE_TLS   <span class="n">0</span>
+<span class="k">#define</span> GROUP_ID  <span class="s">"g05"</span></pre>
+      <div class="note bad mt small"><b>Watch the projector.</b> The <a href="#live">live client</a> subscribes to <code>ws/#</code>: every group's readings scroll past. No password needed.</div>
+    </div>
   </div>
-  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> live gauges and the chart update on your phone</span></div>
+  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> your readings reach the dashboard over MQTT, and appear on the projector</span></div>
 </section>
 
 <section class="slide" data-widget="closeloop" data-title="Closing the loop">
@@ -763,9 +773,9 @@ button.<span class="f">onclick</span> = () =&gt; ws.<span class="f">send</span>(
   <h2>Control it from your phone</h2>
   <div class="cols">
     <ol class="steps">
-      <li>Upload <code>firmware/lab6_two_way_control</code> (same EDIT ME as Lab 4)</li>
+      <li>Upload <code>firmware/lab6_two_way_control</code> (same EDIT ME as Lab 5)</li>
       <li><b>Device</b> shows <code>online</code></li>
-      <li>Flip the <b>LED</b> switch: the board follows</li>
+      <li>Flip the <b>LED</b> switch: the board follows <b>instantly</b></li>
       <li>Press the board's button: a notification pops up</li>
       <li>Unplug the board and wait about 45 s: <code>offline</code></li>
     </ol>
@@ -780,6 +790,84 @@ button.<span class="f">onclick</span> = () =&gt; ws.<span class="f">send</span>(
   <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> switch ↔ LED, button notification, online/offline all work</span></div>
 </section>
 
+<!-- =================================================================== SECURITY -->
+<section class="slide s-section" data-part="Security" data-title="Lock it down">
+  <div class="secno">Part 3</div>
+  <h1>Lock it down</h1>
+  <p class="lede">Your own free broker: encrypted, verified, and with a password for every device.</p>
+</section>
+
+<section class="slide" data-title="Security: TLS">
+  <h2>Keep it private: TLS</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li class="step">Labs 5 and 6 used plain MQTT (port 1883): data and passwords travel as <b>readable text</b>, and on a public broker anyone can subscribe. You saw it on the projector.</li>
+        <li class="step"><b>MQTT over TLS</b> (port <b>8883</b>) encrypts everything, exactly like the padlock in HTTPS.</li>
+        <li class="step">The ESP32 checks the broker's certificate against a trusted <b>root CA</b>, so nobody can impersonate it.</li>
+        <li class="step">Plus a <b>username and password</b> for every device.</li>
+      </ul>
+      <div class="note mt step">EMQX Serverless accepts <b>only TLS</b>: port 8883 for devices, 8084 for browsers. Port 1883 doesn't exist there.</div>
+    </div>
+<pre class="step"><span class="k">#include</span> <span class="s">&lt;WiFiClientSecure.h&gt;</span>
+<span class="k">#include</span> <span class="s">"ca_cert.h"</span>   <span class="c">// DigiCert root</span>
+
+WiFiClientSecure net;
+PubSubClient mqtt(net);
+
+net.<span class="f">setCACert</span>(EMQX_CA_CERT);
+mqtt.<span class="f">setServer</span>(MQTT_HOST, <span class="n">8883</span>);
+mqtt.<span class="f">connect</span>(id, <span class="s">"esp32"</span>, PASSWORD);</pre>
+  </div>
+</section>
+
+<section class="slide" data-title="EMQX Serverless">
+  <h2>EMQX Serverless: your broker</h2>
+  <div class="cols">
+    <div class="sheet">
+      <h3><i data-lucide="gift"></i>Free every month</h3>
+      <dl class="spec" style="grid-template-columns:220px 1fr;font-size:20px">
+        <dt>Connection-minutes</dt><dd>1,000,000</dd><dt>Traffic</dt><dd>1 GB</dd><dt>Max connections</dt><dd>1,000</dd><dt>Credit card</dt><dd>not needed</dd>
+      </dl>
+      <p class="small muted mt">Node-RED + one ESP32 online all month ≈ 90,000 minutes: under 10% of the free quota. With the spend limit at 0 you can never be billed.</p>
+    </div>
+    <div class="sheet soft">
+      <h3><i data-lucide="clipboard-list"></i>From your setup homework</h3>
+      <ul class="small">
+        <li>Address: <code>xxxx.….emqxsl.com</code>, port <code>8883</code></li>
+        <li>User <code>esp32</code> and its password</li>
+        <li>User <code>nodered</code> and its password</li>
+        <li>Console → Online Test: subscribe to <code>ws/&lt;group&gt;/#</code> to watch</li>
+      </ul>
+      <div class="qr mt" data-qr="site:docs/student-setup.html" data-size="120" data-label="Setup guide (if you missed a step)" data-show="…/iot-workshop/docs/student-setup.html"></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide s-lab" data-title="Lab 7">
+  <div class="labno"><span>Lab</span><b>7</b><i data-lucide="lock"></i></div>
+  <h2>Secure it: TLS and a login</h2>
+  <div class="cols">
+    <div>
+<pre style="font-size:15.5px"><span class="c">// lab6_two_way_control, EDIT ME</span>
+<span class="k">#define</span> MQTT_HOST <span class="s">"xxxx.emqxsl.com"</span>
+<span class="k">#define</span> MQTT_PORT <span class="n">8883</span>
+<span class="k">#define</span> MQTT_USER <span class="s">"esp32"</span>
+<span class="k">#define</span> MQTT_PASS <span class="s">"........"</span>
+<span class="k">#define</span> USE_TLS   <span class="n">1</span></pre>
+      <p class="tiny mt"><code>state=-2</code> network or TLS, <code>4</code> wrong password, <code>5</code> not authorised</p>
+    </div>
+    <ol class="steps">
+      <li>ESP32: change the five lines, upload <code>lab6_two_way_control</code></li>
+      <li>Node-RED: double-click any MQTT node → ✏️ <b>MQTT broker</b>: your address, port <code>8883</code>, <b>Use TLS</b>, user <code>nodered</code></li>
+      <li><b>Deploy</b>. Every MQTT node reconnects; nothing else changes</li>
+      <li>Look at the projector: your data has gone quiet</li>
+    </ol>
+  </div>
+  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> everything works again, and your group is gone from the public broker</span></div>
+</section>
+
+<!-- =================================================================== PLATFORMS -->
 <section class="slide" data-widget="dashes" data-title="Other dashboards and platforms">
   <h2>Other dashboards and IoT platforms</h2>
   <div class="filters">Show only:
@@ -887,7 +975,6 @@ button.<span class="f">onclick</span> = () =&gt; ws.<span class="f">send</span>(
   </div>
 </section>
 
-<!-- =================================================================== WRAP-UP -->
 <section class="slide" data-part="Wrap-up" data-title="Good habits">
   <h2>Good habits</h2>
   <div class="cols-3">
