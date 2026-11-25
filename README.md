@@ -43,7 +43,7 @@ They get there in three stages, with the same dashboard throughout:
 - On a real ESP32-D0WD, against Node-RED 5.0.9 on Render:
   - `lab4_http_post` with `HTTPS_CHECK 1` (certificate verified): `200` in about 2.6 s per post, and the dashboard switch reaches the LED through the POST reply.
   - `lab6_two_way_control` on `broker.emqx.io:1883` (no TLS): sensors, retained `status`/`led/state`, `TOGGLE` → LED → `led/state`.
-  - The same sketch on port 8883 with `USE_TLS 1` and a login: TLS **with certificate verification**, same round trip.
+  - The same sketch on a real **EMQX Serverless** deployment (8883, `USE_TLS 1`, user `esp32`): TLS **with certificate verification**, same round trip, and nothing left on the public broker. Node-RED on Render connected as `nodered`; dashboard switch → LED → reported state in about 0.7 s (HTTP in Lab 4: 3 to 5 s).
 - `starter-flow.json` on Node-RED 5.0.10 + Dashboard 1.37.0: imports cleanly; the HTTP endpoints answer, and the simulator tab drives the full loop in both HTTP and MQTT mode.
 
 ## Publish the site

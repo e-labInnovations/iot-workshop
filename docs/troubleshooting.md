@@ -48,8 +48,8 @@ Which settings belong to which lab: Labs 5 and 6 use `broker.emqx.io`, port `188
 | `-4` | Timeout | Broker unreachable. Check `MQTT_HOST`. |
 | `-2` | Connect failed (network / TLS) | Wrong host or port; port **1883** or **8883** blocked by the network; `USE_TLS` doesn't match the port (1883 needs `0`, 8883 needs `1`). For a quick test set `TLS_INSECURE 1`: if that works, the problem is the certificate. |
 | `-1` / `-3` | Disconnected / connection lost | Wi-Fi dropped, or another client took over your client id (see below). |
-| `4` | Bad username/password | Check `MQTT_USER`/`MQTT_PASS` against EMQX **Access Control → Authentication**. |
-| `5` | Not authorised | The broker requires a login (EMQX Serverless always does) but `MQTT_USER` is empty, or an ACL rule denies you. Set the `esp32` user and password. |
+| `4` | Bad username/password | Check `MQTT_USER`/`MQTT_PASS` against EMQX **Access Control → Authentication**. EMQX Serverless also answers `4` when `MQTT_USER` is empty (no login). |
+| `5` | Not authorised | An ACL rule denies you, or (other brokers) a login is required but `MQTT_USER` is empty. |
 
 **Two devices kicking each other off** (connect, disconnect, connect...): two clients are using the same **client id**. The workshop firmware builds a unique one from the chip id; in Node-RED leave *Client ID* empty.
 
