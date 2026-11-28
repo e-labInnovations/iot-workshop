@@ -1,46 +1,49 @@
 # Firmware
 
-Arduino sketches, one per lab. Open the `.ino` inside each folder with Arduino IDE 2.
+Twelve small sketches, one per lab. Each one adds a single new idea to the one before. Open the `.ino` inside each folder with Arduino IDE 2 and change only the `#define` lines at the top.
 
-| Sketch | Lab | Talks to | Needs |
+| Sketch | Lab | New idea | Talks to |
 |---|---|---|---|
-| `lab1_hello_esp32` | 1: blink + chip info | nothing | nothing |
-| `lab2_sensors` | 2: DHT11, LDR, button | nothing | DHT sensor library |
-| `lab3_wifi` | 3: Wi-Fi scan + connect | Wi-Fi | Wi-Fi details |
-| `lab4_http_post` | 4: POST sensor JSON to Node-RED, LED from the reply | `https://<app>.onrender.com/api/sensors` | DHT, Node-RED URL |
-| `lab5_mqtt_publish` | 5: publish sensor JSON over MQTT | `broker.emqx.io:1883`, no TLS | PubSubClient, DHT |
-| `lab6_two_way_control` | 6: sensors up, LED commands down, LWT | `broker.emqx.io:1883`, no TLS | PubSubClient, DHT |
-| `lab6_two_way_control` | 7: same sketch, secured | Your EMQX Serverless, `8883` TLS + login | EMQX details |
+| `lab01_blink` | 1 | `setup()`, `loop()`, `digitalWrite`, `delay` | nothing |
+| `lab02_wifi_scan` | 2 | Wi-Fi radio, signal strength (RSSI) | the air |
+| `lab03_ap_webserver` | 3 | ESP32 makes its own Wi-Fi (access point), web page with ON/OFF links | your phone, `http://192.168.4.1` |
+| `lab04_ap_websocket` | 4 | WebSocket: the page stays open, every phone updates instantly | your phone, `ws://192.168.4.1:81` |
+| `lab05_station` | 5 | Join an existing Wi-Fi (station), get an IP address | workshop router |
+| `lab06_station_ap` | 6 | Station + access point at the same time, same web page on both | router and phone |
+| `lab07_http_post` | 7 | Send sensor JSON to Node-RED: `POST /api/sensors` | `https://<app>.onrender.com` |
+| `lab08_http_led_poll` | 8 | Ask Node-RED for the LED state every 5 s: `GET /api/led` | `https://<app>.onrender.com` |
+| `lab09_nodered_websocket` | 9 | One open WebSocket to Node-RED: sensors up, LED down, no polling | `wss://<app>.onrender.com/ws/esp32` |
+| `lab10_mqtt_publish` | 10 | MQTT publish | `broker.emqx.io:1883` (public, no TLS) |
+| `lab11_mqtt_pubsub` | 11 | MQTT subscribe: LED commands, report the real state back | `broker.emqx.io:1883` (public, no TLS) |
+| `lab12_mqtt_tls` | 12 | TLS + certificate check + username/password (changes marked `NEW`) | your EMQX Serverless, `8883` |
+
+Labs 7 to 12 feed the same dashboard in [`../node-red/starter-flow.json`](../node-red/starter-flow.json): HTTP endpoints, a WebSocket endpoint at `/ws/esp32`, and MQTT topics `ws/<group>/sensors`, `led/set`, `led/state`.
+
+## Setup
 
 **Board:** Tools → Board → esp32 → *ESP32 Dev Module* (esp32 core by Espressif, 3.x).
-**Libraries:** *PubSubClient* by Nick O'Leary, *DHT sensor library* by Adafruit (+ *Adafruit Unified Sensor*).
 
-Edit only the `EDIT ME` block at the top of each sketch.
+**Libraries** (Tools → Manage Libraries):
 
-## The three stages
+| Library | Needed from |
+|---|---|
+| *WebSockets* by Markus Sattler | Lab 4 |
+| *DHT sensor library* by Adafruit (+ *Adafruit Unified Sensor*) | Lab 7 |
+| *PubSubClient* by Nick O'Leary | Lab 10 |
 
-| Setting | Lab 4: HTTP | Labs 5 + 6: MQTT | Lab 7: MQTT + TLS | Pi backup |
-|---|---|---|---|---|
-| Address | `NODE_RED_URL` = `https://<app>.onrender.com` | `MQTT_HOST` = `broker.emqx.io` | `xxxx.….emqxsl.com` | Pi IP, e.g. `192.168.0.10` |
-| Port | 443 (in the URL) | `1883` | `8883` | `1883` |
-| Encryption | HTTPS, server not verified (`HTTPS_CHECK 0`) | none (`USE_TLS 0`) | TLS, server verified (`USE_TLS 1`) | none |
-| Login | none | none (`MQTT_USER ""`) | `MQTT_USER` / `MQTT_PASS` | none |
+**Wiring:** on-board LED on GPIO 2 (nothing to wire). From Lab 7: DHT11 DATA → GPIO 4, VCC → 3V3, GND → GND.
 
-Render only serves HTTPS, so even Lab 4 is encrypted. What it lacks is a check that the server is really yours, and any login. Labs 5 and 6 use no encryption at all, on purpose: subscribe to `ws/#` on the projector and everyone's data scrolls past. Lab 7 fixes both.
+## Notes
 
-The public broker is shared with the whole internet. Keep `GROUP_ID` unique (e.g. `mec-g01`) if `g01` is already busy.
+- The hotspot in Labs 3, 4 and 6 is `ESP32-g01` / `12345678`. Change `g01` to your group so groups don't see each other's hotspots.
+- Render only serves HTTPS, so Labs 7 to 9 are encrypted, but `setInsecure()` skips the certificate check. Lab 12 is the one that checks it properly.
+- The public broker in Labs 10 and 11 is shared with the whole internet: anyone can subscribe to `ws/#` and read your data. That's the point of Lab 12.
+- `ca_cert.h` (Lab 12) is the EMQX root CA, DigiCert Global Root G2, valid until 2038. Same as `emqxsl-ca.crt` from the EMQX console.
 
-## Certificates
-
-- `ca_cert.h` (Labs 5 to 7) holds the EMQX root CA (DigiCert Global Root G2, valid until 2038). EMQX Serverless and `broker.emqx.io:8883` both chain to it. It's a public certificate, identical to `emqxsl-ca.crt` from the EMQX console.
-- `render_ca.h` (Lab 4, only with `HTTPS_CHECK 1`) holds the roots Render's certificates chain to: GTS Root R4 (today's chain), GTS Root R1 and ISRG Root X1 (in case Render changes issuer).
-
-`TLS_INSECURE 1` skips the certificate check. Use it only to tell a certificate problem from a network problem.
-
-## Build from the command line
+## Command line
 
 ```bash
-arduino-cli lib install PubSubClient "DHT sensor library" "Adafruit Unified Sensor"
-arduino-cli compile --fqbn esp32:esp32:esp32 firmware/lab6_two_way_control
-arduino-cli upload  --fqbn esp32:esp32:esp32 -p /dev/ttyUSB0 firmware/lab6_two_way_control
+arduino-cli lib install "WebSockets" "DHT sensor library" "Adafruit Unified Sensor" PubSubClient
+arduino-cli compile --fqbn esp32:esp32:esp32 firmware/lab11_mqtt_pubsub
+arduino-cli upload  --fqbn esp32:esp32:esp32 -p /dev/ttyUSB0 firmware/lab11_mqtt_pubsub
 ```

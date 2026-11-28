@@ -179,7 +179,7 @@
     "name": "Stage 2 + 3) MQTT sensors: ESP32 -> broker -> here",
     "info": "Subscribes to ws/g01/sensors (JSON). The function splits it into one message per reading, with msg.topic as the series name for the chart. Stage 1 (HTTP) feeds the same function, so the dashboard works in every stage.",
     "x": 230,
-    "y": 380,
+    "y": 520,
     "wires": []
   },
   {
@@ -196,7 +196,7 @@
     "rh": 0,
     "inputs": 0,
     "x": 130,
-    "y": 440,
+    "y": 580,
     "wires": [
       [
         "ws_fn_split",
@@ -218,7 +218,7 @@
     "statusVal": "",
     "statusType": "auto",
     "x": 380,
-    "y": 400,
+    "y": 540,
     "wires": []
   },
   {
@@ -240,7 +240,7 @@
       "rssi"
     ],
     "x": 370,
-    "y": 480,
+    "y": 620,
     "wires": [
       [
         "ws_g_temp",
@@ -301,7 +301,7 @@
     "styleGlow": false,
     "className": "",
     "x": 620,
-    "y": 420,
+    "y": 560,
     "wires": []
   },
   {
@@ -343,7 +343,7 @@
     "styleGlow": false,
     "className": "",
     "x": 620,
-    "y": 460,
+    "y": 600,
     "wires": []
   },
   {
@@ -385,7 +385,7 @@
     "styleGlow": false,
     "className": "",
     "x": 610,
-    "y": 500,
+    "y": 640,
     "wires": []
   },
   {
@@ -445,7 +445,7 @@
     "className": "",
     "interpolation": "linear",
     "x": 610,
-    "y": 540,
+    "y": 680,
     "wires": [
       []
     ]
@@ -457,7 +457,7 @@
     "name": "MQTT device status + control (two-way)",
     "info": "The switch is 'decoupled': it shows the state the ESP32 REPORTS on led/state, not just what you clicked. Clicking it publishes ON/OFF to led/set.",
     "x": 210,
-    "y": 620,
+    "y": 760,
     "wires": []
   },
   {
@@ -474,7 +474,7 @@
     "rh": 0,
     "inputs": 0,
     "x": 130,
-    "y": 680,
+    "y": 820,
     "wires": [
       [
         "ws_t_status"
@@ -500,7 +500,7 @@
     "wrapText": false,
     "className": "",
     "x": 360,
-    "y": 680,
+    "y": 820,
     "wires": []
   },
   {
@@ -522,7 +522,7 @@
     "wrapText": false,
     "className": "",
     "x": 620,
-    "y": 580,
+    "y": 720,
     "wires": []
   },
   {
@@ -539,7 +539,7 @@
     "rh": 0,
     "inputs": 0,
     "x": 140,
-    "y": 740,
+    "y": 880,
     "wires": [
       [
         "ws_sw_led"
@@ -573,11 +573,12 @@
     "officon": "",
     "offcolor": "",
     "x": 350,
-    "y": 740,
+    "y": 880,
     "wires": [
       [
         "ws_out_ledset",
-        "ws_h_ledcmd"
+        "ws_h_ledcmd",
+        "ws_w_out"
       ]
     ]
   },
@@ -596,7 +597,7 @@
     "expiry": "",
     "broker": "ws_broker",
     "x": 540,
-    "y": 740,
+    "y": 880,
     "wires": []
   },
   {
@@ -613,7 +614,7 @@
     "rh": 0,
     "inputs": 0,
     "x": 130,
-    "y": 800,
+    "y": 940,
     "wires": [
       [
         "ws_notify"
@@ -639,7 +640,7 @@
     "className": "",
     "name": "button toast",
     "x": 370,
-    "y": 800,
+    "y": 940,
     "wires": []
   },
   {
@@ -779,19 +780,25 @@
     "type": "function",
     "z": "ws_main_tab",
     "name": "wanted LED",
-    "func": "// the ESP32 polls this: Node-RED cannot call the board, it sits behind the router\nmsg.payload = flow.get(\"led_cmd\") || \"OFF\";\nmsg.headers = { \"Content-Type\": \"text/plain\", \"Cache-Control\": \"no-store\" };\nreturn msg;",
-    "outputs": 1,
+    "func": "// the ESP32 polls this: Node-RED cannot call the board, it sits behind the router\nmsg.payload = flow.get(\"led_cmd\") || \"OFF\";\nmsg.headers = { \"Content-Type\": \"text/plain\", \"Cache-Control\": \"no-store\" };\n// the switch shows what the board has just fetched: watch it lag behind your click\nreturn [msg, { payload: msg.payload }];",
+    "outputs": 2,
     "timeout": 0,
     "noerr": 0,
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "outputLabels": [],
+    "outputLabels": [
+      "HTTP reply",
+      "what the board got"
+    ],
     "x": 360,
     "y": 200,
     "wires": [
       [
         "ws_h_resp"
+      ],
+      [
+        "ws_sw_led"
       ]
     ]
   },
@@ -854,19 +861,106 @@
     "to": "",
     "reg": false,
     "x": 790,
-    "y": 790,
+    "y": 930,
     "wires": [
       []
     ]
   },
   {
+    "id": "ws_wc1",
+    "type": "comment",
+    "z": "ws_main_tab",
+    "name": "Lab 9) WebSocket: wss://<app>/ws/esp32",
+    "info": "The ESP32 (lab09_nodered_websocket) keeps one WebSocket open. It sends sensor JSON every 5 s and gets ON/OFF the moment you flip the switch. It echoes ON/OFF back, which moves the (decoupled) switch.",
+    "x": 220,
+    "y": 320,
+    "wires": []
+  },
+  {
+    "id": "ws_wsl",
+    "type": "websocket-listener",
+    "path": "/ws/esp32",
+    "wholemsg": "false"
+  },
+  {
+    "id": "ws_w_in",
+    "type": "websocket in",
+    "z": "ws_main_tab",
+    "name": "/ws/esp32",
+    "server": "ws_wsl",
+    "client": "",
+    "x": 130,
+    "y": 380,
+    "wires": [
+      [
+        "ws_w_parse",
+        "ws_w_dbg"
+      ]
+    ]
+  },
+  {
+    "id": "ws_w_parse",
+    "type": "function",
+    "z": "ws_main_tab",
+    "name": "readings or LED echo",
+    "func": "const text = String(msg.payload);\nif (text === \"ON\" || text === \"OFF\") return [null, { payload: text }];\nlet d;\ntry { d = JSON.parse(text); } catch (e) { return null; }\nflow.set(\"last\", { ...d, at: new Date().toISOString() });\nreturn [{ payload: d }, null];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      "readings",
+      "LED the board reports"
+    ],
+    "x": 360,
+    "y": 380,
+    "wires": [
+      [
+        "ws_fn_split"
+      ],
+      [
+        "ws_sw_led"
+      ]
+    ]
+  },
+  {
+    "id": "ws_w_dbg",
+    "type": "debug",
+    "z": "ws_main_tab",
+    "name": "WebSocket in",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 350,
+    "y": 340,
+    "wires": []
+  },
+  {
+    "id": "ws_w_out",
+    "type": "websocket out",
+    "z": "ws_main_tab",
+    "name": "to ESP32",
+    "server": "ws_wsl",
+    "client": "",
+    "x": 760,
+    "y": 880,
+    "wires": []
+  },
+  {
     "id": "ws_hc2",
     "type": "comment",
     "z": "ws_main_tab",
-    "name": "The LED switch below also feeds GET /api/led",
-    "info": "Clicking the dashboard switch stores ON/OFF in flow.led_cmd (for HTTP) and publishes it to led/set (for MQTT).",
-    "x": 230,
-    "y": 290,
+    "name": "The LED switch below feeds HTTP, WebSocket and MQTT",
+    "info": "Clicking the dashboard switch stores ON/OFF in flow.led_cmd (GET /api/led, Lab 8), sends it down the WebSocket (Lab 9) and publishes it to led/set (Labs 11, 12).",
+    "x": 240,
+    "y": 440,
     "wires": []
   },
   {

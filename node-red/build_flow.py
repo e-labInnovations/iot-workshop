@@ -171,7 +171,7 @@ add({"id": "ws_sw_led", "type": "ui-switch", "z": TAB, "name": "LED", "label": "
      "topic": "topic", "topicType": "msg", "style": "", "className": "", "layout": "row-spread",
      "clickableArea": "switch", "onvalue": "ON", "onvalueType": "str", "onicon": "",
      "oncolor": "", "offvalue": "OFF", "offvalueType": "str", "officon": "", "offcolor": "",
-     "x": 350, "y": 400, "wires": [["ws_out_ledset", "ws_h_ledcmd"]]})
+     "x": 350, "y": 400, "wires": [["ws_out_ledset", "ws_h_ledcmd", "ws_w_out"]]})
 mqtt_out("ws_out_ledset", "led/set", 540, 400)
 mqtt_in("ws_in_button", "button", 130, 460, ["ws_notify"], datatype="utf8")
 add({"id": "ws_notify", "type": "ui-notification", "z": TAB, "ui": UI_BASE,
@@ -182,7 +182,7 @@ add({"id": "ws_notify", "type": "ui-notification", "z": TAB, "ui": UI_BASE,
 
 # ---------------------------------------------------------------- stage 1: HTTP (same tab, top)
 # Everything above is shifted down by MQTT_Y so the HTTP stage sits on top.
-MQTT_Y = 340
+MQTT_Y = 480
 for n in nodes:
     if n.get("z") == TAB and "y" in n:
         n["y"] += MQTT_Y
@@ -235,7 +235,9 @@ func("ws_h_led", "wanted LED",
      "// the ESP32 polls this: Node-RED cannot call the board, it sits behind the router\n"
      "msg.payload = flow.get(\"led_cmd\") || \"OFF\";\n"
      "msg.headers = { \"Content-Type\": \"text/plain\", \"Cache-Control\": \"no-store\" };\n"
-     "return msg;", 360, 200, [["ws_h_resp"]])
+     "// the switch shows what the board has just fetched: watch it lag behind your click\n"
+     "return [msg, { payload: msg.payload }];", 360, 200, [["ws_h_resp"], ["ws_sw_led"]],
+     outputs=2, labels=["HTTP reply", "what the board got"])
 http_in("ws_h_get_last", "get", "/api/sensors", 140, 240, ["ws_h_last"])
 func("ws_h_last", "last reading",
      "// open https://<your-app>.onrender.com/api/sensors in a browser\n"
@@ -246,9 +248,27 @@ add({"id": "ws_h_ledcmd", "type": "change", "z": TAB, "name": "remember wanted L
      "rules": [{"t": "set", "p": "led_cmd", "pt": "flow", "to": "payload", "tot": "msg"}],
      "action": "", "property": "", "from": "", "to": "", "reg": False,
      "x": 790, "y": 400 + MQTT_Y + 50, "wires": [[]]})
-comment("ws_hc2", "The LED switch below also feeds GET /api/led", 230, 290,
-        "Clicking the dashboard switch stores ON/OFF in flow.led_cmd (for HTTP) and "
-        "publishes it to led/set (for MQTT).")
+comment("ws_wc1", "Lab 9) WebSocket: wss://<app>/ws/esp32", 220, 320,
+        "The ESP32 (lab09_nodered_websocket) keeps one WebSocket open. It sends sensor JSON "
+        "every 5 s and gets ON/OFF the moment you flip the switch. It echoes ON/OFF back, "
+        "which moves the (decoupled) switch.")
+add({"id": "ws_wsl", "type": "websocket-listener", "path": "/ws/esp32", "wholemsg": "false"})
+add({"id": "ws_w_in", "type": "websocket in", "z": TAB, "name": "/ws/esp32", "server": "ws_wsl",
+     "client": "", "x": 130, "y": 380, "wires": [["ws_w_parse", "ws_w_dbg"]]})
+func("ws_w_parse", "readings or LED echo",
+     "const text = String(msg.payload);\n"
+     "if (text === \"ON\" || text === \"OFF\") return [null, { payload: text }];\n"
+     "let d;\n"
+     "try { d = JSON.parse(text); } catch (e) { return null; }\n"
+     "flow.set(\"last\", { ...d, at: new Date().toISOString() });\n"
+     "return [{ payload: d }, null];", 360, 380, [["ws_fn_split"], ["ws_sw_led"]],
+     outputs=2, labels=["readings", "LED the board reports"])
+debug("ws_w_dbg", "WebSocket in", 350, 340)
+add({"id": "ws_w_out", "type": "websocket out", "z": TAB, "name": "to ESP32", "server": "ws_wsl",
+     "client": "", "x": 760, "y": 400 + MQTT_Y, "wires": []})
+comment("ws_hc2", "The LED switch below feeds HTTP, WebSocket and MQTT", 240, 440,
+        "Clicking the dashboard switch stores ON/OFF in flow.led_cmd (GET /api/led, Lab 8), "
+        "sends it down the WebSocket (Lab 9) and publishes it to led/set (Labs 11, 12).")
 
 # ---------------------------------------------------------------- simulator tab
 comment("ws_sc1", "Fake ESP32: talks HTTP or MQTT, like the real firmware", 240, 40,
