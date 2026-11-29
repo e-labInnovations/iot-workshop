@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workshop feedback</title>
+<meta name="description" content="Tell us how the IoT from scratch workshop went.">
+<link rel="icon" href="data:,">
+<style>
+  @font-face { font-family: "Archivo"; src: url("../slides/assets/fonts/archivo-latin-wdth-normal.woff2") format("woff2-variations");
+    font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+  :root {
+    --paper: #f4f7fb; --sheet: #fff; --ink: #14213d; --ink-2: #4a5878; --grid: #d6deea;
+    --mask: #0e7c5a; --mask-2: #0a5f45; --mask-soft: #ddf1e8; --signal: #f2b705; --fault: #d93f3f; --fault-soft: #fde6e6;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); }
+  body { margin: 0; color: var(--ink); font: 17px/1.5 "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--paper); background-image: radial-gradient(var(--grid) 1.1px, transparent 1.2px); background-size: 24px 24px; }
+  main { max-width: 620px; margin: 0 auto; padding: 28px 16px 48px; }
+  h1 { font-size: 34px; line-height: 1.05; font-weight: 800; font-stretch: 115%; letter-spacing: -.5px; margin: 0 0 6px; }
+  .lede { color: var(--ink-2); margin: 0 0 22px; }
+  form, .done { background: var(--sheet); border: 1.5px solid var(--ink); border-radius: 6px; padding: 20px 18px; }
+  fieldset { border: 0; padding: 0; margin: 0 0 22px; }
+  legend, label.q { display: block; font-weight: 700; font-size: 18px; margin-bottom: 8px; padding: 0; }
+  .opt { font-weight: 400; color: var(--ink-2); font-size: 15px; }
+
+  .stars { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 4px; }
+  .stars input { position: absolute; opacity: 0; pointer-events: none; }
+  .stars label { font-size: 42px; line-height: 1; cursor: pointer; color: var(--grid); padding: 2px; transition: transform .1s; }
+  .stars label:hover, .stars label:hover ~ label, .stars input:checked ~ label { color: var(--signal); }
+  .stars input:focus-visible + label { outline: 3px solid #2563c9; border-radius: 6px; }
+  .stars label:active { transform: scale(.9); }
+  .rating-word { min-height: 22px; color: var(--ink-2); font-size: 15px; }
+
+  .seg { display: flex; border: 1.5px solid var(--ink); border-radius: 6px; overflow: hidden; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg label { flex: 1; text-align: center; padding: 10px 6px; cursor: pointer; border-right: 1px solid var(--grid); font-size: 16px; }
+  .seg label:last-of-type { border-right: 0; }
+  .seg input:checked + label { background: var(--ink); color: #fff; }
+  .seg input:focus-visible + label { outline: 3px solid #2563c9; outline-offset: -3px; }
+
+  textarea, input[type=text] { width: 100%; font: inherit; color: inherit; border: 1.5px solid var(--grid); border-radius: 6px; padding: 10px 12px; background: var(--paper); }
+  textarea { min-height: 92px; resize: vertical; }
+  textarea:focus, input[type=text]:focus { outline: none; border-color: var(--mask); background: #fff; }
+  .row { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (min-width: 560px) { .row { grid-template-columns: 1.3fr 1.3fr .7fr; } }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+  button { font: inherit; font-weight: 700; font-size: 18px; width: 100%; padding: 14px; border-radius: 6px; border: 0; background: var(--mask); color: #fff; cursor: pointer; }
+  button:hover { background: var(--mask-2); }
+  button:disabled { opacity: .6; cursor: wait; }
+  .status { margin: 12px 0 0; min-height: 24px; font-size: 15px; color: var(--ink-2); }
+  .status.err { color: var(--fault); background: var(--fault-soft); padding: 8px 12px; border-radius: 6px; }
+  .done { text-align: center; padding: 36px 18px; }
+  .done .big { font-size: 56px; line-height: 1; }
+  .done h2 { font-size: 26px; margin: 10px 0 6px; }
+  .done p { color: var(--ink-2); margin: 0 0 18px; }
+  .done a { color: var(--mask); font-weight: 700; }
+  footer { margin-top: 18px; font-size: 14px; color: var(--ink-2); text-align: center; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<main>
+  <h1>How did it go?</h1>
+  <p class="lede">IoT from scratch, with Mohammed Ashad &amp; Jemshihas. Two minutes, and it really helps us make the next one better. Only the stars are required.</p>
+
+  <form id="fb" novalidate>
+    <fieldset>
+      <legend>Your overall rating</legend>
+      <div class="stars" role="radiogroup" aria-label="Rating">
+        <input type="radio" name="rating" id="r5" value="5"><label for="r5" title="Loved it">★</label>
+        <input type="radio" name="rating" id="r4" value="4"><label for="r4" title="Good">★</label>
+        <input type="radio" name="rating" id="r3" value="3"><label for="r3" title="Okay">★</label>
+        <input type="radio" name="rating" id="r2" value="2"><label for="r2" title="Not great">★</label>
+        <input type="radio" name="rating" id="r1" value="1"><label for="r1" title="Didn't work for me">★</label>
+      </div>
+      <div class="rating-word" id="ratingWord"></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>The pace was…</legend>
+      <div class="seg">
+        <input type="radio" name="pace" id="p1" value="too slow"><label for="p1">Too slow</label>
+        <input type="radio" name="pace" id="p2" value="just right"><label for="p2">Just right</label>
+        <input type="radio" name="pace" id="p3" value="too fast"><label for="p3">Too fast</label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <label class="q" for="liked">What did you like most?</label>
+      <textarea id="liked" name="liked" maxlength="1000" placeholder="The moment the LED switched from the dashboard…"></textarea>
+    </fieldset>
+
+    <fieldset>
+      <label class="q" for="improve">What should we change or explain better?</label>
+      <textarea id="improve" name="improve" maxlength="1000" placeholder="Be honest, it's the most useful part"></textarea>
+    </fieldset>
+
+    <fieldset>
+      <label class="q" for="next">What would you like to learn next?</label>
+      <input type="text" id="next" name="next" maxlength="300" placeholder="e.g. LoRa, robotics, PCB design, AI on the ESP32">
+    </fieldset>
+
+    <fieldset>
+      <legend>About you <span class="opt">(optional)</span></legend>
+      <div class="row">
+        <input type="text" name="name" maxlength="60" placeholder="Name" aria-label="Name" autocomplete="name">
+        <input type="text" name="college" maxlength="80" placeholder="College / department" aria-label="College or department">
+        <input type="text" name="group" maxlength="20" placeholder="Group" aria-label="Group number">
+      </div>
+    </fieldset>
+
+    <div class="hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+
+    <button type="submit" id="send">Send feedback</button>
+    <p class="status" id="status" role="status"></p>
+  </form>
+
+  <div class="done" id="done" hidden>
+    <div class="big">🎉</div>
+    <h2>Thank you!</h2>
+    <p>Your feedback reached us. Keep building things.</p>
+    <a href="../">Workshop materials →</a>
+  </div>
+
+  <footer><a href="../">IoT from scratch</a> · workshop materials, slides and code</footer>
+</main>
+
+<script>
+  // Node-RED flow "Workshop feedback": POST /feedback → Telegram
+  const ENDPOINT = 'https://nodered.elabins.com/feedback';
+  const DRAFT = 'iotws-feedback-draft';
+
+  const form = document.getElementById('fb');
+  const statusEl = document.getElementById('status');
+  const btn = document.getElementById('send');
+  const words = { 1: "Didn't work for me", 2: 'Not great', 3: 'Okay', 4: 'Good', 5: 'Loved it!' };
+
+  const say = (text, isErr) => { statusEl.textContent = text; statusEl.className = 'status' + (isErr ? ' err' : ''); };
+  const showWord = () => { const r = form.rating.value; document.getElementById('ratingWord').textContent = r ? words[r] : ''; };
+
+  // Keep a draft on this phone in case the page reloads
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT) || '{}');
+    for (const [k, v] of Object.entries(d)) {
+      const el = form.elements[k];
+      if (!el || k === 'website') continue;
+      if (el instanceof RadioNodeList) { const r = [...el].find((x) => x.value === v); if (r) r.checked = true; } else el.value = v;
+    }
+  } catch (e) { /* storage unavailable: fine */ }
+  showWord();
+  form.addEventListener('input', () => {
+    showWord();
+    try { localStorage.setItem(DRAFT, JSON.stringify(Object.fromEntries(new FormData(form)))); } catch (e) {}
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!form.rating.value) { say('Please tap a star rating first.', true); document.getElementById('r5').focus(); return; }
+
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    say('');
+    // The server sleeps when nobody uses it; the first request can take up to a minute
+    const slow = setTimeout(() => say('Waking up the server, this can take up to a minute. Please keep this page open…'), 4000);
+    const ctrl = new AbortController();
+    const giveUp = setTimeout(() => ctrl.abort(), 90000);
+
+    try {
+      // Form encoding keeps this a "simple" request: no CORS preflight
+      const res = await fetch(ENDPOINT, { method: 'POST', body: new URLSearchParams(new FormData(form)), signal: ctrl.signal });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || `The server answered ${res.status}.`);
+      try { localStorage.removeItem(DRAFT); } catch (e2) {}
+      form.hidden = true;
+      document.getElementById('done').hidden = false;
+      window.scrollTo(0, 0);
+    } catch (err) {
+      say((err.name === 'AbortError' ? 'The server did not answer in time.' : err.message || 'Could not send.') + ' Your answers are still here: please try again.', true);
+    } finally {
+      clearTimeout(slow); clearTimeout(giveUp);
+      btn.disabled = false;
+      btn.textContent = 'Send feedback';
+    }
+  });
+</script>
+</body>
+</html>

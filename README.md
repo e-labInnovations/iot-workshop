@@ -12,7 +12,7 @@ They get there in three stages, with the same dashboard throughout:
 2. **MQTT**: the public `broker.emqx.io:1883`, no TLS, no login (Labs 5, 6)
 3. **MQTT + TLS**: the group's own EMQX Serverless with certificate check and login (Lab 7)
 
-**Site (slides + guides):** https://e-labinnovations.github.io/iot-workshop/
+**Site (slides + guides):** https://utils.elabins.com/iot-workshop/
 
 ## What's inside
 

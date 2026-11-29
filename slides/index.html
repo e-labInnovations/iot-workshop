@@ -11,8 +11,8 @@
 <script>
   /* Edit these before the workshop. QR codes are generated from them. */
   window.DECK_CONFIG = {
-    site: 'https://e-labinnovations.github.io/iot-workshop/',
-    feedback: '',                      // e.g. your Google Form link
+    site: 'https://utils.elabins.com/iot-workshop/',
+    feedback: 'https://utils.elabins.com/iot-workshop/feedback/',   // form → Node-RED → Telegram
     wifi: { ssid: '', pass: '' },      // workshop router; the Wi-Fi QR appears only when both are set
   };
 </script>
@@ -43,7 +43,7 @@
   </div>
   <div class="qr-row" style="position:absolute;right:64px;bottom:84px">
     <div class="qr" data-qr="wifi" data-size="130" data-label="Join the workshop Wi-Fi"></div>
-    <div class="qr" data-qr="site" data-size="130" data-label="Slides, labs and code" data-show="e-labinnovations.github.io/iot-workshop"></div>
+    <div class="qr" data-qr="site" data-size="130" data-label="Slides, labs and code" data-show="utils.elabins.com/iot-workshop"></div>
   </div>
 </section>
 
@@ -1044,13 +1044,13 @@ mqtt.<span class="f">connect</span>(id, <span class="s">"esp32"</span>, PASSWORD
 
 <section class="slide s-title" data-title="Thank you">
   <h1>Thank you. Keep building.</h1>
-  <p class="lede">Your Node-RED and broker stay online. Everything from today, including these slides, is at <b>e-labinnovations.github.io/iot-workshop</b></p>
+  <p class="lede">Your Node-RED and broker stay online. Everything from today, including these slides, is at <b>utils.elabins.com/iot-workshop</b></p>
   <div class="hosts">
     <div class="host"><span class="av">MA</span><div>Mohammed Ashad</div></div>
     <div class="host"><span class="av">J</span><div>Jemshihas</div></div>
   </div>
   <div class="qr-row" style="position:absolute;right:64px;bottom:84px">
-    <div class="qr" data-qr="site" data-size="150" data-label="Everything from today" data-show="e-labinnovations.github.io/iot-workshop"></div>
+    <div class="qr" data-qr="site" data-size="150" data-label="Everything from today" data-show="utils.elabins.com/iot-workshop"></div>
     <div class="qr" data-qr="feedback" data-size="150" data-label="Tell us how it went"></div>
   </div>
   <p class="tiny mt">Photo credits: <a href="https://github.com/e-labInnovations/iot-workshop/blob/main/slides/assets/CREDITS.md">slides/assets/CREDITS.md</a></p>
