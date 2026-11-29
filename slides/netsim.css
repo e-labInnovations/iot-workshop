@@ -1,0 +1,84 @@
+/* netsim: animated protocol stories (see netsim.js) */
+.ns { display: flex; flex-direction: column; gap: 14px; }
+.ns-steps, .ns-step { display: none !important; }
+
+.ns-toggles { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; }
+.ns-toggles .btn { padding: 5px 12px; font-size: 16px; }
+.ns-toggles .gap { margin-left: 22px; }
+
+/* ---------------------------------------------------------------- scene */
+.ns-scene { position: relative; height: 220px; background: var(--sheet); border: 1.5px solid var(--ink); border-radius: 4px; overflow: hidden; }
+.ns-links { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ns-wire { stroke: var(--grid); stroke-width: 3; stroke-dasharray: 8 8; transition: stroke .3s, stroke-width .3s; }
+.open .ns-wire { stroke: var(--ink); stroke-dasharray: none; }
+.pipe .ns-wire { stroke: var(--sky); stroke-width: 6; }
+.ns-tun { stroke: transparent; stroke-width: 0; stroke-linecap: round; transition: stroke-width .45s var(--ease); }
+.tunnel .ns-tun { stroke: var(--mask-soft); stroke-width: 36; }
+.tunnel .ns-wire { stroke: var(--mask); }
+
+.ns-lock { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: var(--mask); color: #fff;
+  display: grid; place-items: center; opacity: 0; transform: scale(.4); transition: opacity .3s, transform .4s var(--ease); z-index: 1; }
+.ns-lock.on { opacity: 1; transform: scale(1); }
+.ns-lock .lucide { width: 18px; height: 18px; }
+
+.ns-node { position: absolute; width: 210px; margin: -33px 0 0 -105px; text-align: center; z-index: 2; }
+.ns-ico { position: relative; width: 66px; height: 66px; margin: 0 auto 4px; border: 2px solid var(--ink); border-radius: 10px; background: var(--paper);
+  display: grid; place-items: center; transition: transform .2s; }
+.ns-ico .lucide { width: 36px; height: 36px; }
+.ns-node.got .ns-ico { transform: scale(1.1); }
+.ns-node.evil .ns-ico { border-color: var(--fault); color: var(--fault); background: var(--fault-soft); }
+.ns-node b { display: block; font-size: 18px; }
+.ns-node small { display: block; white-space: nowrap; font-size: 13.5px; font-family: var(--mono); color: var(--ink-2); }
+.ns-led { position: absolute; right: -7px; top: -7px; width: 16px; height: 16px; border-radius: 50%; background: #c8cfdb; border: 1.5px solid var(--ink); transition: background .2s, box-shadow .2s; }
+.ns-node.lit .ns-led { background: var(--signal); box-shadow: 0 0 0 5px rgba(242, 183, 5, .35), 0 0 18px 6px rgba(242, 183, 5, .7); }
+.ns-badge { position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%) scale(.6); opacity: 0; white-space: nowrap; font-size: 14.5px; font-weight: 650;
+  padding: 3px 10px; border-radius: 5px; border: 1.5px solid; transition: opacity .25s, transform .3s var(--ease); }
+.ns-badge.on { opacity: 1; transform: translateX(-50%) scale(1); }
+.ns-badge.ok { color: var(--mask-2); background: var(--mask-soft); border-color: var(--mask); }
+.ns-badge.warn { color: #7a5a00; background: var(--signal-soft); border-color: var(--signal); }
+.ns-badge.bad { color: var(--fault); background: var(--fault-soft); border-color: var(--fault); }
+
+.ns-pkt { position: absolute; z-index: 3; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 5px; white-space: nowrap;
+  padding: 4px 12px; border-radius: 16px; background: var(--signal); border: 1.5px solid var(--ink); font: 650 15px var(--mono); box-shadow: 0 3px 0 rgba(20, 33, 61, .18); }
+.ns-pkt.enc { background: var(--mask); color: #fff; border-color: var(--mask-2); }
+.ns-pkt .lucide { width: 14px; height: 14px; }
+.ns-pkt.blocked { background: var(--fault-soft); border-color: var(--fault); color: var(--fault); }
+.ns-pkt.bounce { animation: ns-bounce .9s var(--ease) forwards; }
+@keyframes ns-bounce { 0% { transform: translate(-50%, -50%); } 15%, 45% { transform: translate(-56%, -50%); } 30%, 60% { transform: translate(-44%, -50%); }
+  100% { transform: translate(-50%, -50%) scale(.6); opacity: 0; } }
+
+/* ---------------------------------------------------------------- caption + snooper */
+.ns-bottom { display: grid; grid-template-columns: 1fr 520px; gap: 22px; align-items: stretch; }
+.ns-talk { display: flex; flex-direction: column; }
+.ns-count { font-size: 15px; font-weight: 700; color: var(--mask); text-transform: uppercase; letter-spacing: .5px; }
+.ns-say { font-size: 22px; line-height: 1.35; min-height: 92px; margin: 4px 0 10px; }
+.ns-ctl { display: flex; gap: 10px; margin-top: auto; }
+.ns-ctl .btn:disabled { opacity: .4; cursor: default; }
+
+.ns-snoop { background: #14213d; color: #dfe6f2; border-radius: 6px; padding: 10px 14px; font: 14px/1.45 var(--mono); height: 220px; position: relative; overflow-y: auto; scroll-behavior: smooth; transition: box-shadow .3s; }
+.ns-snoop li.loot { background: rgba(217, 63, 63, .4); outline: 4px solid rgba(217, 63, 63, .4); }
+.ns-snoop-h { position: sticky; top: -10px; z-index: 1; background: #14213d; padding: 2px 0; display: flex; align-items: center; gap: 8px; font: 700 15px var(--sans); color: var(--signal); margin-bottom: 6px; }
+.ns-snoop-h .lucide { width: 18px; height: 18px; }
+.ns-snoop ol { list-style: none; margin: 0; padding: 0; }
+.ns-snoop li { font-size: 14px; line-height: 1.4; margin: 0 0 4px; animation: ns-in .3s var(--ease); overflow-wrap: anywhere; }
+.ns-snoop .who { color: #8a96ad; margin-right: 8px; }
+.ns-snoop .plain { color: #ffd76a; }
+.ns-snoop .meta { color: #9fd3ff; margin-right: 8px; }
+.ns-snoop .enc { color: #6fcf9f; letter-spacing: .5px; }
+@keyframes ns-in { from { opacity: 0; transform: translateY(6px); } }
+.ns.flash .ns-snoop { box-shadow: 0 0 0 4px var(--signal); }
+
+/* ---------------------------------------------------------------- recap */
+.ns-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.ns-tabs .btn { padding: 6px 14px; font-size: 17px; }
+.ns-recap .ns-scene { height: 200px; }
+.ns-recap .ns-badge { display: none; }
+.ns-recap .ns-say { min-height: 0; font-size: 18px; margin: 6px 0 0; }
+.ns-table { width: 100%; border-collapse: collapse; font-size: 15px; background: var(--sheet); }
+.ns-table th, .ns-table td { text-align: left; padding: 4px 10px; border-bottom: 1px solid var(--grid); }
+.ns-table thead th { font-size: 14px; color: var(--ink-2); border-bottom: 1.5px solid var(--ink); }
+.ns-table tbody tr.on { background: var(--signal-soft); }
+.ns-table tbody tr.on th { box-shadow: inset 4px 0 0 var(--signal); }
+.ns-table .yes { color: var(--mask); }
+.ns-table .no { color: var(--fault); }
+.ns-table tfoot td { font-size: 14.5px; color: var(--ink-2); border: 0; padding-top: 6px; }

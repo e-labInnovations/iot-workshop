@@ -7,6 +7,7 @@
 <meta name="description" content="An interactive introduction to the Internet of Things with ESP32, MQTT and Node-RED, by Mohammed Ashad and Jemshihas.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="deck.css">
+<link rel="stylesheet" href="netsim.css">
 <script>
   /* Edit these before the workshop. QR codes are generated from them. */
   window.DECK_CONFIG = {
@@ -477,6 +478,21 @@ Serial.<span class="f">println</span>(WiFi.<span class="f">localIP</span>());
   </div>
 </section>
 
+<section class="slide" data-widget="netsim" data-proto="http" data-title="How HTTP talks">
+  <h2>HTTP: ask, answer, hang up</h2>
+  <div class="ns"></div>
+</section>
+
+<section class="slide" data-widget="netsim" data-proto="tls" data-title="How TLS locks it">
+  <h2>TLS: a locked tunnel, and checking ID</h2>
+  <div class="ns"></div>
+</section>
+
+<section class="slide" data-widget="netsim" data-proto="https" data-title="How HTTPS talks">
+  <h2>HTTPS = HTTP inside TLS</h2>
+  <div class="ns"></div>
+</section>
+
 <section class="slide" data-title="HTTP: POST and reply">
   <h2>Step 1: the ESP32 posts, Node-RED replies</h2>
   <div class="hs-seq">
@@ -552,6 +568,11 @@ String reply = http.<span class="f">getString</span>();
     <button class="btn" data-act="reset" type="button" style="margin-left:auto"><i data-lucide="rotate-ccw"></i> Reset</button>
   </div>
   <p class="tiny mt">Poll faster and commands arrive sooner, but you waste more data and battery. MQTT gets both: instant delivery and almost no idle traffic.</p>
+</section>
+
+<section class="slide" data-widget="netsim" data-proto="mqtt" data-title="How MQTT talks">
+  <h2>MQTT: everyone talks through a broker</h2>
+  <div class="ns"></div>
 </section>
 
 <section class="slide" data-title="MQTT in one picture">
@@ -655,6 +676,16 @@ String reply = http.<span class="f">getString</span>();
     <button class="btn" data-act="plug" type="button"><i data-lucide="plug"></i> Plug it back in</button>
     <button class="btn" data-act="join" type="button"><i data-lucide="user-plus"></i> A new phone subscribes</button>
   </div>
+</section>
+
+<section class="slide" data-widget="netsim" data-proto="ws" data-title="How WebSocket talks">
+  <h2>WebSocket: a call that stays open</h2>
+  <div class="ns"></div>
+</section>
+
+<section class="slide" data-widget="netsim" data-proto="wss" data-title="How WSS talks">
+  <h2>WSS = WebSocket inside TLS</h2>
+  <div class="ns"></div>
 </section>
 
 <section class="slide" data-title="WebSockets">
@@ -797,6 +828,11 @@ button.<span class="f">onclick</span> = () =&gt; ws.<span class="f">send</span>(
   <p class="lede">Your own free broker: encrypted, verified, and with a password for every device.</p>
 </section>
 
+<section class="slide" data-widget="netsim" data-proto="mqtts" data-title="How MQTT over TLS talks">
+  <h2>MQTT over TLS: every line locked</h2>
+  <div class="ns"></div>
+</section>
+
 <section class="slide" data-title="Security: TLS">
   <h2>Keep it private: TLS</h2>
   <div class="cols">
@@ -868,6 +904,11 @@ mqtt.<span class="f">connect</span>(id, <span class="s">"esp32"</span>, PASSWORD
 </section>
 
 <!-- =================================================================== PLATFORMS -->
+<section class="slide" data-widget="netsim" data-proto="recap" data-title="All protocols at a glance">
+  <h2>All of them on one page</h2>
+  <div class="ns"></div>
+</section>
+
 <section class="slide" data-widget="dashes" data-title="Other dashboards and platforms">
   <h2>Other dashboards and IoT platforms</h2>
   <div class="filters">Show only:
@@ -1040,6 +1081,7 @@ mqtt.<span class="f">connect</span>(id, <span class="s">"esp32"</span>, PASSWORD
 <script src="assets/lib/mqtt.min.js"></script>
 <script src="assets/lib/qrcode.js"></script>
 <script src="deck.js"></script>
+<script src="netsim.js"></script>
 <script src="widgets.js"></script>
 </body>
 </html>
