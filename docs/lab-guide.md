@@ -151,6 +151,55 @@ Extra: set `HTTPS_CHECK 1` in `lab4_http_post` and upload it. Now the HTTP versi
 
 ---
 
+## AI labs
+
+AI can run in the cloud (a big model reached over HTTP), in the browser, or on the chip itself (TinyML). Lab 13 uses the cloud, Lab 14 the chip.
+
+## Lab 13: Ask your device (30 min)
+
+A chat box on your dashboard. Each question goes to an AI model (Groq) together with your latest reading and the LED state. The AI can answer in words, or call the tool `set_led`, which Node-RED turns into `led/set` for your ESP32.
+
+1. Get a free API key at <https://console.groq.com/keys> (sign in with Google, **Create API key**, copy it).
+2. In Node-RED open the **AI** tab (it is in `starter-flow.json`). Double-click the tab, **Environment variables**, set `GROQ_API_KEY` to your key (type: credential), **Done**, **Deploy**.
+3. Your ESP32 runs Lab 11 or Lab 12, so readings arrive on `ws/<group>/sensors` and the LED listens on `led/set`.
+4. Open `/dashboard`: the **Ask your device (AI)** card. Try *"How is the room?"*, *"It's dark, switch on the light"*, *"Switch everything off"*.
+
+Look inside: **ask the AI** builds the request (a system prompt with your reading, the last few chat turns, and the `set_led` tool). **Groq** is a plain `http request` node, like the ESP32's POST in Lab 7. **read the answer** publishes `led/set` when the AI used the tool, then asks the AI for its final words.
+
+| Problem | Fix |
+|---|---|
+| "I have no AI key yet" | `GROQ_API_KEY` is not set on the **AI** tab, or you didn't Deploy |
+| "HTTP 401" | The key is wrong or was deleted |
+| "HTTP 429" | Too many questions in a minute: wait a little |
+| The AI says the device is offline | No reading in a while: check the ESP32 and the topic's group id |
+
+✅ **Checkpoint 9:** you asked in plain English and the AI switched your LED.
+
+## Lab 14: Teach your ESP32 gestures, TinyML (45 min)
+
+The ESP32 learns to recognise what your hand does over the light sensor: *idle*, *covered*, *waving*, *torch*. You collect examples, the browser trains a small neural network, and the ESP32 then runs that network by itself, with no Wi-Fi.
+
+1. Wire the light sensor as in Lab 2 (GPIO 34). Upload `firmware/lab14_tinyml_collect`. Close the Serial Monitor.
+2. Open the **TinyML Trainer** in Chrome or Edge on a laptop: <https://utils.elabins.com/iot-workshop/tinyml/>. Press **Connect ESP32** and pick the board's port. The live chart should move when you cover the sensor.
+3. For each gesture press **Record 3 s** and do it. Repeat 3 or 4 times per gesture, slightly differently each time, until every gesture has 30+ examples.
+4. **Train the model.** Test accuracy should be above 90 %. If it isn't, record more varied examples.
+5. Try the gestures again: the bars show the live guess.
+6. Choose which gesture lights the LED, **Download sketch**, upload `lab14_tinyml_model.ino`, open the Serial Monitor at 115200.
+7. Unplug the Wi-Fi router (or walk away from it). It keeps working: the model is on the chip.
+
+How it works: every second of readings (20 values) becomes 4 numbers (average, spread, min, max). The network has 4 inputs, 8 hidden neurons and one output per gesture: 76 numbers in total, copied into the sketch as C arrays. The ESP32 multiplies and adds them 4 times a second.
+
+| Problem | Fix |
+|---|---|
+| Connect is greyed out | The browser has no Web Serial: use Chrome or Edge on a laptop |
+| "Failed to open serial port" | The Arduino Serial Monitor is still open: close it |
+| The chart is flat | Light sensor not on GPIO 34, or `lab14_tinyml_collect` not uploaded |
+| Two gestures get mixed up | Record more examples of both, more differently, and train again |
+
+✅ **Checkpoint 10:** the Serial Monitor names your gesture and the LED lights when you wave, with no internet.
+
+---
+
 ## Challenge
 
 Pick one (or invent your own) and demo it at the end:
@@ -164,6 +213,8 @@ Pick one (or invent your own) and demo it at the end:
 | **Rate limit**: only one alert per 10 minutes | `delay` node in *rate limit* mode, or `trigger` |
 | **Save history** in your Neon database | install `node-red-contrib-postgresql`, insert each reading |
 | **Relay**: switch a real (low-voltage!) load | relay module on GPIO 2; check active-LOW |
+| **AI watchman**: the AI explains odd readings and sends them to Telegram | copy the AI tab's request; trigger it from a `switch` on the sensor value |
+| **Your own TinyML model**: new gestures, or the button's press pattern | the TinyML Trainer accepts any gesture names |
 | **Min/max today** shown on the dashboard | function node with `context.get/set`, `ui-text` |
 
 ✅ **Checkpoint 8:** your automation works in front of a volunteer.

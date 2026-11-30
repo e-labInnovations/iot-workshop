@@ -1250,5 +1250,307 @@
     "x": 530,
     "y": 220,
     "wires": []
+  },
+  {
+    "id": "ws_ai_tab",
+    "type": "tab",
+    "label": "AI",
+    "disabled": false,
+    "info": "**Ask your device.** Type in the chat on the dashboard. Node-RED sends your question, the latest sensor reading and the LED state to an AI model (Groq). The AI answers, and can switch the LED by itself.\n\n**Setup:** get a free key at https://console.groq.com/keys, then double-click this tab, *Environment variables*, set `GROQ_API_KEY` (type: credential), Done, Deploy.\n\nOptional: `GROQ_MODEL` (default `openai/gpt-oss-20b`).",
+    "env": [
+      {
+        "name": "GROQ_API_KEY",
+        "value": "",
+        "type": "cred"
+      }
+    ]
+  },
+  {
+    "id": "ws_grp_ai",
+    "type": "ui-group",
+    "name": "Ask your device (AI)",
+    "page": "ws_ui_page",
+    "width": "6",
+    "height": "1",
+    "order": 4,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_ai_c1",
+    "type": "comment",
+    "z": "ws_ai_tab",
+    "name": "AI) dashboard chat -> Groq -> answer (and maybe led/set)",
+    "info": "1. **ask the AI** builds the request: system prompt with the latest reading, chat history, and one tool (`set_led`).\n2. **Groq** is a plain HTTP request, like the ESP32's POST in Lab 7.\n3. **read the answer**: if the AI called `set_led`, publish led/set and ask the AI again for its final words; otherwise show the answer.",
+    "x": 250,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "ws_ai_in_sensors",
+    "type": "mqtt in",
+    "z": "ws_ai_tab",
+    "name": "sensors",
+    "topic": "ws/g01/sensors",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 120,
+    "y": 100,
+    "wires": [
+      [
+        "ws_ai_mem"
+      ]
+    ]
+  },
+  {
+    "id": "ws_ai_mem",
+    "type": "function",
+    "z": "ws_ai_tab",
+    "name": "remember reading",
+    "func": "flow.set(\"last\", { data: msg.payload, at: Date.now() });\nreturn null;",
+    "outputs": 0,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [],
+    "x": 330,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "ws_ai_in_led",
+    "type": "mqtt in",
+    "z": "ws_ai_tab",
+    "name": "led/state",
+    "topic": "ws/g01/led/state",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 120,
+    "y": 150,
+    "wires": [
+      [
+        "ws_ai_led"
+      ]
+    ]
+  },
+  {
+    "id": "ws_ai_led",
+    "type": "function",
+    "z": "ws_ai_tab",
+    "name": "remember LED",
+    "func": "flow.set(\"led\", String(msg.payload));\nreturn null;",
+    "outputs": 0,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [],
+    "x": 330,
+    "y": 150,
+    "wires": []
+  },
+  {
+    "id": "ws_ai_chat",
+    "type": "ui-template",
+    "z": "ws_ai_tab",
+    "group": "ws_grp_ai",
+    "page": "",
+    "ui": "",
+    "name": "chat",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "head": "",
+    "format": "<template>\n  <div class=\"ai-chat\">\n    <div class=\"log\" ref=\"log\">\n      <div v-for=\"(m, i) in items\" :key=\"i\" :class=\"['bubble', m.role]\">{{ m.text }}</div>\n      <div v-if=\"busy\" class=\"bubble assistant thinking\">thinking…</div>\n    </div>\n    <form class=\"ask\" @submit.prevent=\"ask\">\n      <input v-model=\"text\" maxlength=\"500\" placeholder=\"Ask your device… e.g. Is it hot in here? Turn on the light.\" />\n      <button type=\"submit\" :disabled=\"!text.trim()\">Send</button>\n    </form>\n    <div class=\"chips\">\n      <button v-for=\"q in examples\" :key=\"q\" type=\"button\" @click=\"text = q; ask()\">{{ q }}</button>\n    </div>\n  </div>\n</template>\n\n<script>\nexport default {\n  data() {\n    return {\n      items: [{ role: 'assistant', text: \"Hi! I can read my sensors and switch my LED. Ask me anything.\" }],\n      text: '',\n      busy: false,\n      examples: ['How is the room?', 'Turn on the light', 'Is it dark here?', 'Switch everything off'],\n    }\n  },\n  watch: {\n    msg(m) {\n      const p = m && m.payload\n      if (!p || !p.text) return\n      this.items.push(p)\n      if (p.role === 'assistant') this.busy = false\n      this.$nextTick(() => { const l = this.$refs.log; if (l) l.scrollTop = l.scrollHeight })\n    },\n  },\n  methods: {\n    ask() {\n      const t = this.text.trim()\n      if (!t) return\n      this.send({ payload: t })\n      this.text = ''\n      this.busy = true\n      setTimeout(() => { this.busy = false }, 30000)\n    },\n  },\n}\n</script>\n\n<style scoped>\n.ai-chat { display: flex; flex-direction: column; gap: 8px; width: 100%; }\n.log { height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; }\n.bubble { max-width: 85%; padding: 8px 12px; border-radius: 14px; line-height: 1.4; white-space: pre-wrap; }\n.bubble.user { align-self: flex-end; background: #0f766e; color: #fff; border-bottom-right-radius: 4px; }\n.bubble.assistant { align-self: flex-start; background: #fff; border: 1px solid #e2e8f0; border-bottom-left-radius: 4px; }\n.thinking { color: #64748b; font-style: italic; }\n.ask { display: flex; gap: 8px; }\n.ask input { flex: 1; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }\n.ask button { padding: 10px 16px; border: 0; border-radius: 8px; background: #0f766e; color: #fff; font-weight: 600; cursor: pointer; }\n.ask button:disabled { opacity: .5; }\n.chips { display: flex; flex-wrap: wrap; gap: 6px; }\n.chips button { padding: 4px 10px; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; font-size: 13px; cursor: pointer; }\n</style>\n",
+    "storeOutMessages": false,
+    "passthru": false,
+    "resendOnRefresh": false,
+    "templateScope": "local",
+    "className": "",
+    "x": 110,
+    "y": 240,
+    "wires": [
+      [
+        "ws_ai_ask"
+      ]
+    ]
+  },
+  {
+    "id": "ws_ai_ask",
+    "type": "function",
+    "z": "ws_ai_tab",
+    "name": "ask the AI",
+    "func": "// Turns what you typed into a request for the AI (Groq).\n// The AI gets: who it is, the latest sensor reading, the LED state,\n// the last few chat turns, and one tool it may use: set_led.\nconst key = env.get(\"GROQ_API_KEY\");\nconst question = String(msg.payload || \"\").trim().slice(0, 500);\nif (!question) return null;\n\nconst you = { payload: { role: \"user\", text: question } };   // shows your question in the chat\nif (!key) {\n    return [null, you, { payload: { role: \"assistant\",\n        text: \"I have no AI key yet. In Node-RED: double-click the \\\"AI\\\" tab, Environment variables, set GROQ_API_KEY, Deploy.\" } }];\n}\n\nconst last = flow.get(\"last\");                 // set by \"remember reading\"\nconst led = flow.get(\"led\") || \"unknown\";      // set by \"remember LED\"\nlet reading = \"No reading yet: the device may be offline.\";\nif (last) {\n    const age = Math.round((Date.now() - last.at) / 1000);\n    reading = `Latest reading (${age} s ago): ${JSON.stringify(last.data)}.`;\n}\n\nconst system =\n    \"You are the voice of a small IoT device that students built today: an ESP32 with a \" +\n    \"DHT11 (temperature in °C, humidity in %), a light sensor (light in %, 0 = dark) and an LED. \" +\n    reading + ` The LED is ${led}. ` +\n    \"Answer in 1 to 3 short, friendly sentences, using the real numbers. \" +\n    \"Call set_led when the user asks to change the LED, or when it clearly helps (for example it is dark). \" +\n    \"If the reading is old or missing, say the device seems offline.\";\n\nconst history = flow.get(\"chat\") || [];        // last turns, so \"and now?\" makes sense\nmsg.messages = [{ role: \"system\", content: system }, ...history, { role: \"user\", content: question }];\nmsg.question = question;\nmsg.round = 1;\nmsg.headers = { Authorization: \"Bearer \" + key, \"Content-Type\": \"application/json\" };\nmsg.tools = [{\n    type: \"function\",\n    function: {\n        name: \"set_led\",\n        description: \"Turn the device's LED on or off\",\n        parameters: { type: \"object\", properties: { state: { type: \"string\", enum: [\"ON\", \"OFF\"] } }, required: [\"state\"] },\n    },\n}];\nmsg.payload = {\n    model: env.get(\"GROQ_MODEL\") || \"openai/gpt-oss-20b\",\n    messages: msg.messages,\n    tools: msg.tools,\n    reasoning_effort: \"low\",\n    max_tokens: 400,\n};\nreturn [msg, you, null];\n",
+    "outputs": 3,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      "request to Groq",
+      "your question (to the chat)",
+      "error (to the chat)"
+    ],
+    "x": 290,
+    "y": 240,
+    "wires": [
+      [
+        "ws_ai_groq"
+      ],
+      [
+        "ws_ai_chat"
+      ],
+      [
+        "ws_ai_chat"
+      ]
+    ]
+  },
+  {
+    "id": "ws_ai_groq",
+    "type": "http request",
+    "z": "ws_ai_tab",
+    "name": "Groq",
+    "method": "POST",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "https://api.groq.com/openai/v1/chat/completions",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 470,
+    "y": 240,
+    "wires": [
+      [
+        "ws_ai_answer"
+      ]
+    ]
+  },
+  {
+    "id": "ws_ai_answer",
+    "type": "function",
+    "z": "ws_ai_tab",
+    "name": "read the answer",
+    "func": "// Reads the AI's answer. Three possibilities:\n//   1. it wants to use the tool set_led  -> send led/set to the ESP32, tell the AI it worked, ask again\n//   2. it answered in words              -> show it in the chat\n//   3. something went wrong              -> explain it in the chat\nconst say = (text) => [null, null, { payload: { role: \"assistant\", text } }];\n\nif (msg.statusCode !== 200) {\n    const why = { 401: \"the GROQ_API_KEY is wrong\", 429: \"too many questions right now, wait a minute\" }[msg.statusCode];\n    return say(`The AI didn't answer (HTTP ${msg.statusCode}${why ? \": \" + why : \"\"}).`);\n}\n\nconst m = msg.payload.choices[0].message;\nconst calls = m.tool_calls || [];\n\nif (calls.length && msg.round < 3) {\n    let command = null;\n    msg.messages.push({ role: \"assistant\", content: m.content || \"\", tool_calls: calls });\n    for (const c of calls) {\n        let state = null;\n        try { state = JSON.parse(c.function.arguments).state; } catch (e) { /* bad arguments */ }\n        const ok = c.function.name === \"set_led\" && (state === \"ON\" || state === \"OFF\");\n        if (ok) command = { payload: state };\n        msg.messages.push({ role: \"tool\", tool_call_id: c.id, content: ok ? `Done: LED switched ${state}.` : \"That tool call was not valid.\" });\n    }\n    msg.round += 1;\n    msg.headers = { Authorization: \"Bearer \" + env.get(\"GROQ_API_KEY\"), \"Content-Type\": \"application/json\" };\n    msg.payload = { model: env.get(\"GROQ_MODEL\") || \"openai/gpt-oss-20b\", messages: msg.messages,\n        tools: msg.tools, tool_choice: \"none\", reasoning_effort: \"low\", max_tokens: 300 };\n    return [command, msg, null];           // command to the ESP32, and ask the AI for its final words\n}\n\nconst text = (m.content || \"\").trim() || \"Done.\";\nconst history = (flow.get(\"chat\") || []).concat([{ role: \"user\", content: msg.question }, { role: \"assistant\", content: text }]);\nflow.set(\"chat\", history.slice(-8));       // remember the last 4 questions and answers\nreturn say(text);\n",
+    "outputs": 3,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      "led/set",
+      "ask again (after the tool)",
+      "answer (to the chat)"
+    ],
+    "x": 650,
+    "y": 240,
+    "wires": [
+      [
+        "ws_ai_out_led",
+        "ws_ai_dbg"
+      ],
+      [
+        "ws_ai_groq"
+      ],
+      [
+        "ws_ai_chat"
+      ]
+    ]
+  },
+  {
+    "id": "ws_ai_out_led",
+    "type": "mqtt out",
+    "z": "ws_ai_tab",
+    "name": "led/set",
+    "topic": "ws/g01/led/set",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "ws_broker",
+    "x": 870,
+    "y": 200,
+    "wires": []
+  },
+  {
+    "id": "ws_ai_dbg",
+    "type": "debug",
+    "z": "ws_ai_tab",
+    "name": "AI switched the LED",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 900,
+    "y": 160,
+    "wires": []
+  },
+  {
+    "id": "ws_ai_catch",
+    "type": "catch",
+    "z": "ws_ai_tab",
+    "name": "AI errors",
+    "scope": [
+      "ws_ai_groq",
+      "ws_ai_ask",
+      "ws_ai_answer"
+    ],
+    "uncaught": false,
+    "x": 120,
+    "y": 320,
+    "wires": [
+      [
+        "ws_ai_err"
+      ]
+    ]
+  },
+  {
+    "id": "ws_ai_err",
+    "type": "function",
+    "z": "ws_ai_tab",
+    "name": "explain error",
+    "func": "return { payload: { role: \"assistant\", text: \"Something went wrong: \" + (msg.error && msg.error.message || \"unknown error\") } };",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [],
+    "x": 310,
+    "y": 320,
+    "wires": [
+      [
+        "ws_ai_chat"
+      ]
+    ]
   }
 ]

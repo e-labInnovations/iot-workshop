@@ -26,6 +26,10 @@ Double-click any MQTT node, then the pencil next to **MQTT broker**:
 
 Deploy. Every MQTT node reconnects through the new broker; nothing else changes.
 
+## Lab 13: the AI tab
+
+The **AI** tab adds an *Ask your device (AI)* chat card to the dashboard. It needs a free Groq key: double-click the **AI** tab, **Environment variables**, `GROQ_API_KEY` (type credential), Deploy. It subscribes to the same `sensors` and `led/state` topics and can publish `led/set`. The function code and chat widget are in [`ai/`](ai/) for reading; `build_flow.py` copies them into the flow.
+
 ## What's in it
 
 **Tab "IoT Workshop", top half: stage 1 (HTTP)**

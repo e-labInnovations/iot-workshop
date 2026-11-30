@@ -1,6 +1,6 @@
 # Firmware
 
-Twelve small sketches, one per lab. Each one adds a single new idea to the one before. Open the `.ino` inside each folder with Arduino IDE 2 and change only the `#define` lines at the top.
+Small sketches, one per lab. Each one adds a single new idea to the one before. Open the `.ino` inside each folder with Arduino IDE 2 and change only the `#define` lines at the top.
 
 | Sketch | Lab | New idea | Talks to |
 |---|---|---|---|
@@ -16,6 +16,8 @@ Twelve small sketches, one per lab. Each one adds a single new idea to the one b
 | `lab10_mqtt_publish` | 10 | MQTT publish | `broker.emqx.io:1883` (public, no TLS) |
 | `lab11_mqtt_pubsub` | 11 | MQTT subscribe: LED commands, report the real state back | `broker.emqx.io:1883` (public, no TLS) |
 | `lab12_mqtt_tls` | 12 | TLS + certificate check + username/password (changes marked `NEW`) | your EMQX Serverless, `8883` |
+| (Lab 11 or 12) | 13 | AI in the cloud: a dashboard chat that can switch the LED. No new sketch: it's all in Node-RED's **AI** tab | Groq, through Node-RED |
+| `lab14_tinyml_collect` | 14 | TinyML: stream the light sensor to the trainer page, then upload the sketch it generates | the [TinyML Trainer](https://utils.elabins.com/iot-workshop/tinyml/), over USB |
 
 Labs 7 to 12 feed the same dashboard in [`../node-red/starter-flow.json`](../node-red/starter-flow.json): HTTP endpoints, a WebSocket endpoint at `/ws/esp32`, and MQTT topics `ws/<group>/sensors`, `led/set`, `led/state`.
 

@@ -903,6 +903,108 @@ mqtt.<span class="f">connect</span>(id, <span class="s">"esp32"</span>, PASSWORD
   <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> everything works again, and your group is gone from the public broker</span></div>
 </section>
 
+<!-- =================================================================== AI -->
+<section class="slide s-section" data-part="AI" data-title="Add some AI">
+  <div class="secno">Part 4</div>
+  <h1>Add some AI</h1>
+  <p class="lede">Your device can already sense, talk and obey. Now it gets a brain: one in the cloud, and one small enough to live on the chip.</p>
+</section>
+
+<section class="slide" data-title="Where AI can run">
+  <h2>AI can run in three places</h2>
+  <div class="cols-3">
+    <div class="sheet">
+      <h3><i data-lucide="cloud"></i>In the cloud</h3>
+      <p class="small">A huge model on someone else's computers. Node-RED sends it text, sound or a photo over HTTP and gets an answer back.</p>
+      <p class="small"><b>Good at:</b> chatting, understanding speech, describing photos.<br><b>Needs:</b> internet, an API key.</p>
+      <p class="tiny">Lab 13: ask your device</p>
+    </div>
+    <div class="sheet">
+      <h3><i data-lucide="laptop"></i>In the browser</h3>
+      <p class="small">A medium model downloaded once, then running on your laptop or phone: for example finding faces in a camera stream.</p>
+      <p class="small"><b>Good at:</b> live video, privacy.<br><b>Needs:</b> a laptop or phone.</p>
+      <p class="tiny">Demo: ESP32-CAM</p>
+    </div>
+    <div class="sheet" style="border-color:var(--mask)">
+      <h3><i data-lucide="cpu"></i>On the chip (TinyML)</h3>
+      <p class="small">A tiny model, under a hundred numbers, running on the ESP32 itself. Trained on a computer, then copied into the code.</p>
+      <p class="small"><b>Good at:</b> instant decisions from sensors, works offline, uses almost no power.<br><b>Needs:</b> nothing.</p>
+      <p class="tiny">Lab 14: teach the ESP32 gestures</p>
+    </div>
+  </div>
+  <div class="note mt step">Same idea every time: <b>data in, a trained model, a decision out</b>. What changes is how big the model is and where it sits.</div>
+</section>
+
+<section class="slide s-lab" data-title="Lab 13">
+  <div class="labno"><span>Lab</span><b>13</b><i data-lucide="message-circle"></i></div>
+  <h2>Ask your device</h2>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li>Get a free key: <b>console.groq.com/keys</b> → Create API key</li>
+        <li>Node-RED: the <b>AI</b> tab (it came with the starter flow) → double-click the tab → <i>Environment variables</i> → <code>GROQ_API_KEY</code></li>
+        <li><b>Deploy</b>, open your dashboard: a chat box appears</li>
+        <li>Your ESP32 runs Lab 11 or 12. Ask: <i>"How is the room?"</i>, <i>"It's dark, switch on the light"</i></li>
+      </ol>
+      <p class="tiny mt">Each question goes to the AI with your latest reading and LED state. The AI may answer with a <b>tool call</b>, <code>set_led("ON")</code>, which Node-RED turns into <code>led/set</code>.</p>
+    </div>
+    <div style="text-align:center">
+      <div class="qr" data-qr="https://console.groq.com/keys" data-size="150" data-label="Get your Groq key" data-show="console.groq.com/keys"></div>
+      <pre class="mt" style="font-size:14.5px;text-align:left">dashboard  → <span class="s">"switch on the light"</span>
+Node-RED   → Groq: question + reading + tool
+Groq       → <span class="f">set_led</span>(<span class="s">"ON"</span>)
+Node-RED   → MQTT led/set ON → <b>ESP32</b>
+Groq       → <span class="s">"Done, it was only 8 % light"</span></pre>
+    </div>
+  </div>
+  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> you asked in plain English, and the AI switched your LED by itself</span></div>
+</section>
+
+<section class="slide" data-title="TinyML: train here, run there">
+  <h2>TinyML: train here, run there</h2>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li class="step"><b>Collect:</b> the ESP32 sends 20 light readings a second over USB</li>
+        <li class="step"><b>Label:</b> you do a gesture and say what it is: <i>covered</i>, <i>waving</i>, <i>torch</i>…</li>
+        <li class="step"><b>Features:</b> each second becomes 4 numbers: average, spread, min, max</li>
+        <li class="step"><b>Train:</b> the browser adjusts the model's numbers until it guesses your examples right</li>
+        <li class="step"><b>Deploy:</b> those numbers go into a normal sketch. The ESP32 multiplies and adds: that's the whole "AI"</li>
+      </ol>
+    </div>
+    <div>
+      <div class="sheet soft">
+        <h3><i data-lucide="network"></i>The model</h3>
+        <p class="small">4 inputs → 8 hidden neurons → 1 output per gesture. 76 numbers in total (4×8 + 8 + 8×4 + 4), and one guess takes well under a millisecond on the ESP32.</p>
+        <p class="small"><b>Why not just an <code>if</code>?</b> "Covered" is easy: light below a line. "Waving" is not one number: the light jumps up and down. The model learns that pattern from your examples.</p>
+      </div>
+      <div class="note mt step">Real products work exactly like this: smartwatches spotting a fall, earbuds hearing "Hey…", machines spotting a bad vibration.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide s-lab" data-title="Lab 14">
+  <div class="labno"><span>Lab</span><b>14</b><i data-lucide="brain"></i></div>
+  <h2>Teach your ESP32 gestures</h2>
+  <div class="cols">
+    <div>
+      <ol class="steps">
+        <li>Upload <code>lab14_tinyml_collect</code>, close the Serial Monitor</li>
+        <li>Open the <b>TinyML Trainer</b> in Chrome or Edge → <b>Connect ESP32</b></li>
+        <li>Record each gesture 3 or 4 times, 30+ examples each</li>
+        <li><b>Train</b>, then try it live in the browser</li>
+        <li><b>Download sketch</b> → upload it → Serial Monitor</li>
+        <li>Unplug the Wi-Fi router. Still works?</li>
+      </ol>
+    </div>
+    <div style="text-align:center">
+      <div class="qr" data-qr="site:tinyml/" data-size="170" data-label="TinyML Trainer" data-show="…/iot-workshop/tinyml/"></div>
+      <p class="tiny mt">Light sensor on GPIO 34, as in Lab 2. No board yet? The trainer has a simulated sensor.</p>
+    </div>
+  </div>
+  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> the Serial Monitor names your gesture, and the LED lights when you wave, with no internet</span></div>
+</section>
+
 <!-- =================================================================== PLATFORMS -->
 <section class="slide" data-widget="netsim" data-proto="recap" data-title="All protocols at a glance">
   <h2>All of them on one page</h2>

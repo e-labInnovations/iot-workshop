@@ -347,6 +347,68 @@ add({"id": "ws_sim_led", "type": "function", "z": SIM, "name": "apply LED",
      "x": 320, "y": 220, "wires": [["ws_sim_out_ledstate"]]})
 mqtt_out("ws_sim_out_ledstate", "led/state", 530, 220, z=SIM, retain="true", name="led/state")
 
+# ---------------------------------------------------------------- AI tab: "Ask your device"
+# Chat on the dashboard -> Groq (an AI model in the cloud) -> may switch the LED over MQTT.
+# The JS and the chat widget live in node-red/ai/ so they are readable on their own.
+import os
+AI, G_AI = "ws_ai_tab", "ws_grp_ai"
+here = os.path.dirname(os.path.abspath(__file__))
+src = lambda name: open(os.path.join(here, "ai", name), encoding="utf-8").read()
+
+add({"id": AI, "type": "tab", "label": "AI", "disabled": False,
+     "info": "**Ask your device.** Type in the chat on the dashboard. Node-RED sends your question, "
+             "the latest sensor reading and the LED state to an AI model (Groq). The AI answers, and "
+             "can switch the LED by itself.\n\n"
+             "**Setup:** get a free key at https://console.groq.com/keys, then double-click this tab, "
+             "*Environment variables*, set `GROQ_API_KEY` (type: credential), Done, Deploy.\n\n"
+             "Optional: `GROQ_MODEL` (default `openai/gpt-oss-20b`).",
+     "env": [{"name": "GROQ_API_KEY", "value": "", "type": "cred"}]})
+add({"id": G_AI, "type": "ui-group", "name": "Ask your device (AI)", "page": UI_PAGE, "width": "6",
+     "height": "1", "order": 4, "showTitle": True, "className": "", "visible": "true",
+     "disabled": "false", "groupType": "default"})
+
+comment("ws_ai_c1", "AI) dashboard chat -> Groq -> answer (and maybe led/set)", 250, 40,
+        "1. **ask the AI** builds the request: system prompt with the latest reading, chat history, "
+        "and one tool (`set_led`).\n2. **Groq** is a plain HTTP request, like the ESP32's POST in Lab 7.\n"
+        "3. **read the answer**: if the AI called `set_led`, publish led/set and ask the AI again for "
+        "its final words; otherwise show the answer.", z=AI)
+add({"id": "ws_ai_in_sensors", "type": "mqtt in", "z": AI, "name": "sensors", "topic": T("sensors"),
+     "qos": "1", "datatype": "json", "broker": BROKER, "nl": False, "rap": True, "rh": 0,
+     "inputs": 0, "x": 120, "y": 100, "wires": [["ws_ai_mem"]]})
+func("ws_ai_mem", "remember reading",
+     "flow.set(\"last\", { data: msg.payload, at: Date.now() });\nreturn null;",
+     330, 100, [], outputs=0, z=AI)
+add({"id": "ws_ai_in_led", "type": "mqtt in", "z": AI, "name": "led/state", "topic": T("led/state"),
+     "qos": "1", "datatype": "utf8", "broker": BROKER, "nl": False, "rap": True, "rh": 0,
+     "inputs": 0, "x": 120, "y": 150, "wires": [["ws_ai_led"]]})
+func("ws_ai_led", "remember LED", "flow.set(\"led\", String(msg.payload));\nreturn null;",
+     330, 150, [], outputs=0, z=AI)
+
+add({"id": "ws_ai_chat", "type": "ui-template", "z": AI, "group": G_AI, "page": "", "ui": "",
+     "name": "chat", "order": 1, "width": 0, "height": 0, "head": "", "format": src("chat.vue"),
+     "storeOutMessages": False, "passthru": False, "resendOnRefresh": False, "templateScope": "local",
+     "className": "", "x": 110, "y": 240, "wires": [["ws_ai_ask"]]})
+func("ws_ai_ask", "ask the AI", src("ask.js"), 290, 240,
+     [["ws_ai_groq"], ["ws_ai_chat"], ["ws_ai_chat"]], outputs=3,
+     labels=["request to Groq", "your question (to the chat)", "error (to the chat)"], z=AI)
+add({"id": "ws_ai_groq", "type": "http request", "z": AI, "name": "Groq",
+     "method": "POST", "ret": "obj", "paytoqs": "ignore",
+     "url": "https://api.groq.com/openai/v1/chat/completions", "tls": "", "persist": False,
+     "proxy": "", "insecureHTTPParser": False, "authType": "", "senderr": False, "headers": [],
+     "x": 470, "y": 240, "wires": [["ws_ai_answer"]]})
+func("ws_ai_answer", "read the answer", src("answer.js"), 650, 240,
+     [["ws_ai_out_led", "ws_ai_dbg"], ["ws_ai_groq"], ["ws_ai_chat"]], outputs=3,
+     labels=["led/set", "ask again (after the tool)", "answer (to the chat)"], z=AI)
+add({"id": "ws_ai_out_led", "type": "mqtt out", "z": AI, "name": "led/set", "topic": T("led/set"),
+     "qos": "1", "retain": "false", "respTopic": "", "contentType": "", "userProps": "",
+     "correl": "", "expiry": "", "broker": BROKER, "x": 870, "y": 200, "wires": []})
+debug("ws_ai_dbg", "AI switched the LED", 900, 160, z=AI)
+add({"id": "ws_ai_catch", "type": "catch", "z": AI, "name": "AI errors", "scope": ["ws_ai_groq", "ws_ai_ask", "ws_ai_answer"],
+     "uncaught": False, "x": 120, "y": 320, "wires": [["ws_ai_err"]]})
+func("ws_ai_err", "explain error",
+     "return { payload: { role: \"assistant\", text: \"Something went wrong: \" + (msg.error && msg.error.message || \"unknown error\") } };",
+     310, 320, [["ws_ai_chat"]], z=AI)
+
 with open(a.out, "w") as f:
     json.dump(nodes, f, indent=2, ensure_ascii=False)
     f.write("\n")
