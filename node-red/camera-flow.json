@@ -1,0 +1,174 @@
+[
+  {
+    "id": "ws_cam_tab",
+    "type": "tab",
+    "label": "Camera (AI demo)",
+    "disabled": false,
+    "info": "**ESP32-CAM + AI.** The camera (firmware/ai_cam_stream) sends JPEG frames to `wss://<app>/cam`. The dashboard card shows the stream; *Find objects* runs a TensorFlow.js model in the viewer's browser, *Ask* sends the newest frame to a vision model on Groq.\n\nSetup: double-click this tab, *Environment variables*, set `GROQ_API_KEY`. Optional `GROQ_VISION_MODEL` (default `qwen/qwen3.8-27b`).",
+    "env": [
+      {
+        "name": "GROQ_API_KEY",
+        "value": "",
+        "type": "cred"
+      }
+    ]
+  },
+  {
+    "id": "ws_grp_cam",
+    "type": "ui-group",
+    "name": "ESP32-CAM + AI",
+    "page": "ws_ui_page",
+    "width": "6",
+    "height": "1",
+    "order": 5,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_cam_wsl",
+    "type": "websocket-listener",
+    "path": "/cam",
+    "wholemsg": "false"
+  },
+  {
+    "id": "ws_cam_c1",
+    "type": "comment",
+    "z": "ws_cam_tab",
+    "name": "ESP32-CAM -> /cam -> dashboard (+ AI)",
+    "info": "",
+    "x": 210,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "ws_cam_in",
+    "type": "websocket in",
+    "z": "ws_cam_tab",
+    "name": "/cam",
+    "server": "ws_cam_wsl",
+    "client": "",
+    "x": 110,
+    "y": 100,
+    "wires": [
+      [
+        "ws_cam_frame"
+      ]
+    ]
+  },
+  {
+    "id": "ws_cam_frame",
+    "type": "function",
+    "z": "ws_cam_tab",
+    "name": "keep newest frame",
+    "func": "// Every JPEG the ESP32-CAM sends arrives here as a Buffer.\n// Keep the newest one (for \"Ask\"), and pass at most 5 frames a second to the dashboard.\nif (!Buffer.isBuffer(msg.payload)) return null;\nflow.set(\"frame\", msg.payload, \"memory\");   // memory only: never write camera frames to a database\nconst now = Date.now();\nif (now - (context.get(\"sent\") || 0) < 200) return null;\ncontext.set(\"sent\", now);\nreturn { topic: \"frame\", payload: msg.payload.toString(\"base64\") };\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 300,
+    "y": 100,
+    "wires": [
+      [
+        "ws_cam_ui"
+      ]
+    ]
+  },
+  {
+    "id": "ws_cam_ui",
+    "type": "ui-template",
+    "z": "ws_cam_tab",
+    "group": "ws_grp_cam",
+    "page": "",
+    "ui": "",
+    "name": "camera card",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "head": "",
+    "format": "<template>\n  <div class=\"cam\">\n    <div class=\"view\">\n      <img v-if=\"frame\" ref=\"img\" :src=\"frame\" alt=\"ESP32-CAM\" @load=\"onFrame\" />\n      <canvas ref=\"cv\" class=\"boxes\"></canvas>\n      <div v-if=\"!frame\" class=\"wait\">Waiting for the ESP32-CAM…</div>\n    </div>\n    <div class=\"row\">\n      <label><input type=\"checkbox\" v-model=\"detectOn\" /> Find objects (runs in this browser)</label>\n      <span class=\"status\">{{ status }}</span>\n    </div>\n    <form class=\"ask\" @submit.prevent=\"ask\">\n      <input v-model=\"question\" maxlength=\"300\" placeholder=\"Ask about the picture… e.g. How many people? Is the door open?\" />\n      <button type=\"submit\" :disabled=\"busy\">{{ busy ? 'Looking…' : 'Ask' }}</button>\n    </form>\n    <div v-if=\"answer\" class=\"answer\">{{ answer }}</div>\n  </div>\n</template>\n\n<script>\n// Two kinds of AI on one card:\n//  - \"Find objects\": a TensorFlow.js model (COCO-SSD, 80 everyday objects) downloaded once and run\n//    by THIS browser on every frame. Nothing leaves your laptop.\n//  - \"Ask\": sends the latest frame to a vision model in the cloud (Groq) through Node-RED.\n// (Dashboard templates must contain only \"export default {...}\", so helpers live in methods.)\nexport default {\n  data() {\n    return { frame: '', detectOn: false, ready: false, detecting: false, status: '', question: 'What do you see?', answer: '', busy: false, frames: 0, t0: Date.now() }\n  },\n  watch: {\n    msg(m) {\n      if (!m) return\n      if (m.topic === 'frame') {\n        this.frame = 'data:image/jpeg;base64,' + m.payload\n        this.frames++\n        this.$nextTick(() => { const i = this.$refs.img; if (i && i.complete) this.onFrame() })\n      }\n      if (m.topic === 'answer') { this.answer = m.payload; this.busy = false }\n    },\n    async detectOn(on) {\n      if (!on) { this.clear(); this.status = ''; return }\n      if (this.ready) return\n      try {\n        this.status = 'downloading the model (once, ~5 MB)…'\n        await this.load('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js')\n        await this.load('https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js')\n        // kept outside Vue's reactive data: Vue's proxies break TensorFlow's model object\n        window.__iotwsCoco = window.__iotwsCoco || await window.cocoSsd.load({ base: 'lite_mobilenet_v2' })\n        this.ready = true\n        this.status = 'model ready'\n      } catch (e) { this.status = 'could not load the model (no internet?)'; this.detectOn = false }\n    },\n  },\n  methods: {\n    load(src) {\n      return new Promise((ok, fail) => {\n        if (document.querySelector(`script[src=\"${src}\"]`)) return ok()\n        const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s)\n      })\n    },\n    clear() { const c = this.$refs.cv; if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height) },\n    async onFrame() {\n      if (!this.detectOn || !this.ready || this.detecting) return\n      this.detecting = true\n      const img = this.$refs.img, c = this.$refs.cv\n      try {\n        const t = performance.now()\n        const found = await window.__iotwsCoco.detect(img, 10, 0.5)\n        c.width = img.clientWidth; c.height = img.clientHeight\n        const k = img.clientWidth / img.naturalWidth, g = c.getContext('2d')\n        g.lineWidth = 3; g.font = '600 15px sans-serif'\n        for (const f of found) {\n          const [x, y, w, h] = f.bbox.map((v) => v * k)\n          g.strokeStyle = '#f2b705'; g.strokeRect(x, y, w, h)\n          const label = `${f.class} ${Math.round(f.score * 100)}%`\n          const ly = y >= 20 ? y - 20 : y   // label above the box, or inside it at the top edge\n          g.fillStyle = '#f2b705'; g.fillRect(x, ly, g.measureText(label).width + 10, 20)\n          g.fillStyle = '#14213d'; g.fillText(label, x + 5, ly + 15)\n        }\n        this.status = `${found.length} object(s), ${Math.round(performance.now() - t)} ms on this laptop`\n      } catch (e) { /* frame changed mid-detection: skip it */ }\n      this.detecting = false\n    },\n    ask() {\n      if (!this.question.trim() || this.busy) return\n      this.busy = true; this.answer = ''\n      this.send({ topic: 'ask', payload: this.question.trim() })\n      setTimeout(() => { this.busy = false }, 30000)\n    },\n  },\n}\n</script>\n\n<style scoped>\n.cam { display: flex; flex-direction: column; gap: 8px; width: 100%; }\n.view { position: relative; background: #0f172a; border-radius: 8px; min-height: 200px; overflow: hidden; }\n.view img { display: block; width: 100%; height: auto; }\n.boxes { position: absolute; left: 0; top: 0; pointer-events: none; }\n.wait { color: #94a3b8; padding: 80px 16px; text-align: center; }\n.row { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 14px; }\n.status { color: #64748b; }\n.ask { display: flex; gap: 8px; }\n.ask input { flex: 1; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }\n.ask button { padding: 10px 16px; border: 0; border-radius: 8px; background: #0f766e; color: #fff; font-weight: 600; cursor: pointer; }\n.ask button:disabled { opacity: .6; }\n.answer { background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; padding: 10px 12px; line-height: 1.4; }\n</style>\n",
+    "storeOutMessages": false,
+    "passthru": false,
+    "resendOnRefresh": false,
+    "templateScope": "local",
+    "className": "",
+    "x": 510,
+    "y": 100,
+    "wires": [
+      [
+        "ws_cam_ask"
+      ]
+    ]
+  },
+  {
+    "id": "ws_cam_ask",
+    "type": "function",
+    "z": "ws_cam_tab",
+    "name": "ask about the frame",
+    "func": "// \"Ask\" on the dashboard: send the newest camera frame and the question to a vision model (Groq).\nconst key = env.get(\"GROQ_API_KEY\");\nconst frame = flow.get(\"frame\", \"memory\");\nconst reply = (text) => [null, { topic: \"answer\", payload: text }];\nif (!key) return reply(\"No AI key: set GROQ_API_KEY on this tab (double-click the tab, Environment variables).\");\nif (!frame) return reply(\"No picture yet: is the ESP32-CAM connected?\");\n\nmsg.headers = { Authorization: \"Bearer \" + key, \"Content-Type\": \"application/json\" };\nmsg.payload = {\n    model: env.get(\"GROQ_VISION_MODEL\") || \"qwen/qwen3.8-27b\",\n    max_tokens: 300,\n    messages: [{\n        role: \"user\",\n        content: [\n            { type: \"text\", text: String(msg.payload).slice(0, 300) + \" Answer in one or two short sentences.\" },\n            { type: \"image_url\", image_url: { url: \"data:image/jpeg;base64,\" + frame.toString(\"base64\") } },\n        ],\n    }],\n};\nreturn [msg, null];\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 310,
+    "y": 180,
+    "wires": [
+      [
+        "ws_cam_groq"
+      ],
+      [
+        "ws_cam_ui"
+      ]
+    ]
+  },
+  {
+    "id": "ws_cam_groq",
+    "type": "http request",
+    "z": "ws_cam_tab",
+    "name": "Groq vision",
+    "method": "POST",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "https://api.groq.com/openai/v1/chat/completions",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 510,
+    "y": 180,
+    "wires": [
+      [
+        "ws_cam_answer"
+      ]
+    ]
+  },
+  {
+    "id": "ws_cam_answer",
+    "type": "function",
+    "z": "ws_cam_tab",
+    "name": "answer to the card",
+    "func": "// The vision model's answer, back to the camera card.\nif (msg.statusCode !== 200) {\n    const why = { 401: \"the GROQ_API_KEY is wrong\", 413: \"the picture is too big\", 429: \"too many questions, wait a minute\" }[msg.statusCode];\n    return { topic: \"answer\", payload: `The AI didn't answer (HTTP ${msg.statusCode}${why ? \": \" + why : \"\"}).` };\n}\nconst text = (msg.payload.choices[0].message.content || \"\")\n    .replace(/<think>[\\s\\S]*?<\\/think>/g, \"\")   // some models show their \"thinking\": hide it\n    .trim();\nreturn { topic: \"answer\", payload: text || \"I couldn't tell.\" };\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 710,
+    "y": 180,
+    "wires": [
+      [
+        "ws_cam_ui"
+      ]
+    ]
+  }
+]

@@ -19,6 +19,9 @@ Small sketches, one per lab. Each one adds a single new idea to the one before. 
 | (Lab 11 or 12) | 13 | AI in the cloud: a dashboard chat that can switch the LED. No new sketch: it's all in Node-RED's **AI** tab | Groq, through Node-RED |
 | `lab14_tinyml_collect` | 14 | TinyML: stream the light sensor to the trainer page, then upload the sketch it generates | the [TinyML Trainer](https://utils.elabins.com/iot-workshop/tinyml/), over USB |
 
+
+**Demo, not a lab:** `ai_cam_stream` streams an AI Thinker ESP32-CAM to Node-RED over `wss://` for the camera + AI demo (`node-red/camera-flow.json`).
+
 Labs 7 to 12 feed the same dashboard in [`../node-red/starter-flow.json`](../node-red/starter-flow.json): HTTP endpoints, a WebSocket endpoint at `/ws/esp32`, and MQTT topics `ws/<group>/sensors`, `led/set`, `led/state`.
 
 ## Setup

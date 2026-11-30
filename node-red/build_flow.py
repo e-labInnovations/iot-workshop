@@ -414,3 +414,45 @@ with open(a.out, "w") as f:
     f.write("\n")
 print(f"wrote {a.out}: {len(nodes)} nodes, group={G}, broker={a.broker}:{a.port}, "
       f"tls={a.tls}, sim={a.sim}")
+
+# ---------------------------------------------------------------- camera-flow.json (instructor demo)
+# ESP32-CAM -> wss://<app>/cam (JPEG frames) -> dashboard card with live objects found in the
+# browser (TensorFlow.js) and an "Ask" box that sends the frame to a vision model (Groq).
+# Import it after starter-flow.json: it reuses the same dashboard page.
+CAM, G_CAM = "ws_cam_tab", "ws_grp_cam"
+cam = []
+cadd = cam.append
+cadd({"id": CAM, "type": "tab", "label": "Camera (AI demo)", "disabled": False,
+      "info": "**ESP32-CAM + AI.** The camera (firmware/ai_cam_stream) sends JPEG frames to "
+              "`wss://<app>/cam`. The dashboard card shows the stream; *Find objects* runs a "
+              "TensorFlow.js model in the viewer's browser, *Ask* sends the newest frame to a vision "
+              "model on Groq.\n\nSetup: double-click this tab, *Environment variables*, set "
+              "`GROQ_API_KEY`. Optional `GROQ_VISION_MODEL` (default `qwen/qwen3.8-27b`).",
+      "env": [{"name": "GROQ_API_KEY", "value": "", "type": "cred"}]})
+cadd({"id": G_CAM, "type": "ui-group", "name": "ESP32-CAM + AI", "page": UI_PAGE, "width": "6",
+      "height": "1", "order": 5, "showTitle": True, "className": "", "visible": "true",
+      "disabled": "false", "groupType": "default"})
+cadd({"id": "ws_cam_wsl", "type": "websocket-listener", "path": "/cam", "wholemsg": "false"})
+cadd({"id": "ws_cam_c1", "type": "comment", "z": CAM, "name": "ESP32-CAM -> /cam -> dashboard (+ AI)",
+      "info": "", "x": 210, "y": 40, "wires": []})
+cadd({"id": "ws_cam_in", "type": "websocket in", "z": CAM, "name": "/cam", "server": "ws_cam_wsl",
+      "client": "", "x": 110, "y": 100, "wires": [["ws_cam_frame"]]})
+def cfunc(id_, name, code, x, y, wires, outputs=1):
+    cadd({"id": id_, "type": "function", "z": CAM, "name": name, "func": code, "outputs": outputs,
+          "timeout": 0, "noerr": 0, "initialize": "", "finalize": "", "libs": [], "x": x, "y": y,
+          "wires": wires})
+cfunc("ws_cam_frame", "keep newest frame", src("cam_frame.js"), 300, 100, [["ws_cam_ui"]])
+cadd({"id": "ws_cam_ui", "type": "ui-template", "z": CAM, "group": G_CAM, "page": "", "ui": "",
+      "name": "camera card", "order": 1, "width": 0, "height": 0, "head": "", "format": src("cam.vue"),
+      "storeOutMessages": False, "passthru": False, "resendOnRefresh": False, "templateScope": "local",
+      "className": "", "x": 510, "y": 100, "wires": [["ws_cam_ask"]]})
+cfunc("ws_cam_ask", "ask about the frame", src("cam_ask.js"), 310, 180, [["ws_cam_groq"], ["ws_cam_ui"]], outputs=2)
+cadd({"id": "ws_cam_groq", "type": "http request", "z": CAM, "name": "Groq vision", "method": "POST",
+      "ret": "obj", "paytoqs": "ignore", "url": "https://api.groq.com/openai/v1/chat/completions",
+      "tls": "", "persist": False, "proxy": "", "insecureHTTPParser": False, "authType": "",
+      "senderr": False, "headers": [], "x": 510, "y": 180, "wires": [["ws_cam_answer"]]})
+cfunc("ws_cam_answer", "answer to the card", src("cam_answer.js"), 710, 180, [["ws_cam_ui"]])
+with open(os.path.join(here, "camera-flow.json"), "w") as f:
+    json.dump(cam, f, indent=2, ensure_ascii=False)
+    f.write("\n")
+print(f"wrote camera-flow.json: {len(cam)} nodes")

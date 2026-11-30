@@ -30,6 +30,14 @@ Deploy. Every MQTT node reconnects through the new broker; nothing else changes.
 
 The **AI** tab adds an *Ask your device (AI)* chat card to the dashboard. It needs a free Groq key: double-click the **AI** tab, **Environment variables**, `GROQ_API_KEY` (type credential), Deploy. It subscribes to the same `sensors` and `led/state` topics and can publish `led/set`. The function code and chat widget are in [`ai/`](ai/) for reading; `build_flow.py` copies them into the flow.
 
+## Camera demo: `camera-flow.json` (instructor)
+
+For the ESP32-CAM demo station. Import it **after** `starter-flow.json` (it adds a card to the same dashboard page), set `GROQ_API_KEY` on its tab, Deploy. Flash `firmware/ai_cam_stream` to an AI Thinker ESP32-CAM.
+
+- The camera sends JPEG frames to `wss://<app>/cam`; Node-RED keeps the newest one in memory (never in the database) and forwards up to 5 a second to the dashboard.
+- **Find objects** downloads a TensorFlow.js model (COCO-SSD, ~5 MB, once) and runs it in the viewer's browser: boxes and labels on the live stream, about 20 ms per frame on a laptop. Needs internet to download the model.
+- **Ask** sends the newest frame and a question to a vision model on Groq (`GROQ_VISION_MODEL`, default `qwen/qwen3.8-27b`). It answers in about a second, and is sometimes wrong: a good thing to show.
+
 ## What's in it
 
 **Tab "IoT Workshop", top half: stage 1 (HTTP)**
