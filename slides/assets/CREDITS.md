@@ -2,11 +2,11 @@
 
 ## Photos (Wikimedia Commons)
 
-Resized to 900 px. `esp32-devkit.jpg` is also rotated and cropped; that adaptation is shared under the same CC BY-SA 4.0 licence.
+Resized to 900 px; `esp32-devkit.jpg` is also cropped.
 
 | File | Original | Author | Licence |
 |---|---|---|---|
-| `photos/esp32-devkit.jpg` | [ESP32 Dev Board.jpg](https://commons.wikimedia.org/wiki/File:ESP32_Dev_Board.jpg) | Edwiyanto | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `photos/esp32-devkit.jpg` | [ESP32 Espressif ESP-WROOM-32 Dev Board.jpg](https://commons.wikimedia.org/wiki/File:ESP32_Espressif_ESP-WROOM-32_Dev_Board.jpg) | Ubahnverleih | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain) |
 | `photos/arduino-uno.jpg` | [Arduino Uno - R3.jpg](https://commons.wikimedia.org/wiki/File:Arduino_Uno_-_R3.jpg) | SparkFun Electronics from Boulder, USA | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
 | `photos/raspberry-pi-4.jpg` | [Raspberry Pi 4 Model B - Top.jpg](https://commons.wikimedia.org/wiki/File:Raspberry_Pi_4_Model_B_-_Top.jpg) | Laserlicht | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | `photos/pico-w.jpg` | [RPI PICO W 1.jpg](https://commons.wikimedia.org/wiki/File:RPI_PICO_W_1.jpg) | SparkFun Electronics | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
