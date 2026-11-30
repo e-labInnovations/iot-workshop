@@ -48,16 +48,17 @@
 </section>
 
 <section class="slide" data-title="Today's journey">
-  <h2>Today's journey</h2>
-  <p class="lede">One device, built up step by step, until you control it from your phone.</p>
-  <div class="journey">
+  <h2>Two days, one device</h2>
+  <p class="lede">Day 1: build it up step by step, from a blinking LED to an AI you can talk to. Day 2: build your own.</p>
+  <div class="journey" style="grid-template-columns:repeat(8,1fr)">
     <div class="stop step"><div class="dot"><i data-lucide="lightbulb"></i></div><b>Understand</b><span>What IoT is and how the pieces fit</span></div>
     <div class="stop step"><div class="dot"><i data-lucide="code-xml"></i></div><b>Program</b><span>Arduino basics on the ESP32</span><div class="labs">Lab 1</div></div>
-    <div class="stop step"><div class="dot"><i data-lucide="thermometer"></i></div><b>Sense</b><span>Temperature, light, a button</span><div class="labs">Lab 2</div></div>
-    <div class="stop step"><div class="dot"><i data-lucide="gauge"></i></div><b>Connect</b><span>Wi-Fi, then HTTP to your own dashboard</span><div class="labs">Labs 3, 4</div></div>
-    <div class="stop step"><div class="dot"><i data-lucide="toggle-right"></i></div><b>Go live</b><span>MQTT: instant control from your phone</span><div class="labs">Labs 5, 6</div></div>
-    <div class="stop step"><div class="dot"><i data-lucide="lock"></i></div><b>Lock it</b><span>TLS and a login on your own broker</span><div class="labs">Lab 7</div></div>
-    <div class="stop step"><div class="dot"><i data-lucide="rocket"></i></div><b>Build yours</b><span>Your own automation, and how to plan a project</span></div>
+    <div class="stop step"><div class="dot"><i data-lucide="wifi"></i></div><b>Wi-Fi</b><span>Scan, make a hotspot, serve a web page</span><div class="labs">Labs 2 to 6</div></div>
+    <div class="stop step"><div class="dot"><i data-lucide="gauge"></i></div><b>Cloud</b><span>Your Node-RED dashboard over HTTP and WebSocket</span><div class="labs">Labs 7 to 9</div></div>
+    <div class="stop step"><div class="dot"><i data-lucide="toggle-right"></i></div><b>Go live</b><span>MQTT: instant control from anywhere</span><div class="labs">Labs 10, 11</div></div>
+    <div class="stop step"><div class="dot"><i data-lucide="lock"></i></div><b>Lock it</b><span>TLS and a login on your own broker</span><div class="labs">Lab 12</div></div>
+    <div class="stop step"><div class="dot"><i data-lucide="brain"></i></div><b>Add AI</b><span>In the cloud, and on the chip</span><div class="labs">Labs 13, 14</div></div>
+    <div class="stop step"><div class="dot"><i data-lucide="rocket"></i></div><b>Build yours</b><span>Day 2: a project that solves a real problem</span><div class="labs">Day 2</div></div>
   </div>
 </section>
 
@@ -295,89 +296,205 @@ digitalWrite(LED, LOW);  <span class="f">delay</span>(<span class="n">1000</span
 
 <section class="slide s-lab" data-title="Lab 1">
   <div class="labno"><span>Lab</span><b>1</b><i data-lucide="code-xml"></i></div>
-  <h2>Hello ESP32</h2>
+  <h2>Blink</h2>
   <div class="cols">
     <ol class="steps">
       <li>Plug in the ESP32 with the USB cable</li>
       <li>Tools → Board → <code>ESP32 Dev Module</code>, then pick the Port</li>
-      <li>Open <code>firmware/lab1_hello_esp32</code> and click Upload</li>
+      <li>Open <code>firmware/lab01_blink</code> and click Upload</li>
       <li>Stuck at <code>Connecting…</code>? Hold <b>BOOT</b></li>
       <li>Open the Serial Monitor at <b>115200</b> baud</li>
     </ol>
     <div><div class="sheet soft"><h3><i data-lucide="sparkles"></i>Try this</h3><ul class="small"><li>Make it blink faster</li><li>Blink SOS in Morse code</li><li>Print the uptime using <code>millis()</code></li></ul></div>
       <div class="qr mt" data-qr="site:docs/lab-guide.html" data-size="120" data-label="Lab guide (all labs)" data-show="…/iot-workshop/docs/lab-guide.html"></div></div>
   </div>
-  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> the blue LED blinks and the chip info is printed</span></div>
+  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> the blue LED blinks and <code>LED ON</code> / <code>LED OFF</code> scroll in the Serial Monitor</span></div>
 </section>
 
-<section class="slide" data-title="Sensors">
-  <h2>Our sensors</h2>
-  <div class="cols-3">
-    <div class="sheet step">
-      <img src="assets/photos/dht11.jpg" alt="DHT11 temperature and humidity sensor module" style="width:100%;height:170px;object-fit:cover;border-radius:2px">
-      <h3 class="mt">DHT11</h3><p class="small">Temperature and humidity over one digital wire. <span class="muted">GPIO 4, at most one reading a second</span></p>
-    </div>
-    <div class="sheet step">
-      <div style="height:170px;display:grid;place-items:center;background:var(--paper);border-radius:2px"><i data-lucide="sun" class="ic-lg" style="width:80px;height:80px;color:#c49000"></i></div>
-      <h3 class="mt">LDR</h3><p class="small">A resistor that changes with light, read as a voltage. <span class="muted">GPIO 34 (ADC1)</span></p>
-    </div>
-    <div class="sheet step">
-      <div style="height:170px;display:grid;place-items:center;background:var(--paper);border-radius:2px"><i data-lucide="circle-dot" style="width:80px;height:80px;color:var(--ink)"></i></div>
-      <h3 class="mt">Push button</h3><p class="small">To GND with the internal pull-up: reads <code>LOW</code> when pressed. <span class="muted">GPIO 19</span></p>
-    </div>
-  </div>
-</section>
-
-<section class="slide" data-widget="ldr" data-title="How the light sensor works">
-  <h2>How the light sensor works</h2>
-  <div class="ldr fill">
-    <div>
-<pre style="font-size:22px">3V3 ──[ LDR ]──┬──[ 10 kΩ ]── GND
-               │
-            GPIO 34</pre>
-      <p class="small mt">A <b>voltage divider</b>: more light makes the LDR's resistance drop, so more of the 3.3 V reaches GPIO 34.</p>
-      <div class="sunwrap mt"><i data-lucide="moon"></i><input type="range" min="0" max="100" value="40" aria-label="Light level"><i data-lucide="sun" class="sunicon" style="color:#c49000"></i></div>
-      <p class="tiny">Drag to change the light level</p>
-    </div>
-    <div class="sheet">
-      <dl class="readout">
-        <dt>LDR resistance</dt><dd class="r-val"></dd>
-        <dt>Voltage at GPIO 34</dt><dd class="v-val"></dd>
-        <dt>analogRead(34)</dt><dd class="adc-val"></dd>
-        <dt>Light %</dt><dd class="pct-val"></dd>
-      </dl>
-      <div class="meter mt"><div></div></div>
-      <p class="tiny mt">V = 3.3 × 10k / (R<sub>LDR</sub> + 10k) &nbsp; ADC = V / 3.3 × 4095</p>
-    </div>
-  </div>
+<!-- =================================================================== WI-FI -->
+<section class="slide s-section" data-part="Wi-Fi" data-title="Wi-Fi">
+  <div class="secno">Part 2</div>
+  <h1>Wi-Fi</h1>
+  <p class="lede">The ESP32's radio: find networks, make its own hotspot, serve a web page, then join the workshop Wi-Fi.</p>
 </section>
 
 <section class="slide s-lab" data-title="Lab 2">
-  <div class="labno"><span>Lab</span><b>2</b><i data-lucide="thermometer"></i></div>
-  <h2>Read the sensors</h2>
+  <div class="labno"><span>Lab</span><b>2</b><i data-lucide="radar"></i></div>
+  <h2>Scan the air</h2>
   <div class="cols">
+    <div>
     <ol class="steps">
-      <li><b>Unplug USB</b> before wiring</li>
-      <li>Wire DHT11 → GPIO 4, LDR + 10 kΩ → GPIO 34, button → GPIO 19 (see the wiring sheet)</li>
-      <li>Upload <code>firmware/lab2_sensors</code></li>
-      <li>Breathe on the DHT11, cover the LDR, press the button</li>
+      <li>Open <code>firmware/lab02_wifi_scan</code> and upload (nothing to edit)</li>
+      <li>Serial Monitor: every 5 s, the networks around you and their signal</li>
+      <li>Walk around with the board, or cover it with your hand. Watch the numbers.</li>
     </ol>
-    <div class="sheet soft"><h3><i data-lucide="sparkles"></i>Try this</h3><ul class="small"><li>Turn the LED on when light &lt; 30 %</li><li>Open Tools → Serial Plotter and print <code>temp:28,light:45</code></li></ul></div>
+      <div class="note mt small">The ESP32 only sees <b>2.4 GHz</b> networks. Your home "5G" Wi-Fi won't appear.</div>
+    </div>
+<pre style="font-size:16.5px">WiFi.<span class="f">mode</span>(WIFI_STA);
+<span class="k">int</span> count = WiFi.<span class="f">scanNetworks</span>();
+<span class="k">for</span> (<span class="k">int</span> i = <span class="n">0</span>; i &lt; count; i++) {
+  Serial.<span class="f">print</span>(WiFi.<span class="f">SSID</span>(i));
+  Serial.<span class="f">print</span>(<span class="s">"   "</span>);
+  Serial.<span class="f">print</span>(WiFi.<span class="f">RSSI</span>(i));
+  Serial.<span class="f">println</span>(<span class="s">" dBm"</span>);
+}
+<span class="c">// RSSI: -30 great ... -90 very weak</span></pre>
   </div>
-  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> real temperature, humidity and light values are printed</span></div>
+  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> you see the workshop network and its signal in dBm</span></div>
+</section>
+
+<section class="slide" data-title="Station or hotspot?">
+  <h2>Station or hotspot?</h2>
+  <div class="cols-3">
+    <div class="sheet step">
+      <h3><i data-lucide="wifi"></i>Access point (hotspot)</h3>
+      <p class="small">The ESP32 <b>makes its own Wi-Fi</b>. Your phone joins it. No router, no internet.</p>
+      <p class="small"><code>WiFi.softAP(name, pass)</code><br>The ESP32 is always <code>192.168.4.1</code></p>
+      <p class="tiny">Labs 3, 4</p>
+    </div>
+    <div class="sheet step">
+      <h3><i data-lucide="router"></i>Station</h3>
+      <p class="small">The ESP32 <b>joins an existing Wi-Fi</b>, like your phone does. The router gives it an IP address, and it can reach the internet.</p>
+      <p class="small"><code>WiFi.begin(ssid, pass)</code><br>IP from the router, e.g. <code>192.168.1.23</code></p>
+      <p class="tiny">Lab 5, and every lab after it</p>
+    </div>
+    <div class="sheet step">
+      <h3><i data-lucide="repeat"></i>Both at once</h3>
+      <p class="small">On the workshop Wi-Fi <b>and</b> its own hotspot, with the same web page on both.</p>
+      <p class="small"><code>WiFi.mode(WIFI_AP_STA)</code><br>Two IP addresses</p>
+      <p class="tiny">Lab 6</p>
+    </div>
+  </div>
+  <p class="small muted mt step">Hotspot mode is how many smart plugs and bulbs are set up the first time: the phone joins the device's own Wi-Fi and tells it the home Wi-Fi password.</p>
+</section>
+
+<section class="slide" data-title="A web server on the ESP32">
+  <h2>A web server on the ESP32</h2>
+  <div class="hs-seq">
+    <div class="end"><i data-lucide="smartphone"></i>Phone</div>
+    <div class="msg r step"><span>GET /on</span></div>
+    <div class="end"><i data-lucide="cpu"></i>ESP32</div>
+    <div></div>
+    <div class="msg l step"><span>200  &lt;html&gt; … ON / OFF buttons … &lt;/html&gt;</span></div>
+    <div></div>
+  </div>
+  <div class="cols mt">
+<pre class="step" style="font-size:16px">WebServer server(<span class="n">80</span>);
+
+<span class="k">void</span> <span class="f">handleOn</span>() {
+  <span class="f">digitalWrite</span>(LED_PIN, HIGH);
+  server.<span class="f">send</span>(<span class="n">200</span>, <span class="s">"text/html"</span>, PAGE);
+}
+
+server.<span class="f">on</span>(<span class="s">"/on"</span>, handleOn);    <span class="c">// in setup()</span>
+server.<span class="f">handleClient</span>();          <span class="c">// in loop()</span></pre>
+    <ul class="small">
+      <li class="step">Every button is a link. Tapping it makes the phone <b>ask</b> for <code>/on</code> or <code>/off</code>.</li>
+      <li class="step">The ESP32 switches the LED and answers with the page again.</li>
+      <li class="step">This is HTTP: the browser always asks first. The ESP32 can't tell the page that something changed. Lab 4 fixes that.</li>
+    </ul>
+  </div>
 </section>
 
 <section class="slide s-lab" data-title="Lab 3">
-  <div class="labno"><span>Lab</span><b>3</b><i data-lucide="wifi"></i></div>
-  <h2>Connect to Wi-Fi</h2>
+  <div class="labno"><span>Lab</span><b>3</b><i data-lucide="globe"></i></div>
+  <h2>Your ESP32's own web page</h2>
+  <div class="cols">
+    <ol class="steps">
+      <li>Open <code>firmware/lab03_ap_webserver</code>, change <code>g01</code> in <code>AP_SSID</code> to your group</li>
+      <li>Upload. The Serial Monitor shows the hotspot name and address</li>
+      <li>Phone: join Wi-Fi <code>ESP32-g05</code>, password <code>12345678</code></li>
+      <li>Open <b>http://192.168.4.1</b> and tap ON / OFF</li>
+    </ol>
+    <div>
+<pre style="font-size:16px"><span class="k">#define</span> AP_SSID  <span class="s">"ESP32-g05"</span>
+<span class="k">#define</span> AP_PASS  <span class="s">"12345678"</span>
+
+WiFi.<span class="f">softAP</span>(AP_SSID, AP_PASS);
+Serial.<span class="f">println</span>(WiFi.<span class="f">softAPIP</span>());</pre>
+      <div class="note mt small">Phone says "no internet, stay connected?" → <b>Yes</b>. If the page won't open, turn off mobile data for a moment.</div>
+    </div>
+  </div>
+  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> your phone switches the board's LED, with no router and no internet</span></div>
+</section>
+
+<section class="slide" data-title="WebSockets">
+  <h2>WebSockets: a two-way pipe for the browser</h2>
+  <div class="hs-seq">
+    <div class="end"><i data-lucide="globe"></i>Browser</div>
+    <div class="msg r step"><span>GET /mqtt  Upgrade: websocket</span></div>
+    <div class="end"><i data-lucide="server"></i>Server</div>
+    <div></div>
+    <div class="msg l step"><span>101 Switching Protocols</span></div>
+    <div></div>
+    <div></div>
+    <div class="duplex step"><i class="a"></i><i class="b"></i><i class="a" style="animation-delay:-1.2s"></i><i class="b" style="animation-delay:-1.5s"></i></div>
+    <div></div>
+  </div>
+  <div class="cols-3 mt">
+    <div class="sheet step"><h3>HTTP</h3><p class="small">Ask, get an answer, hang up. The server can never start a conversation.</p></div>
+    <div class="sheet step"><h3>WebSocket</h3><p class="small">Starts as HTTP, then upgrades to a connection that stays open. <b>Both sides can send any time.</b></p></div>
+    <div class="sheet step"><h3>MQTT over WebSocket</h3><p class="small">Browsers can't open raw TCP, so dashboards speak MQTT <i>inside</i> a WebSocket (EMQX port <b>8084</b>).</p></div>
+  </div>
+</section>
+
+<section class="slide" data-title="WebSocket on the ESP32">
+  <h2>Lab 4's trick: a WebSocket server on the ESP32</h2>
+  <div class="cols" style="grid-template-columns:1.12fr 1fr">
+<pre style="font-size:14.5px"><span class="c">// ESP32 (WebSockets library)</span>
+WebSocketsServer webSocket(<span class="n">81</span>);
+
+<span class="k">void</span> <span class="f">onWebSocket</span>(uint8_t client, WStype_t type,
+                 uint8_t* payload, size_t length) {
+  <span class="k">if</span> (type == WStype_TEXT) {
+    <span class="k">if</span> (<span class="f">strcmp</span>((<span class="k">char</span>*)payload, <span class="s">"ON"</span>) == <span class="n">0</span>)
+      <span class="f">digitalWrite</span>(LED_PIN, HIGH);
+    <span class="c">// tell every open page:</span>
+    webSocket.<span class="f">broadcastTXT</span>(payload, length);
+  }
+}
+webSocket.<span class="f">loop</span>();   <span class="c">// in loop()</span></pre>
+    <div>
+<pre style="font-size:15px"><span class="c">// Browser: plain JavaScript, no library</span>
+<span class="k">var</span> ws = <span class="k">new</span> <span class="f">WebSocket</span>(<span class="s">"ws://"</span> + location.hostname + <span class="s">":81/"</span>);
+ws.<span class="f">onmessage</span> = <span class="k">function</span> (e) {
+  state.innerText = e.data;
+};
+button.<span class="f">onclick</span> = () =&gt; ws.<span class="f">send</span>(<span class="s">"ON"</span>);</pre>
+      <div class="cols mt" style="gap:14px">
+        <div class="note good small"><b>Good for:</b> a device you use on the same Wi-Fi: robot controllers, local dashboards, setup pages.</div>
+        <div class="note bad small"><b>Limits:</b> only reachable on the local network, no history, one device per page. That's where the cloud comes in.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide s-lab" data-title="Lab 4">
+  <div class="labno"><span>Lab</span><b>4</b><i data-lucide="zap"></i></div>
+  <h2>Live control with a WebSocket</h2>
+  <div class="cols">
+    <ol class="steps">
+      <li>Library Manager: install <b>WebSockets</b> by Markus Sattler</li>
+      <li>Open <code>firmware/lab04_ap_websocket</code>, set your group in <code>AP_SSID</code>, upload</li>
+      <li>Open http://192.168.4.1 on <b>two phones</b></li>
+      <li>Tap ON on one phone. Watch the other.</li>
+    </ol>
+    <div class="sheet soft"><h3><i data-lucide="sparkles"></i>Compare with Lab 3</h3><ul class="small"><li>Lab 3: the page reloads on every tap, and the other phone never finds out</li><li>Lab 4: one connection stays open, so the ESP32 can <b>push</b> to every page at once</li><li>Serial Monitor: <code>Browser 0 says: ON</code></li></ul></div>
+  </div>
+  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> both phones show the LED state instantly, without reloading</span></div>
+</section>
+
+<section class="slide s-lab" data-title="Lab 5">
+  <div class="labno"><span>Lab</span><b>5</b><i data-lucide="router"></i></div>
+  <h2>Join the workshop Wi-Fi</h2>
   <div class="cols">
     <div>
-      <ol class="steps">
-        <li>Open <code>firmware/lab3_wifi</code></li>
-        <li>Set <code>WIFI_SSID</code> and <code>WIFI_PASS</code></li>
-        <li>Upload and watch the network scan, then the IP address</li>
-      </ol>
-      <div class="note mt small">The ESP32 only sees <b>2.4 GHz</b> networks, and can't log in to captive portals or "enterprise" networks.</div>
+    <ol class="steps">
+      <li>Open <code>firmware/lab05_station</code></li>
+      <li>Set <code>WIFI_SSID</code> and <code>WIFI_PASS</code></li>
+      <li>Upload and watch the dots, then the IP address and signal</li>
+    </ol>
+      <div class="note mt small">The ESP32 can't log in to captive portals ("click to accept") or "enterprise" networks with a username.</div>
     </div>
 <pre style="font-size:17px">WiFi.<span class="f">mode</span>(WIFI_STA);
 WiFi.<span class="f">begin</span>(WIFI_SSID, WIFI_PASS);
@@ -385,46 +502,65 @@ WiFi.<span class="f">begin</span>(WIFI_SSID, WIFI_PASS);
   <span class="f">delay</span>(<span class="n">500</span>);
   Serial.<span class="f">print</span>(<span class="s">"."</span>);
 }
-Serial.<span class="f">println</span>(WiFi.<span class="f">localIP</span>());
-<span class="c">// RSSI: -30..-60 great, below -80 weak</span></pre>
+Serial.<span class="f">println</span>(WiFi.<span class="f">localIP</span>());</pre>
   </div>
-  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> your ESP32 prints its IP address and signal strength</span></div>
+  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> your ESP32 prints the IP address the router gave it</span></div>
 </section>
 
-<!-- =================================================================== MESSAGING -->
+<section class="slide s-lab" data-title="Lab 6">
+  <div class="labno"><span>Lab</span><b>6</b><i data-lucide="repeat"></i></div>
+  <h2>Both at once</h2>
+  <div class="cols" style="grid-template-columns:.9fr 1.3fr">
+    <ol class="steps">
+      <li>Open <code>firmware/lab06_station_ap</code>: Wi-Fi details and your group</li>
+      <li>Upload. Two addresses appear: workshop Wi-Fi and hotspot</li>
+      <li>Laptop on the workshop Wi-Fi: open the first address</li>
+      <li>Phone on the ESP32 hotspot: open <b>http://192.168.4.1</b></li>
+      <li>Same page, same LED, two ways in</li>
+    </ol>
+<pre style="font-size:15px">WiFi.<span class="f">mode</span>(WIFI_AP_STA);   <span class="c">// both modes</span>
+WiFi.<span class="f">softAP</span>(AP_SSID, AP_PASS);
+WiFi.<span class="f">begin</span>(WIFI_SSID, WIFI_PASS);
+<span class="c">// ...</span>
+Serial.<span class="f">println</span>(WiFi.<span class="f">localIP</span>());    <span class="c">// workshop Wi-Fi</span>
+Serial.<span class="f">println</span>(WiFi.<span class="f">softAPIP</span>());   <span class="c">// own hotspot</span></pre>
+  </div>
+  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> the LED page works from the laptop and from the phone</span></div>
+</section>
+
+<!-- =================================================================== CLOUD -->
 <section class="slide s-section" data-part="Messaging" data-title="Talking to the cloud">
-  <div class="secno">Part 2</div>
+  <div class="secno">Part 3</div>
   <h1>Talking to the cloud</h1>
-  <p class="lede">Three steps, each fixing a problem of the one before: HTTP, then MQTT, then MQTT with TLS.</p>
+  <p class="lede">Your ESP32 is on the Wi-Fi. Now it talks to your own server on the internet: HTTP, then a WebSocket, then MQTT.</p>
 </section>
 
 <section class="slide" data-title="Three steps">
-  <h2>Three steps to the cloud</h2>
-  <p class="lede">Same ESP32, same dashboard. Only the way the data travels changes.</p>
+  <h2>Three ways to the cloud</h2>
+  <p class="lede">Same ESP32, same dashboard. Only the way the data travels changes, and each fixes a problem of the one before.</p>
   <div class="cols-3 mt">
     <div class="sheet step">
       <h3><i data-lucide="globe"></i>1. HTTP</h3>
-      <p class="small">ESP32 <b>POSTs</b> readings to your Node-RED, like a web form.</p>
+      <p class="small">ESP32 <b>POSTs</b> readings to your Node-RED, and keeps asking for LED commands.</p>
       <p class="small"><code>https://&lt;app&gt;.onrender.com</code></p>
-      <p class="small"><span class="pill">easy</span> <span class="pill no">slow commands</span> <span class="pill no">no login</span></p>
-      <div class="tiny mt">Lab 4</div>
+      <p class="small"><span class="pill">easy</span> <span class="pill no">commands are late</span></p>
+      <div class="tiny mt">Labs 7, 8</div>
     </div>
     <div class="sheet step">
-      <h3><i data-lucide="radio-tower"></i>2. MQTT</h3>
-      <p class="small">One open connection to a <b>broker</b>. Commands arrive instantly.</p>
-      <p class="small"><code>broker.emqx.io:1883</code></p>
-      <p class="small"><span class="pill">instant</span> <span class="pill no">plain text</span> <span class="pill no">anyone can read</span></p>
-      <div class="tiny mt">Labs 5, 6</div>
+      <h3><i data-lucide="zap"></i>2. WebSocket</h3>
+      <p class="small">One open connection to Node-RED. Commands arrive instantly.</p>
+      <p class="small"><code>wss://&lt;app&gt;.onrender.com/ws/esp32</code></p>
+      <p class="small"><span class="pill">instant</span> <span class="pill no">one server, one device</span></p>
+      <div class="tiny mt">Lab 9</div>
     </div>
     <div class="sheet step">
-      <h3><i data-lucide="lock"></i>3. MQTT + TLS</h3>
-      <p class="small">Your <b>own</b> EMQX broker: encrypted, server verified, password per device.</p>
-      <p class="small"><code>xxxx.emqxsl.com:8883</code></p>
-      <p class="small"><span class="pill">instant</span> <span class="pill">encrypted</span> <span class="pill">login</span></p>
-      <div class="tiny mt">Lab 7</div>
+      <h3><i data-lucide="radio-tower"></i>3. MQTT</h3>
+      <p class="small">A <b>broker</b> in the middle: any number of devices and apps, by topic.</p>
+      <p class="small"><code>broker.emqx.io:1883</code>, then your own on <code>8883</code></p>
+      <p class="small"><span class="pill">instant</span> <span class="pill">scales</span> <span class="pill">TLS + login</span></p>
+      <div class="tiny mt">Labs 10, 11, then 12</div>
     </div>
   </div>
-  <p class="small muted mt step">Why not jump straight to step 3? EMQX Serverless accepts <b>only</b> TLS, so step 2 uses a public broker, and you'll see for yourself why that isn't enough.</p>
 </section>
 
 <section class="slide" data-title="Node-RED">
@@ -478,6 +614,24 @@ Serial.<span class="f">println</span>(WiFi.<span class="f">localIP</span>());
   </div>
 </section>
 
+<section class="slide" data-title="Sensors">
+  <h2>Our sensors</h2>
+  <div class="cols-3">
+    <div class="sheet step">
+      <img src="assets/photos/dht11.jpg" alt="DHT11 temperature and humidity sensor module" style="width:100%;height:170px;object-fit:cover;border-radius:2px">
+      <h3 class="mt">DHT11</h3><p class="small">Temperature and humidity over one digital wire. <span class="muted">GPIO 4, at most one reading a second</span></p>
+    </div>
+    <div class="sheet step">
+      <div style="height:170px;display:grid;place-items:center;background:var(--paper);border-radius:2px"><i data-lucide="sun" class="ic-lg" style="width:80px;height:80px;color:#c49000"></i></div>
+      <h3 class="mt">LDR</h3><p class="small">A resistor that changes with light, read as a voltage. <span class="muted">GPIO 34 (ADC1)</span></p>
+    </div>
+    <div class="sheet step">
+      <div style="height:170px;display:grid;place-items:center;background:var(--paper);border-radius:2px"><i data-lucide="circle-dot" style="width:80px;height:80px;color:var(--ink)"></i></div>
+      <h3 class="mt">Push button</h3><p class="small">To GND with the internal pull-up: reads <code>LOW</code> when pressed. <span class="muted">GPIO 19</span></p>
+    </div>
+  </div>
+</section>
+
 <section class="slide" data-widget="netsim" data-proto="http" data-title="How HTTP talks">
   <h2>HTTP: ask, answer, hang up</h2>
   <div class="ns"></div>
@@ -494,57 +648,77 @@ Serial.<span class="f">println</span>(WiFi.<span class="f">localIP</span>());
 </section>
 
 <section class="slide" data-title="HTTP: POST and reply">
-  <h2>Step 1: the ESP32 posts, Node-RED replies</h2>
+  <h2>Lab 7: the ESP32 posts, Node-RED replies</h2>
   <div class="hs-seq">
     <div class="end"><i data-lucide="cpu"></i>ESP32</div>
-    <div class="msg r step"><span>POST /api/sensors  {"temperature":28.4, "led":false}</span></div>
+    <div class="msg r step"><span>POST /api/sensors  {"temperature":28.4, "humidity":61}</span></div>
     <div class="end"><img src="assets/logos/nodered.svg" alt="" style="width:44px;height:44px;display:block;margin:0 auto 4px">Node-RED</div>
     <div></div>
-    <div class="msg l step"><span>200  {"ok":true, "led":"ON"}</span></div>
+    <div class="msg l step"><span>200 OK</span></div>
     <div></div>
   </div>
   <div class="cols mt">
-<pre class="step" style="font-size:15.5px">HTTPClient http;
-http.<span class="f">begin</span>(tlsClient, URL + <span class="s">"/api/sensors"</span>);
+<pre class="step" style="font-size:14px">String json = <span class="s">"{\"temperature\":"</span> + String(t) + ...;
+HTTPClient http;
+http.<span class="f">begin</span>(client, String(NODE_RED_URL) + <span class="s">"/api/sensors"</span>);
 http.<span class="f">addHeader</span>(<span class="s">"Content-Type"</span>, <span class="s">"application/json"</span>);
-<span class="k">int</span> code = http.<span class="f">POST</span>(json);     <span class="c">// ~2.5 s with HTTPS</span>
-String reply = http.<span class="f">getString</span>();
-<span class="k">if</span> (reply.<span class="f">indexOf</span>(<span class="s">"\"led\":\"ON\""</span>) &gt;= <span class="n">0</span>) setLed(<span class="k">true</span>);</pre>
+<span class="k">int</span> code = http.<span class="f">POST</span>(json);   <span class="c">// 200 = OK</span>
+http.<span class="f">end</span>();</pre>
     <div>
       <ul class="small">
         <li class="step">Node-RED: <code>http in</code> → <code>function</code> → <code>http response</code>, already in the starter flow</li>
-        <li class="step">The reply carries the LED state the dashboard wants. Node-RED <b>can't call the ESP32</b>: it sits behind the Wi-Fi router.</li>
-        <li class="step">Render only speaks HTTPS, so it's encrypted, but nobody checks the server is really yours, and anyone with the URL can post.</li>
+        <li class="step">Node-RED <b>can't call the ESP32</b>: it sits behind the Wi-Fi router. So in Lab 8 the ESP32 has to keep asking.</li>
+        <li class="step">Render only speaks HTTPS, so it's encrypted, but <code>setInsecure()</code> skips checking that the server is really yours.</li>
       </ul>
     </div>
   </div>
 </section>
 
-<section class="slide s-lab" data-title="Lab 4">
-  <div class="labno"><span>Lab</span><b>4</b><i data-lucide="globe"></i></div>
-  <h2>Send your data over HTTP</h2>
+<section class="slide s-lab" data-title="Lab 7">
+  <div class="labno"><span>Lab</span><b>7</b><i data-lucide="send"></i></div>
+  <h2>Send your readings to Node-RED</h2>
   <div class="cols">
     <ol class="steps">
       <li>Node-RED: ☰ → Manage palette → install <code>@flowfuse/node-red-dashboard</code></li>
       <li>☰ → Import → <code>node-red/starter-flow.json</code> → <b>Deploy</b></li>
-      <li>Open <code>firmware/lab4_http_post</code>, set Wi-Fi and <code>NODE_RED_URL</code>, upload</li>
-      <li>Serial Monitor: <code>POST … -&gt; 200</code> every 5 s</li>
-      <li>Open <code>/dashboard</code> on your phone and flip the LED switch. Count the seconds.</li>
+      <li><b>Unplug USB</b>, wire the DHT11: DATA → GPIO 4, + → 3V3, − → GND</li>
+      <li>Open <code>firmware/lab07_http_post</code>, set Wi-Fi and <code>NODE_RED_URL</code>, upload</li>
+      <li>Serial: <code>-&gt; HTTP 200</code> every 5 s. Open <code>/dashboard</code></li>
     </ol>
     <div>
-<pre style="font-size:16px"><span class="c">// ====== EDIT ME ======</span>
-<span class="k">#define</span> WIFI_SSID    <span class="s">"IoT-Workshop"</span>
-<span class="k">#define</span> WIFI_PASS    <span class="s">"........"</span>
-<span class="k">#define</span> NODE_RED_URL <span class="s">"https://g05.onrender.com"</span>
-<span class="k">#define</span> HTTPS_CHECK  <span class="n">0</span></pre>
-      <div class="sheet soft mt"><p class="small" style="margin:0"><b>No hardware yet?</b> Enable the <b>Simulator</b> tab and click <b>use HTTP</b>. Open <code>/api/sensors</code> in a browser to see the last reading.</p></div>
+<pre style="font-size:16px"><span class="k">#define</span> WIFI_SSID     <span class="s">"IoT-Workshop"</span>
+<span class="k">#define</span> WIFI_PASS     <span class="s">"........"</span>
+<span class="k">#define</span> NODE_RED_URL  <span class="s">"https://g05.onrender.com"</span></pre>
+      <div class="sheet soft mt"><p class="small" style="margin:0"><b>No DHT11 yet?</b> Enable the <b>Simulator</b> tab in Node-RED. Open <code>/api/sensors</code> in a browser to see the last reading.</p></div>
     </div>
   </div>
-  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> gauges move on your phone, and the switch reaches the LED within 5 s</span></div>
+  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> the gauges on your dashboard move with your real temperature and humidity</span></div>
+</section>
+
+<section class="slide s-lab" data-title="Lab 8">
+  <div class="labno"><span>Lab</span><b>8</b><i data-lucide="refresh-cw"></i></div>
+  <h2>Control the LED by asking</h2>
+  <div class="cols" style="grid-template-columns:.9fr 1.3fr">
+    <ol class="steps">
+      <li>Open <code>firmware/lab08_http_led_poll</code>, same Wi-Fi and <code>NODE_RED_URL</code>, upload</li>
+      <li>Serial: <code>LED should be: OFF</code> every 5 s</li>
+      <li>Flip the dashboard <b>LED</b> switch. Count the seconds until the LED follows.</li>
+      <li>The switch moves only when the board has fetched the new state</li>
+    </ol>
+<pre style="font-size:14.5px">http.<span class="f">begin</span>(client, String(NODE_RED_URL) + <span class="s">"/api/led"</span>);
+<span class="k">int</span> code = http.<span class="f">GET</span>();
+String answer = http.<span class="f">getString</span>();   <span class="c">// "ON" or "OFF"</span>
+http.<span class="f">end</span>();
+
+<span class="k">if</span> (answer == <span class="s">"ON"</span>)  <span class="f">digitalWrite</span>(LED_PIN, HIGH);
+<span class="k">if</span> (answer == <span class="s">"OFF"</span>) <span class="f">digitalWrite</span>(LED_PIN, LOW);
+<span class="f">delay</span>(<span class="n">5000</span>);   <span class="c">// ask again in 5 s</span></pre>
+  </div>
+  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> the LED follows the dashboard switch, up to 5 seconds late</span></div>
 </section>
 
 <section class="slide" data-widget="race" data-title="Why not just HTTP?">
-  <h2>You felt it in Lab 4: HTTP has to keep asking</h2>
+  <h2>You felt it in Lab 8: HTTP has to keep asking</h2>
   <div class="race">
     <div class="lane lane-http">
       <h3>HTTP polling: the device keeps asking "any commands for me?"</h3>
@@ -570,6 +744,40 @@ String reply = http.<span class="f">getString</span>();
   <p class="tiny mt">Poll faster and commands arrive sooner, but you waste more data and battery. MQTT gets both: instant delivery and almost no idle traffic.</p>
 </section>
 
+<section class="slide" data-widget="netsim" data-proto="ws" data-title="How WebSocket talks">
+  <h2>WebSocket: a call that stays open</h2>
+  <div class="ns"></div>
+</section>
+
+<section class="slide" data-widget="netsim" data-proto="wss" data-title="How WSS talks">
+  <h2>WSS = WebSocket inside TLS</h2>
+  <div class="ns"></div>
+</section>
+
+<section class="slide s-lab" data-title="Lab 9">
+  <div class="labno"><span>Lab</span><b>9</b><i data-lucide="zap"></i></div>
+  <h2>One open line to Node-RED</h2>
+  <div class="cols" style="grid-template-columns:.9fr 1.3fr">
+    <ol class="steps">
+      <li>Open <code>firmware/lab09_nodered_websocket</code></li>
+      <li>Set Wi-Fi and <code>NODE_RED_HOST</code>: the name only, no <code>https://</code></li>
+      <li>Upload. Serial: <code>WebSocket connected</code>, then <code>Sent {...}</code></li>
+      <li>Flip the dashboard LED switch: instant, no waiting</li>
+    </ol>
+<pre style="font-size:14.5px">webSocket.<span class="f">beginSSL</span>(NODE_RED_HOST, <span class="n">443</span>, <span class="s">"/ws/esp32"</span>);
+
+<span class="c">// Node-RED talks first: ON / OFF arrives any time</span>
+<span class="k">if</span> (type == WStype_TEXT) {
+  <span class="k">if</span> (<span class="f">strcmp</span>((<span class="k">char</span>*)payload, <span class="s">"ON"</span>) == <span class="n">0</span>)
+    <span class="f">digitalWrite</span>(LED_PIN, HIGH);
+  webSocket.<span class="f">sendTXT</span>(payload, length);  <span class="c">// report back</span>
+}
+webSocket.<span class="f">sendTXT</span>(json);   <span class="c">// readings, every 5 s</span></pre>
+  </div>
+  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> readings still reach the gauges, and the switch reaches the LED instantly</span></div>
+</section>
+
+<!-- =================================================================== MQTT -->
 <section class="slide" data-widget="netsim" data-proto="mqtt" data-title="How MQTT talks">
   <h2>MQTT: everyone talks through a broker</h2>
   <div class="ns"></div>
@@ -653,6 +861,28 @@ String reply = http.<span class="f">getString</span>();
   </div>
 </section>
 
+<section class="slide s-lab" data-title="Lab 10">
+  <div class="labno"><span>Lab</span><b>10</b><i data-lucide="radio-tower"></i></div>
+  <h2>Publish over MQTT</h2>
+  <div class="cols">
+    <ol class="steps">
+      <li>Library Manager: install <b>PubSubClient</b></li>
+      <li>Open <code>firmware/lab10_mqtt_publish</code>: Wi-Fi, and your group in <code>TOPIC</code></li>
+      <li>Upload. Serial: <code>MQTT connecting... connected</code>, then <code>Published</code></li>
+      <li>Node-RED: change <code>g01</code> to your group in every MQTT topic, <b>Deploy</b></li>
+    </ol>
+    <div>
+<pre style="font-size:16px"><span class="k">#define</span> TOPIC  <span class="s">"ws/g05/sensors"</span>
+
+mqtt.<span class="f">setServer</span>(<span class="s">"broker.emqx.io"</span>, <span class="n">1883</span>);
+mqtt.<span class="f">connect</span>(clientId.<span class="f">c_str</span>());
+mqtt.<span class="f">publish</span>(TOPIC, json.<span class="f">c_str</span>());</pre>
+      <div class="note bad mt small"><b>Watch the projector.</b> The <a href="#live">live client</a> subscribes to <code>ws/#</code>: every group's readings scroll past. No password needed.</div>
+    </div>
+  </div>
+  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> your readings reach the dashboard over MQTT, and appear on the projector</span></div>
+</section>
+
 <section class="slide" data-widget="lwt" data-title="QoS, retained, Last Will">
   <h2>QoS, retained messages and Last Will</h2>
   <div class="qos">
@@ -678,36 +908,6 @@ String reply = http.<span class="f">getString</span>();
   </div>
 </section>
 
-<section class="slide" data-widget="netsim" data-proto="ws" data-title="How WebSocket talks">
-  <h2>WebSocket: a call that stays open</h2>
-  <div class="ns"></div>
-</section>
-
-<section class="slide" data-widget="netsim" data-proto="wss" data-title="How WSS talks">
-  <h2>WSS = WebSocket inside TLS</h2>
-  <div class="ns"></div>
-</section>
-
-<section class="slide" data-title="WebSockets">
-  <h2>WebSockets: a two-way pipe for the browser</h2>
-  <div class="hs-seq">
-    <div class="end"><i data-lucide="globe"></i>Browser</div>
-    <div class="msg r step"><span>GET /mqtt  Upgrade: websocket</span></div>
-    <div class="end"><i data-lucide="server"></i>Server</div>
-    <div></div>
-    <div class="msg l step"><span>101 Switching Protocols</span></div>
-    <div></div>
-    <div></div>
-    <div class="duplex step"><i class="a"></i><i class="b"></i><i class="a" style="animation-delay:-1.2s"></i><i class="b" style="animation-delay:-1.5s"></i></div>
-    <div></div>
-  </div>
-  <div class="cols-3 mt">
-    <div class="sheet step"><h3>HTTP</h3><p class="small">Ask, get an answer, hang up. The server can never start a conversation.</p></div>
-    <div class="sheet step"><h3>WebSocket</h3><p class="small">Starts as HTTP, then upgrades to a connection that stays open. <b>Both sides can send any time.</b></p></div>
-    <div class="sheet step"><h3>MQTT over WebSocket</h3><p class="small">Browsers can't open raw TCP, so dashboards speak MQTT <i>inside</i> a WebSocket (EMQX port <b>8084</b>).</p></div>
-  </div>
-</section>
-
 <section class="slide" id="live" data-widget="livemqtt" data-title="Live: MQTT over WebSocket">
   <h2>Live: this slide is an MQTT client</h2>
   <div class="live">
@@ -728,60 +928,6 @@ String reply = http.<span class="f">getString</span>();
   <p class="tiny">Public test broker: everyone can see these messages. Never send real passwords here.</p>
 </section>
 
-<section class="slide" data-title="WebSocket on the ESP32">
-  <h2>No cloud needed: a WebSocket server on the ESP32</h2>
-  <div class="cols">
-<pre style="font-size:15.5px"><span class="c">// ESP32: ESPAsyncWebServer + AsyncWebSocket</span>
-AsyncWebServer server(<span class="n">80</span>);
-AsyncWebSocket ws(<span class="s">"/ws"</span>);
-
-ws.<span class="f">onEvent</span>([](<span class="k">auto</span>*, <span class="k">auto</span>*, AwsEventType t,
-              <span class="k">void</span>*, uint8_t* data, size_t len) {
-  <span class="k">if</span> (t == WS_EVT_DATA &amp;&amp; len == <span class="n">2</span>)   <span class="c">// "ON"</span>
-    digitalWrite(<span class="n">2</span>, HIGH);
-});
-server.<span class="f">addHandler</span>(&amp;ws);
-server.<span class="f">begin</span>();
-
-<span class="c">// in loop(): push a reading to every browser</span>
-ws.<span class="f">textAll</span>(String(temperature));</pre>
-    <div>
-<pre style="font-size:15.5px"><span class="c">// Browser: plain JavaScript, no library</span>
-<span class="k">const</span> ws = <span class="k">new</span> WebSocket(<span class="s">"ws://192.168.1.50/ws"</span>);
-ws.<span class="f">onmessage</span> = (e) =&gt;
-  temp.textContent = e.data + <span class="s">" °C"</span>;
-button.<span class="f">onclick</span> = () =&gt; ws.<span class="f">send</span>(<span class="s">"ON"</span>);</pre>
-      <div class="cols mt" style="gap:14px">
-        <div class="note good small"><b>Good for:</b> a device you use on the same Wi-Fi: robot controllers, local dashboards, config pages.</div>
-        <div class="note bad small"><b>Limits:</b> only reachable on the local network, one device per page, no history. That's where MQTT + a broker win.</div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="slide s-lab" data-title="Lab 5">
-  <div class="labno"><span>Lab</span><b>5</b><i data-lucide="radio-tower"></i></div>
-  <h2>Switch to MQTT</h2>
-  <div class="cols">
-    <ol class="steps">
-      <li>Open <code>firmware/lab5_mqtt_publish</code>, copy Wi-Fi, set <code>GROUP_ID</code>, upload</li>
-      <li>Serial Monitor: <code>MQTT: connected</code>, then <code>PUB</code> every 5 s</li>
-      <li>Node-RED: change <code>g01</code> to your group in every MQTT topic, <b>Deploy</b></li>
-      <li>Same dashboard, now fed by MQTT. Nothing else to set up.</li>
-    </ol>
-    <div>
-<pre style="font-size:16px"><span class="c">// Labs 5 + 6: public broker</span>
-<span class="k">#define</span> MQTT_HOST <span class="s">"broker.emqx.io"</span>
-<span class="k">#define</span> MQTT_PORT <span class="n">1883</span>
-<span class="k">#define</span> MQTT_USER <span class="s">""</span>      <span class="c">// no login</span>
-<span class="k">#define</span> USE_TLS   <span class="n">0</span>
-<span class="k">#define</span> GROUP_ID  <span class="s">"g05"</span></pre>
-      <div class="note bad mt small"><b>Watch the projector.</b> The <a href="#live">live client</a> subscribes to <code>ws/#</code>: every group's readings scroll past. No password needed.</div>
-    </div>
-  </div>
-  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> your readings reach the dashboard over MQTT, and appear on the projector</span></div>
-</section>
-
 <section class="slide" data-widget="closeloop" data-title="Closing the loop">
   <h2>Closing the loop: the switch only shows the truth</h2>
   <div class="cl mt">
@@ -799,31 +945,33 @@ button.<span class="f">onclick</span> = () =&gt; ws.<span class="f">send</span>(
   <p class="small muted mt" style="text-align:center">The switch is <b>decoupled</b>: it moves only when the device reports its real state on <code>led/state</code>. If the device is offline, the dashboard can't lie to you.</p>
 </section>
 
-<section class="slide s-lab" data-title="Lab 6">
-  <div class="labno"><span>Lab</span><b>6</b><i data-lucide="toggle-right"></i></div>
-  <h2>Control it from your phone</h2>
-  <div class="cols">
+<section class="slide s-lab" data-title="Lab 11">
+  <div class="labno"><span>Lab</span><b>11</b><i data-lucide="toggle-right"></i></div>
+  <h2>Control it from anywhere</h2>
+  <div class="cols" style="grid-template-columns:.9fr 1.3fr">
     <ol class="steps">
-      <li>Upload <code>firmware/lab6_two_way_control</code> (same EDIT ME as Lab 5)</li>
-      <li><b>Device</b> shows <code>online</code></li>
-      <li>Flip the <b>LED</b> switch: the board follows <b>instantly</b></li>
-      <li>Press the board's button: a notification pops up</li>
-      <li>Unplug the board and wait about 45 s: <code>offline</code></li>
+      <li>Open <code>firmware/lab11_mqtt_pubsub</code>: Wi-Fi and your group in the 3 topics</li>
+      <li>Upload, then flip the dashboard <b>LED</b> switch: the board follows <b>instantly</b></li>
+      <li>The switch moves only when the board reports <code>led/state</code></li>
+      <li>Unplug the board and flip the switch: it can't lie to you</li>
     </ol>
-<pre style="font-size:15.5px"><span class="k">void</span> <span class="f">onMessage</span>(<span class="k">char</span>* topic, byte* p,
-               <span class="k">unsigned int</span> len) {
-  <span class="c">// payload: "ON" / "OFF" / "TOGGLE"</span>
-  <span class="k">if</span> (msg == <span class="s">"ON"</span>)  setLed(<span class="k">true</span>);
-  <span class="k">if</span> (msg == <span class="s">"OFF"</span>) setLed(<span class="k">false</span>);
-}
-<span class="c">// setLed() publishes led/state</span></pre>
+<pre style="font-size:14px">mqtt.<span class="f">subscribe</span>(TOPIC_SET);   <span class="c">// on connect</span>
+
+<span class="k">void</span> <span class="f">onMessage</span>(<span class="k">char</span>* topic, byte* payload,
+               <span class="k">unsigned int</span> length) {
+  String msg = <span class="s">""</span>;
+  <span class="k">for</span> (<span class="k">int</span> i = <span class="n">0</span>; i &lt; length; i++) msg += (<span class="k">char</span>)payload[i];
+  <span class="k">if</span> (msg == <span class="s">"ON"</span>)  <span class="f">digitalWrite</span>(LED_PIN, HIGH);
+  <span class="k">if</span> (msg == <span class="s">"OFF"</span>) <span class="f">digitalWrite</span>(LED_PIN, LOW);
+  mqtt.<span class="f">publish</span>(TOPIC_STATE, msg.<span class="f">c_str</span>(), <span class="k">true</span>);
+}</pre>
   </div>
-  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> switch ↔ LED, button notification, online/offline all work</span></div>
+  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> the switch reaches the LED instantly, and always shows the board's real state</span></div>
 </section>
 
 <!-- =================================================================== SECURITY -->
 <section class="slide s-section" data-part="Security" data-title="Lock it down">
-  <div class="secno">Part 3</div>
+  <div class="secno">Part 4</div>
   <h1>Lock it down</h1>
   <p class="lede">Your own free broker: encrypted, verified, and with a password for every device.</p>
 </section>
@@ -838,7 +986,7 @@ button.<span class="f">onclick</span> = () =&gt; ws.<span class="f">send</span>(
   <div class="cols">
     <div>
       <ul>
-        <li class="step">Labs 5 and 6 used plain MQTT (port 1883): data and passwords travel as <b>readable text</b>, and on a public broker anyone can subscribe. You saw it on the projector.</li>
+        <li class="step">Labs 10 and 11 used plain MQTT (port 1883): data and passwords travel as <b>readable text</b>, and on a public broker anyone can subscribe. You saw it on the projector.</li>
         <li class="step"><b>MQTT over TLS</b> (port <b>8883</b>) encrypts everything, exactly like the padlock in HTTPS.</li>
         <li class="step">The ESP32 checks the broker's certificate against a trusted <b>root CA</b>, so nobody can impersonate it.</li>
         <li class="step">Plus a <b>username and password</b> for every device.</li>
@@ -880,21 +1028,23 @@ mqtt.<span class="f">connect</span>(id, <span class="s">"esp32"</span>, PASSWORD
   </div>
 </section>
 
-<section class="slide s-lab" data-title="Lab 7">
-  <div class="labno"><span>Lab</span><b>7</b><i data-lucide="lock"></i></div>
+<section class="slide s-lab" data-title="Lab 12">
+  <div class="labno"><span>Lab</span><b>12</b><i data-lucide="lock"></i></div>
   <h2>Secure it: TLS and a login</h2>
   <div class="cols">
     <div>
-<pre style="font-size:15.5px"><span class="c">// lab6_two_way_control, EDIT ME</span>
+<pre style="font-size:15.5px"><span class="c">// lab12_mqtt_tls: changes from Lab 11 say NEW</span>
+<span class="k">#include</span> <span class="s">"ca_cert.h"</span>
 <span class="k">#define</span> MQTT_HOST <span class="s">"xxxx.emqxsl.com"</span>
-<span class="k">#define</span> MQTT_PORT <span class="n">8883</span>
 <span class="k">#define</span> MQTT_USER <span class="s">"esp32"</span>
 <span class="k">#define</span> MQTT_PASS <span class="s">"........"</span>
-<span class="k">#define</span> USE_TLS   <span class="n">1</span></pre>
-      <p class="tiny mt"><code>state=-2</code> network or TLS, <code>4</code> wrong password, <code>5</code> not authorised</p>
+WiFiClientSecure net;
+net.<span class="f">setCACert</span>(EMQX_CA_CERT);
+mqtt.<span class="f">setServer</span>(MQTT_HOST, <span class="n">8883</span>);</pre>
+      <p class="tiny mt"><code>state -2</code> network or TLS problem, <code>4</code> wrong password, <code>5</code> not allowed</p>
     </div>
     <ol class="steps">
-      <li>ESP32: change the five lines, upload <code>lab6_two_way_control</code></li>
+      <li>ESP32: open <code>firmware/lab12_mqtt_tls</code>, set host, password and topics, upload</li>
       <li>Node-RED: double-click any MQTT node → ✏️ <b>MQTT broker</b>: your address, port <code>8883</code>, <b>Use TLS</b>, user <code>nodered</code></li>
       <li><b>Deploy</b>. Every MQTT node reconnects; nothing else changes</li>
       <li>Look at the projector: your data has gone quiet</li>
@@ -905,7 +1055,7 @@ mqtt.<span class="f">connect</span>(id, <span class="s">"esp32"</span>, PASSWORD
 
 <!-- =================================================================== AI -->
 <section class="slide s-section" data-part="AI" data-title="Add some AI">
-  <div class="secno">Part 4</div>
+  <div class="secno">Part 5</div>
   <h1>Add some AI</h1>
   <p class="lede">Your device can already sense, talk and obey. Now it gets a brain: one in the cloud, and one small enough to live on the chip.</p>
 </section>
@@ -983,6 +1133,30 @@ Groq       → <span class="s">"Done, it was only 8 % light"</span></pre>
   </div>
 </section>
 
+<section class="slide" data-widget="ldr" data-title="How the light sensor works">
+  <h2>How the light sensor works</h2>
+  <div class="ldr fill">
+    <div>
+<pre style="font-size:22px">3V3 ──[ LDR ]──┬──[ 10 kΩ ]── GND
+               │
+            GPIO 34</pre>
+      <p class="small mt">A <b>voltage divider</b>: more light makes the LDR's resistance drop, so more of the 3.3 V reaches GPIO 34.</p>
+      <div class="sunwrap mt"><i data-lucide="moon"></i><input type="range" min="0" max="100" value="40" aria-label="Light level"><i data-lucide="sun" class="sunicon" style="color:#c49000"></i></div>
+      <p class="tiny">Drag to change the light level</p>
+    </div>
+    <div class="sheet">
+      <dl class="readout">
+        <dt>LDR resistance</dt><dd class="r-val"></dd>
+        <dt>Voltage at GPIO 34</dt><dd class="v-val"></dd>
+        <dt>analogRead(34)</dt><dd class="adc-val"></dd>
+        <dt>Light %</dt><dd class="pct-val"></dd>
+      </dl>
+      <div class="meter mt"><div></div></div>
+      <p class="tiny mt">V = 3.3 × 10k / (R<sub>LDR</sub> + 10k) &nbsp; ADC = V / 3.3 × 4095</p>
+    </div>
+  </div>
+</section>
+
 <section class="slide s-lab" data-title="Lab 14">
   <div class="labno"><span>Lab</span><b>14</b><i data-lucide="brain"></i></div>
   <h2>Teach your ESP32 gestures</h2>
@@ -999,7 +1173,7 @@ Groq       → <span class="s">"Done, it was only 8 % light"</span></pre>
     </div>
     <div style="text-align:center">
       <div class="qr" data-qr="site:tinyml/" data-size="170" data-label="TinyML Trainer" data-show="…/iot-workshop/tinyml/"></div>
-      <p class="tiny mt">Light sensor on GPIO 34, as in Lab 2. No board yet? The trainer has a simulated sensor.</p>
+      <p class="tiny mt">LDR from 3V3 to GPIO 34, 10 kΩ from GPIO 34 to GND. No board yet? The trainer has a simulated sensor.</p>
     </div>
   </div>
   <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> the Serial Monitor names your gesture, and the LED lights when you wave, with no internet</span></div>
@@ -1058,7 +1232,7 @@ Groq       → <span class="s">"Done, it was only 8 % light"</span></pre>
 
 <!-- =================================================================== PROJECTS -->
 <section class="slide s-section" data-part="Projects" data-title="Your own IoT project">
-  <div class="secno">Part 4</div>
+  <div class="secno">Part 6</div>
   <h1>Your own IoT project</h1>
   <p class="lede">How to plan a college project that works on demo day, and keeps working after it.</p>
 </section>
@@ -1157,6 +1331,7 @@ Groq       → <span class="s">"Done, it was only 8 % light"</span></pre>
   </div>
   <p class="tiny mt">Photo credits: <a href="https://github.com/e-labInnovations/iot-workshop/blob/main/slides/assets/CREDITS.md">slides/assets/CREDITS.md</a></p>
 </section>
+
 
 </div>
 

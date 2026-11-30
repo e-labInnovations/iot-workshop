@@ -6,23 +6,26 @@
 ESP32 + sensors ──MQTT/TLS──▶ EMQX Serverless ◀──MQTT/TLS── Node-RED on Render ──▶ live dashboard
 ```
 
-You get there in three stages, with the same dashboard throughout:
+Day 1: 14 short labs. First the ESP32 on its own (Labs 1 to 6), then the cloud in three stages, with the same dashboard throughout:
 
-1. **HTTP**: the ESP32 POSTs readings to its own Node-RED (Lab 4)
-2. **MQTT**: the public `broker.emqx.io:1883`, no TLS, no login (Labs 5, 6)
-3. **MQTT + TLS**: the group's own EMQX Serverless with certificate check and login (Lab 7)
+1. **HTTP and WebSocket**: the ESP32 talks to its own Node-RED on Render (Labs 7 to 9)
+2. **MQTT**: the public `broker.emqx.io:1883`, no TLS, no login (Labs 10, 11)
+3. **MQTT + TLS**: the group's own EMQX Serverless with certificate check and login (Lab 12)
 
 ## Students
 
 1. **Before the workshop:** [Group setup](docs/student-setup.md) (about 45 min, do it as a group)
 2. **On the day:** [Lab guide](docs/lab-guide.md) · [Hardware & wiring](docs/hardware.md) · [Troubleshooting](docs/troubleshooting.md)
 3. **Slides:** [Open the slides](slides/)
-4. **Code:** [firmware](https://github.com/e-labInnovations/iot-workshop/tree/main/firmware) · [Node-RED starter flow](node-red/starter-flow.json)
+4. **AI:** [TinyML trainer](tinyml/) (Lab 14)
+5. **After the workshop:** [Feedback form](feedback/)
+6. **Code:** [firmware](https://github.com/e-labInnovations/iot-workshop/tree/main/firmware) · [Node-RED starter flow](node-red/starter-flow.json)
 
 ## Instructors
 
 - [Workshop plan](docs/workshop-plan.md): goals, timeline, schedule, risks
 - [Instructor checklist](docs/instructor-checklist.md): dry run, venue test, progress cards
 - [Backup plan](docs/backup-plan.md): Raspberry Pi, no internet needed
+- [TinyML guide](docs/tinyml-guide.md): Lab 14 explained, how to rehearse and teach it
 
 Source: [github.com/e-labInnovations/iot-workshop](https://github.com/e-labInnovations/iot-workshop)

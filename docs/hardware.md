@@ -54,6 +54,6 @@ Pin positions differ between board versions: always follow the **printed labels*
 ### Common mistakes
 
 - **5 V into a GPIO.** ESP32 pins are **3.3 V only**. Power the DHT11 from 3V3.
-- **LDR on an ADC2 pin** (GPIO 0, 2, 4, 12 to 15, 25 to 27). It works in Lab 2, then reads garbage once Wi-Fi starts in Lab 4. Use GPIO 32 to 39.
+- **LDR on an ADC2 pin** (GPIO 0, 2, 4, 12 to 15, 25 to 27). It reads fine until Wi-Fi starts, then returns garbage. Use GPIO 32 to 39.
 - **Boot problems.** Don't connect anything that pulls GPIO 0, 2, 12 or 15 at power-up. If the board won't boot or upload with your circuit attached, unplug the wires on those pins and try again.
 - **Relay modules.** Many cheap modules need 5 V on VCC (use VIN) and switch ON when the input is **LOW**. Invert the logic in `setLed()` if your relay works "backwards". Never switch mains voltage in the workshop.
