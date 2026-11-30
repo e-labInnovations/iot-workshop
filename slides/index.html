@@ -421,9 +421,9 @@ Serial.<span class="f">println</span>(WiFi.<span class="f">softAPIP</span>());</
 <section class="slide" data-title="WebSockets">
   <h2>WebSockets: a two-way pipe for the browser</h2>
   <div class="hs-seq">
-    <div class="end"><i data-lucide="globe"></i>Browser</div>
-    <div class="msg r step"><span>GET /mqtt  Upgrade: websocket</span></div>
-    <div class="end"><i data-lucide="server"></i>Server</div>
+    <div class="end"><i data-lucide="smartphone"></i>Phone</div>
+    <div class="msg r step"><span>GET /  (port 81)  Upgrade: websocket</span></div>
+    <div class="end"><i data-lucide="cpu"></i>ESP32</div>
     <div></div>
     <div class="msg l step"><span>101 Switching Protocols</span></div>
     <div></div>
@@ -434,7 +434,7 @@ Serial.<span class="f">println</span>(WiFi.<span class="f">softAPIP</span>());</
   <div class="cols-3 mt">
     <div class="sheet step"><h3>HTTP</h3><p class="small">Ask, get an answer, hang up. The server can never start a conversation.</p></div>
     <div class="sheet step"><h3>WebSocket</h3><p class="small">Starts as HTTP, then upgrades to a connection that stays open. <b>Both sides can send any time.</b></p></div>
-    <div class="sheet step"><h3>MQTT over WebSocket</h3><p class="small">Browsers can't open raw TCP, so dashboards speak MQTT <i>inside</i> a WebSocket (EMQX port <b>8084</b>).</p></div>
+    <div class="sheet step"><h3>MQTT over WebSocket</h3><p class="small">Browsers can't open raw TCP, so dashboards speak MQTT <i>inside</i> a WebSocket: EMQX port <b>8084</b>, path <code>/mqtt</code>. Later, on the live slide.</p></div>
   </div>
 </section>
 
@@ -925,7 +925,7 @@ mqtt.<span class="f">publish</span>(TOPIC, json.<span class="f">c_str</span>());
     </div>
     <div class="log"><div class="sys">Messages will appear here. Try publishing from MQTTX on your phone to iotws/demo/anything.</div></div>
   </div>
-  <p class="tiny">Public test broker: everyone can see these messages. Never send real passwords here.</p>
+  <p class="tiny">Public test broker: everyone can see these messages. Never send real passwords here. <code>/mqtt</code> is simply the path EMQX listens on for MQTT over WebSocket; your own server can use any path (Lab 9 uses <code>/ws/esp32</code>).</p>
 </section>
 
 <section class="slide" data-widget="closeloop" data-title="Closing the loop">
