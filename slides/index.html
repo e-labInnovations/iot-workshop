@@ -434,7 +434,7 @@ Serial.<span class="f">println</span>(WiFi.<span class="f">softAPIP</span>());</
   <div class="cols-3 mt">
     <div class="sheet step"><h3>HTTP</h3><p class="small">Ask, get an answer, hang up. The server can never start a conversation.</p></div>
     <div class="sheet step"><h3>WebSocket</h3><p class="small">Starts as HTTP, then upgrades to a connection that stays open. <b>Both sides can send any time.</b></p></div>
-    <div class="sheet step"><h3>MQTT over WebSocket</h3><p class="small">Browsers can't open raw TCP, so dashboards speak MQTT <i>inside</i> a WebSocket: EMQX port <b>8084</b>, path <code>/mqtt</code>. Later, on the live slide.</p></div>
+    <div class="sheet step"><h3>ws:// and wss://</h3><p class="small"><code>ws://</code> is plain, fine on the ESP32's own hotspot (Lab 4). <code>wss://</code> is the same thing inside TLS, like HTTPS: Lab 9 uses it to reach Node-RED on the internet.</p></div>
   </div>
 </section>
 
@@ -925,7 +925,7 @@ mqtt.<span class="f">publish</span>(TOPIC, json.<span class="f">c_str</span>());
     </div>
     <div class="log"><div class="sys">Messages will appear here. Try publishing from MQTTX on your phone to iotws/demo/anything.</div></div>
   </div>
-  <p class="tiny">Public test broker: everyone can see these messages. Never send real passwords here. <code>/mqtt</code> is simply the path EMQX listens on for MQTT over WebSocket; your own server can use any path (Lab 9 uses <code>/ws/esp32</code>).</p>
+  <p class="tiny">Browsers speak <b>MQTT inside a WebSocket</b> (EMQX: port 8084, path <code>/mqtt</code>). Public broker: never send real passwords.</p>
 </section>
 
 <section class="slide" data-widget="closeloop" data-title="Closing the loop">
