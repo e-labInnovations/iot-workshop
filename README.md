@@ -22,6 +22,7 @@ First the ESP32 on its own (blink, Wi-Fi scan, its own hotspot and web page, Web
 | [`docs/workshop-plan.md`](docs/workshop-plan.md) | Instructor plan: goals, timeline, schedule, risks, fallbacks |
 | [`docs/student-setup.md`](docs/student-setup.md) | Pre-workshop homework: accounts, Arduino IDE, Node-RED on Render, EMQX |
 | [`docs/lab-guide.md`](docs/lab-guide.md) | Labs 1 to 14 + challenge, with checkpoints |
+| [`docs/code/`](docs/code/) | Every sketch explained line by line: libraries, each line, what to try |
 | [`docs/tinyml-guide.md`](docs/tinyml-guide.md) | Instructors: what Lab 14 (TinyML) does, how to rehearse and teach it |
 | [`tinyml/`](tinyml/) | TinyML trainer (Lab 14): collect, train in the browser, generate an Arduino sketch |
 | [`feedback/`](feedback/) | Feedback form (answers go to the instructors' Telegram) |

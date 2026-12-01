@@ -4,7 +4,7 @@
 // (utils.elabins.com/iot-workshop/tinyml/) in Chrome or Edge and press Connect.
 // Close the Arduino Serial Monitor first: only one program can use the port.
 //
-// Wiring: LDR from 3V3 to GPIO 34, 10 kΩ from GPIO 34 to GND (same as Lab 2).
+// Wiring: LDR from 3V3 to GPIO 34, 10 kΩ from GPIO 34 to GND (see docs/hardware.md).
 
 #define LDR_PIN 34
 

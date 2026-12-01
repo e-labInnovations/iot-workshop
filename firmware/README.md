@@ -2,6 +2,8 @@
 
 Small sketches, one per lab. Each one adds a single new idea to the one before. Open the `.ino` inside each folder with Arduino IDE 2 and change only the `#define` lines at the top.
 
+**Line-by-line explanations of every sketch:** [Code explained](https://utils.elabins.com/iot-workshop/docs/code/) ([source](../docs/code/)).
+
 | Sketch | Lab | New idea | Talks to |
 |---|---|---|---|
 | `lab01_blink` | 1 | `setup()`, `loop()`, `digitalWrite`, `delay` | nothing |

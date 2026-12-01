@@ -4,6 +4,8 @@ Work through the labs in order. Each one ends with a **✅ Checkpoint**: show it
 
 Your group id is `<group>` (e.g. `g05`). Hotspot names are `ESP32-<group>` and MQTT topics start with `ws/<group>/`.
 
+Want to know what each line does? Every sketch is explained line by line in [Code explained](code/).
+
 Stuck for more than 5 minutes? Check [troubleshooting](troubleshooting.md), then raise your hand.
 
 | Part | Labs | You learn |
@@ -19,6 +21,8 @@ Stuck for more than 5 minutes? Check [troubleshooting](troubleshooting.md), then
 
 ## Lab 1: Blink (20 min)
 
+📖 [Code explained, line by line](code/lab01.md)
+
 1. Plug the ESP32 into your laptop with the USB cable.
 2. Arduino IDE: **Tools → Board → esp32 → ESP32 Dev Module**, then **Tools → Port** (the new COM/tty port).
 3. Open `firmware/lab01_blink/lab01_blink.ino` and click **Upload** (→).
@@ -31,6 +35,8 @@ Stuck for more than 5 minutes? Check [troubleshooting](troubleshooting.md), then
 
 ## Lab 2: Scan the air (10 min)
 
+📖 [Code explained, line by line](code/lab02.md)
+
 1. Open `firmware/lab02_wifi_scan` and upload. Nothing to edit.
 2. Every 5 seconds the Serial Monitor lists the Wi-Fi networks around you and their signal strength in dBm: -30 is excellent, -90 is barely there.
 3. Cover the board with your hand, or walk away from the router, and watch the numbers drop.
@@ -42,6 +48,8 @@ The ESP32 only sees **2.4 GHz** networks: a "5G" home network won't appear.
 ---
 
 ## Lab 3: Your ESP32's own web page (20 min)
+
+📖 [Code explained, line by line](code/lab03.md)
 
 The ESP32 makes its **own Wi-Fi hotspot** (access point) and serves a web page with ON and OFF buttons.
 
@@ -58,6 +66,8 @@ Each tap asks the ESP32 for `/on` or `/off`; it switches the LED and sends the p
 
 ## Lab 4: Live control with a WebSocket (20 min)
 
+📖 [Code explained, line by line](code/lab04.md)
+
 1. **Tools → Manage Libraries**, install **WebSockets** by Markus Sattler.
 2. Open `firmware/lab04_ap_websocket`, set your group in `AP_SSID`, upload.
 3. Join the hotspot and open http://192.168.4.1 on **two phones** (or a phone and a laptop).
@@ -71,6 +81,8 @@ The page opens a WebSocket to the ESP32 (port 81) that stays open, so the ESP32 
 
 ## Lab 5: Join the workshop Wi-Fi (10 min)
 
+📖 [Code explained, line by line](code/lab05.md)
+
 1. Open `firmware/lab05_station`. Set `WIFI_SSID` and `WIFI_PASS` to the workshop Wi-Fi (on the board/slide).
 2. Upload. Dots appear while it connects, then `Connected! IP address: 192.168.x.x`, then the signal every 2 s.
 
@@ -81,6 +93,8 @@ Now the ESP32 is a **station**: the router gave it an address, and it can reach 
 ---
 
 ## Lab 6: Both at once (15 min)
+
+📖 [Code explained, line by line](code/lab06.md)
 
 1. Open `firmware/lab06_station_ap`. Set the workshop Wi-Fi and your group in `AP_SSID`.
 2. Upload. Two addresses are printed: *Workshop Wi-Fi: http://192.168.x.x* and *ESP32 hotspot: http://192.168.4.1*.
@@ -108,6 +122,8 @@ From Lab 7 you need the **DHT11**: **unplug USB**, then wire DATA → GPIO 4, + 
 ---
 
 ## Lab 7: Send your readings to Node-RED (40 min)
+
+📖 [Code explained, line by line](code/lab07.md)
 
 **Node-RED first**
 
@@ -137,6 +153,8 @@ ESP32 or DHT11 not ready? Double-click the **Simulator (no hardware)** tab, set 
 
 ## Lab 8: Control the LED by asking (20 min)
 
+📖 [Code explained, line by line](code/lab08.md)
+
 1. Open `firmware/lab08_http_led_poll`, same Wi-Fi and `NODE_RED_URL`, upload.
 2. Every 5 s the Serial Monitor shows `HTTP 200  LED should be: OFF`.
 3. Flip the **LED** switch on the dashboard and count the seconds until the LED follows. The switch itself moves only once the board has fetched the new state.
@@ -148,6 +166,8 @@ Why can't Node-RED just tell the ESP32 right away? Your ESP32 sits behind the Wi
 ---
 
 ## Lab 9: One open line to Node-RED (25 min)
+
+📖 [Code explained, line by line](code/lab09.md)
 
 1. Open `firmware/lab09_nodered_websocket`. Set the Wi-Fi and:
 
@@ -166,6 +186,8 @@ The ESP32 opened the connection (so the router lets it through), and it stays op
 
 ## Lab 10: Publish over MQTT (25 min)
 
+📖 [Code explained, line by line](code/lab10.md)
+
 1. **Watch first.** On the projector, the live client subscribes to `ws/#` on the public broker.
 2. **Tools → Manage Libraries**, install **PubSubClient** by Nick O'Leary.
 3. Open `firmware/lab10_mqtt_publish`. Set the Wi-Fi and your group in `TOPIC`, e.g. `ws/g05/sensors`.
@@ -181,6 +203,8 @@ That last part is the problem: port 1883 is plain text, and a public broker lets
 
 ## Lab 11: Control it from anywhere (25 min)
 
+📖 [Code explained, line by line](code/lab11.md)
+
 1. Open `firmware/lab11_mqtt_pubsub`. Set the Wi-Fi and your group in the three topics (`sensors`, `led/set`, `led/state`).
 2. Upload, then flip the dashboard **LED** switch. The board follows **instantly**. Compare with Lab 8.
 3. The board reports back on `led/state`, and only then does the switch move. Unplug the board and flip the switch: it can't change, so it never lies about the real LED.
@@ -192,6 +216,8 @@ The ESP32 **subscribes** to `led/set`. The broker pushes every message on that t
 ---
 
 ## Lab 12: Secure it, TLS and a login (30 min)
+
+📖 [Code explained, line by line](code/lab12.md)
 
 You need your EMQX Serverless details from [setup](student-setup.md#step-2-emqx-serverless-mqtt-broker-one-per-group): the address and the `esp32` and `nodered` passwords.
 
@@ -243,6 +269,8 @@ Look inside: **ask the AI** builds the request (a system prompt with your readin
 ✅ **Checkpoint 13:** you asked in plain English and the AI switched your LED.
 
 ## Lab 14: Teach your ESP32 gestures, TinyML (45 min)
+
+📖 [Code explained, line by line](code/lab14.md)
 
 The ESP32 learns to recognise what your hand does over the light sensor: *idle*, *covered*, *waving*, *torch*. You collect examples, the browser trains a small neural network, and the ESP32 then runs that network by itself, with no Wi-Fi.
 
