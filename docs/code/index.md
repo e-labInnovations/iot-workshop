@@ -25,11 +25,25 @@ You don't need to know C++. Start with **[How an Arduino sketch works](#how-an-a
 | 15 | [lab15_tinyml_collect + model](lab15.md) | Streams light readings, then runs your trained model | Analog input, a neural network in C |
 | demo | [ai_cam_stream](ai-cam.md) | ESP32-CAM sends live video to Node-RED | Camera, binary WebSocket frames |
 
-**Extras:** [9 small ESP32 + Node-RED projects](extras.md): notifications, dimmer slider, night light, alerts, scheduler, weather, Morse, poke a friend.
-
 **Node-RED:** [Node-RED flows](nodered.md): the starter flow explained, with flow views. Each lab from 8 on has a *The Node-RED side* section.
 
 **Next steps:** [Libraries and examples](libraries.md): authors, GitHub links, and the ready-made examples in **File → Examples** worth trying after each lab.
+
+## Extras: ESP32 + Node-RED
+
+Small projects for fast groups and day 2 ideas. Each is a sketch plus a Node-RED flow (in `firmware/extras/`), built on [Lab 12](lab12.md). [About the extras](extras/)
+
+| # | Extra | What it does | Node-RED learns |
+|---|---|---|---|
+| 1 | [Button → notification](extras/extra01.md) | Press the button, a pop-up appears on the dashboard | `ui-notification`, counting |
+| 2 | [Online / offline badge](extras/extra02.md) | Pull the cable, the dashboard says "offline" by itself | MQTT last will |
+| 3 | [Dimmer slider](extras/extra03.md) | A slider sets the LED brightness | `ui-slider`, PWM |
+| 4 | [Night light in the cloud](extras/extra04.md) | Dark room, Node-RED turns the LED on | A rule in a function node |
+| 5 | [Too-hot alert](extras/extra05.md) | Over the limit: pop-up + fast blink | Thresholds, alert once |
+| 6 | [LED scheduler](extras/extra06.md) | LED follows on/off times | Repeating inject, time zones |
+| 7 | [Inside vs outside](extras/extra07.md) | Your room next to the real weather | `http request` to an API |
+| 8 | [Morse messenger](extras/extra08.md) | Type a word, the LED blinks it | Text input → device |
+| 9 | [Friend's button](extras/extra09.md) | Your button switches another group's LED | Topics as addresses |
 
 ## How an Arduino sketch works
 

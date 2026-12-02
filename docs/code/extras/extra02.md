@@ -1,7 +1,7 @@
 # Extra 2 code: Online / offline badge (MQTT last will)
 {% raw %}
 
-[← All sketches](./) · [All extras](extras.md) · [Source: `firmware/extras/x02_online_status`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x02_online_status/x02_online_status.ino) · [Next: Extra 3 →](extra03.md)
+[← All sketches](../) · [All extras](./) · [Source: `firmware/extras/x02_online_status`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x02_online_status/x02_online_status.ino) · [Next: Extra 3 →](extra03.md)
 
 **What it does:** your dashboard shows **🟢 online** while the ESP32 is connected, and **🔴 offline** when it isn't, with the time it changed. The clever part: when you pull the USB cable, the ESP32 can't say goodbye, so the **broker** announces "offline" on its behalf.
 
@@ -13,7 +13,7 @@ Nothing extra. The on-board blue LED (GPIO 2) lights up while the ESP32 is conne
 
 ## Libraries
 
-Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
+Authors, GitHub links and more examples: [Libraries and examples](../libraries.md).
 
 | `#include` | Comes from | Why we need it |
 |---|---|---|
@@ -120,14 +120,14 @@ void loop() {
 #define LED_PIN       2
 ```
 
-Wi-Fi and MQTT as in [Lab 12](lab12.md#comments-and-libraries); the status topic (change `g01`), and the on-board LED.
+Wi-Fi and MQTT as in [Lab 12](../lab12.md#comments-and-libraries); the status topic (change `g01`), and the on-board LED.
 
 ```cpp
 WiFiClient net;
 PubSubClient mqtt(net);
 ```
 
-The connection and the MQTT client, as in [Lab 12](lab12.md#objects).
+The connection and the MQTT client, as in [Lab 12](../lab12.md#objects).
 
 ### `connectMqtt()`: connecting with a last will
 
@@ -143,7 +143,7 @@ While we're not connected, the LED is off. You can see the connection state on t
     String clientId = "esp32-" + String(random(100000));
 ```
 
-A random client id, as in [Lab 11](lab11.md).
+A random client id, as in [Lab 11](../lab11.md).
 
 ```cpp
     // the last 4 values are the "last will": topic, QoS 1, retained, message
@@ -178,7 +178,7 @@ Now we're in: overwrite the old retained `offline` with a retained `online`, and
     }
 ```
 
-Failed: print the reason code and wait 2 s, as in [Lab 12](lab12.md).
+Failed: print the reason code and wait 2 s, as in [Lab 12](../lab12.md).
 
 ### `setup()`
 
@@ -187,7 +187,7 @@ Failed: print the reason code and wait 2 s, as in [Lab 12](lab12.md).
   pinMode(LED_PIN, OUTPUT);
 ```
 
-Serial Monitor, and the LED pin as an output ([Lab 1](lab01.md)).
+Serial Monitor, and the LED pin as an output ([Lab 1](../lab01.md)).
 
 ```cpp
   WiFi.begin(WIFI_SSID, WIFI_PASS);
@@ -200,7 +200,7 @@ Serial Monitor, and the LED pin as an output ([Lab 1](lab01.md)).
   mqtt.setServer("broker.emqx.io", 1883);
 ```
 
-Join the Wi-Fi ([Lab 6](lab06.md)) and set the public broker.
+Join the Wi-Fi ([Lab 6](../lab06.md)) and set the public broker.
 
 ### `loop()`
 

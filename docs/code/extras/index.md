@@ -1,10 +1,10 @@
 # Extras: ESP32 + Node-RED
 
-[← All sketches](./) · [Node-RED flows](nodered.md) · [Lab guide](../lab-guide.md)
+[← All sketches](../) · [Node-RED flows](../nodered.md) · [Lab guide](../../lab-guide.md)
 
 Small projects for groups that finish early, or building blocks for your **day 2 project**. Each one is a short sketch plus a small Node-RED flow, and each needs only the parts in your kit.
 
-All of them start from **[Lab 12](lab12.md)**: the public broker `broker.emqx.io:1883`, your Wi-Fi in the `#define` lines, topics that start with `ws/<group>/`. Change `g01` to your group in the sketch **and** in the flow.
+All of them start from **[Lab 12](../lab12.md)**: the public broker `broker.emqx.io:1883`, your Wi-Fi in the `#define` lines, topics that start with `ws/<group>/`. Change `g01` to your group in the sketch **and** in the flow.
 
 | # | Extra | You'll see | Parts | Node-RED learns |
 |---|---|---|---|---|

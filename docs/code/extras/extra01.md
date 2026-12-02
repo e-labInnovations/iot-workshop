@@ -1,7 +1,7 @@
 # Extra 1 code: Button → dashboard notification
 {% raw %}
 
-[← All sketches](./) · [All extras](extras.md) · [Source: `firmware/extras/x01_button_notify`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x01_button_notify/x01_button_notify.ino) · [Next: Extra 2 →](extra02.md)
+[← All sketches](../) · [All extras](./) · [Source: `firmware/extras/x01_button_notify`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x01_button_notify/x01_button_notify.ino) · [Next: Extra 2 →](extra02.md)
 
 **What it does:** press the push button on your board and, a moment later, a notification pops up on your Node-RED dashboard: *Button pressed! (3)*. The dashboard also counts the presses and shows the time of the last one.
 
@@ -13,11 +13,11 @@
 |---|---|
 | Push button | One leg to **GPIO 19**, the other leg to **GND**. No resistor needed. |
 
-Everything else is on the board. See [hardware](../hardware.md).
+Everything else is on the board. See [hardware](../../hardware.md).
 
 ## Libraries
 
-Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
+Authors, GitHub links and more examples: [Libraries and examples](../libraries.md).
 
 | `#include` | Comes from | Why we need it |
 |---|---|---|
@@ -113,7 +113,7 @@ void loop() {
 #include <PubSubClient.h>
 ```
 
-Wi-Fi and MQTT, exactly as in [Lab 12](lab12.md#comments-and-libraries).
+Wi-Fi and MQTT, exactly as in [Lab 12](../lab12.md#comments-and-libraries).
 
 ```cpp
 #define WIFI_SSID     "IoT-Workshop"
@@ -131,7 +131,7 @@ WiFiClient net;
 PubSubClient mqtt(net);
 ```
 
-The network connection and the MQTT client that uses it. Same as [Lab 12](lab12.md#objects).
+The network connection and the MQTT client that uses it. Same as [Lab 12](../lab12.md#objects).
 
 ```cpp
 int lastState = HIGH;                     // HIGH = not pressed (the pull-up holds the pin high)
@@ -163,7 +163,7 @@ void connectMqtt() {
 }
 ```
 
-Keeps trying until the broker accepts us, with a random client id. This is [Lab 11's](lab11.md) version: there is **no** `subscribe()` because this sketch never listens.
+Keeps trying until the broker accepts us, with a random client id. This is [Lab 11's](../lab11.md) version: there is **no** `subscribe()` because this sketch never listens.
 
 ### `setup()`
 
@@ -192,7 +192,7 @@ That's why the button needs no resistor on the breadboard, and why **pressed = `
   mqtt.setServer("broker.emqx.io", 1883);
 ```
 
-Join the Wi-Fi ([explained in Lab 6](lab06.md)) and set the public broker ([Lab 11](lab11.md)).
+Join the Wi-Fi ([explained in Lab 6](../lab06.md)) and set the public broker ([Lab 11](../lab11.md)).
 
 ### `loop()`
 

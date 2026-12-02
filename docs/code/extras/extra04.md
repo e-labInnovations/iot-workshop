@@ -1,7 +1,7 @@
 # Extra 4 code: Night light in the cloud
 {% raw %}
 
-[← All sketches](./) · [All extras](extras.md) · [Source: `firmware/extras/x04_night_light`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x04_night_light/x04_night_light.ino) · [Next: Extra 5 →](extra05.md)
+[← All sketches](../) · [All extras](./) · [Source: `firmware/extras/x04_night_light`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x04_night_light/x04_night_light.ino) · [Next: Extra 5 →](extra05.md)
 
 **What it does:** the ESP32 measures the light and sends it to the broker every 2 seconds. It never decides anything itself. **Node-RED** compares the light with a slider on the dashboard ("dark below 30 %") and sends `ON` or `OFF` back. Cover the light sensor with your hand and the LED turns on; take your hand away and it turns off.
 
@@ -11,7 +11,7 @@
 
 | Part | Wiring |
 |---|---|
-| LDR + 10 kΩ resistor | LDR from 3V3 to GPIO 34, 10 kΩ from GPIO 34 to GND ([hardware](../hardware.md#wiring)) |
+| LDR + 10 kΩ resistor | LDR from 3V3 to GPIO 34, 10 kΩ from GPIO 34 to GND ([hardware](../../hardware.md#wiring)) |
 | LED | the on-board LED on GPIO 2 (nothing to wire) |
 
 ## The topics
@@ -22,11 +22,11 @@
 | `ws/g01/led/set` | Node-RED → ESP32 | `ON` or `OFF` | the rule in Node-RED, only when the decision changes |
 | `ws/g01/led/state` | ESP32 → Node-RED | `ON` or `OFF` | the ESP32, after it really switched the LED |
 
-`led/set` and `led/state` are the same topics as [Lab 12](lab12.md). So if the starter flow is also running, its **LED** switch on the dashboard moves along with the night light.
+`led/set` and `led/state` are the same topics as [Lab 12](../lab12.md). So if the starter flow is also running, its **LED** switch on the dashboard moves along with the night light.
 
 ## Libraries
 
-Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
+Authors, GitHub links and more examples: [Libraries and examples](../libraries.md).
 
 | `#include` | Comes from | Why we need it |
 |---|---|---|
@@ -140,7 +140,7 @@ void loop() {
 #define LED_PIN      2
 ```
 
-Three topics, and two pins. `LDR_PIN` is **GPIO 34**: one of the pins with an analog-to-digital converter (ADC) that keeps working while Wi-Fi is on. Change `g01` to your group in all three topics. `WIFI_SSID` and `WIFI_PASS` are the workshop Wi-Fi, as in [Lab 6](lab06.md).
+Three topics, and two pins. `LDR_PIN` is **GPIO 34**: one of the pins with an analog-to-digital converter (ADC) that keeps working while Wi-Fi is on. Change `g01` to your group in all three topics. `WIFI_SSID` and `WIFI_PASS` are the workshop Wi-Fi, as in [Lab 6](../lab06.md).
 
 ### Objects
 
@@ -150,7 +150,7 @@ PubSubClient mqtt(net);
 unsigned long lastSend = 0;
 ```
 
-A plain TCP connection, the MQTT client that uses it, and the time of the last reading (for the 2-second timer). Same as [Lab 12](lab12.md#objects), minus the DHT object.
+A plain TCP connection, the MQTT client that uses it, and the time of the last reading (for the 2-second timer). Same as [Lab 12](../lab12.md#objects), minus the DHT object.
 
 ### `onMessage()`: Node-RED has decided
 
@@ -166,11 +166,11 @@ void onMessage(char* topic, byte* payload, unsigned int length) {
 }
 ```
 
-Exactly Lab 12's callback, explained [there](lab12.md#the-callback-onmessage): build the text from the bytes, switch the LED, report the real state back with the **retain** flag. The only difference is who sends the command: a rule instead of your finger on a switch. The ESP32 can't tell the difference, and doesn't need to.
+Exactly Lab 12's callback, explained [there](../lab12.md#the-callback-onmessage): build the text from the bytes, switch the LED, report the real state back with the **retain** flag. The only difference is who sends the command: a rule instead of your finger on a switch. The ESP32 can't tell the difference, and doesn't need to.
 
 ### `connectMqtt()` and `setup()`
 
-Connect to `broker.emqx.io:1883` with a random client ID and subscribe to `led/set`; join Wi-Fi; register `onMessage`. Unchanged from [Lab 12](lab12.md#connecting-to-the-broker-connectmqtt), except there's no `dht.begin()`.
+Connect to `broker.emqx.io:1883` with a random client ID and subscribe to `led/set`; join Wi-Fi; register `onMessage`. Unchanged from [Lab 12](../lab12.md#connecting-to-the-broker-connectmqtt), except there's no `dht.begin()`.
 
 ### `loop()`: measure, send
 

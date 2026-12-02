@@ -1,7 +1,7 @@
 # Extra 8 code: Morse messenger
 {% raw %}
 
-[← All sketches](./) · [All extras](extras.md) · [Source: `firmware/extras/x08_morse`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x08_morse/x08_morse.ino) · [Next: Extra 9 →](extra09.md)
+[← All sketches](../) · [All extras](./) · [Source: `firmware/extras/x08_morse`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x08_morse/x08_morse.ino) · [Next: Extra 9 →](extra09.md)
 
 **What it does:** type a word on the dashboard, for example `SOS`. Node-RED sends it to the ESP32 over MQTT, and the ESP32 blinks it on its LED in **Morse code**: `... --- ...`. When it has finished, it tells the dashboard *Done: SOS*.
 
@@ -13,7 +13,7 @@ None to wire: the on-board LED on GPIO 2. An external LED on GPIO 2 is easier to
 
 ## Libraries
 
-Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
+Authors, GitHub links and more examples: [Libraries and examples](../libraries.md).
 
 | `#include` | Comes from | Why we need it |
 |---|---|---|
@@ -189,7 +189,7 @@ const char* LETTERS[26] = {
 };
 ```
 
-An **array** of 26 pieces of text, one per letter, in alphabet order: `LETTERS[0]` is A (`.-`), `LETTERS[1]` is B (`-...`), up to `LETTERS[25]` for Z. `const char*` is plain C text ([Code explained](index.md#the-building-blocks-you-will-meet)); `const` because the table never changes.
+An **array** of 26 pieces of text, one per letter, in alphabet order: `LETTERS[0]` is A (`.-`), `LETTERS[1]` is B (`-...`), up to `LETTERS[25]` for Z. `const char*` is plain C text ([Code explained](../index.md#the-building-blocks-you-will-meet)); `const` because the table never changes.
 
 ```cpp
 const char* DIGITS[10] = {
@@ -219,7 +219,7 @@ void onMessage(char* topic, byte* payload, unsigned int length) {
 }
 ```
 
-Copy the bytes into `message`, as in [Lab 12](lab12.md#the-callback-onmessage), but at most 30 characters. That's all: **no blinking here**. Blinking takes seconds, and the callback runs *inside* `mqtt.loop()`. Doing slow work in a callback is a classic mistake; the short "save it and leave" style keeps the library happy.
+Copy the bytes into `message`, as in [Lab 12](../lab12.md#the-callback-onmessage), but at most 30 characters. That's all: **no blinking here**. Blinking takes seconds, and the callback runs *inside* `mqtt.loop()`. Doing slow work in a callback is a classic mistake; the short "save it and leave" style keeps the library happy.
 
 ### `pause()`: waiting without going deaf
 
@@ -296,7 +296,7 @@ The same trick for digits. A space adds 4 more units of darkness; with the 3 aft
       mqtt.subscribe(TOPIC_MORSE);
 ```
 
-The same as [Lab 12](lab12.md#connecting-to-the-broker-connectmqtt), subscribing to `ws/g01/morse` after every (re)connect. `setup()` sets the LED pin as an output, joins Wi-Fi ([Lab 6](lab06.md)), and points the client at `broker.emqx.io:1883` with `onMessage` as the callback.
+The same as [Lab 12](../lab12.md#connecting-to-the-broker-connectmqtt), subscribing to `ws/g01/morse` after every (re)connect. `setup()` sets the LED pin as an output, joins Wi-Fi ([Lab 6](../lab06.md)), and points the client at `broker.emqx.io:1883` with `onMessage` as the callback.
 
 ### `loop()`
 

@@ -1,9 +1,9 @@
 # Extra 7 code: Inside vs outside
 {% raw %}
 
-[← All sketches](./) · [All extras](extras.md) · [Source: `firmware/extras/x07_inside_outside`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x07_inside_outside/x07_inside_outside.ino) · [Next: Extra 8 →](extra08.md)
+[← All sketches](../) · [All extras](./) · [Source: `firmware/extras/x07_inside_outside`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x07_inside_outside/x07_inside_outside.ino) · [Next: Extra 8 →](extra08.md)
 
-**What it does:** the ESP32 sends your room's temperature and humidity every 5 seconds, exactly like [Lab 11](lab11.md). Node-RED, on its own, asks a free internet weather service for the weather **outside** your college, and the dashboard shows both side by side with a line like *"Inside is 3.2 °C warmer"*.
+**What it does:** the ESP32 sends your room's temperature and humidity every 5 seconds, exactly like [Lab 11](../lab11.md). Node-RED, on its own, asks a free internet weather service for the weather **outside** your college, and the dashboard shows both side by side with a line like *"Inside is 3.2 °C warmer"*.
 
 **New ideas:** Node-RED fetching data from the internet (`http request`), reading a JSON answer from a web API, combining two sources that arrive at different times with `flow` context.
 
@@ -11,11 +11,11 @@ The interesting part of this extra is in Node-RED. The sketch is Lab 11 with the
 
 ## Parts
 
-- DHT11: DATA → GPIO 4, VCC → 3V3, GND → GND (same as [Lab 5](lab05.md)).
+- DHT11: DATA → GPIO 4, VCC → 3V3, GND → GND (same as [Lab 5](../lab05.md)).
 
 ## Libraries
 
-Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
+Authors, GitHub links and more examples: [Libraries and examples](../libraries.md).
 
 | `#include` | Comes from | Why we need it |
 |---|---|---|
@@ -110,7 +110,7 @@ void loop() {
 #include <DHT.h>
 ```
 
-Wi-Fi, MQTT and the sensor library, as in [Lab 11](lab11.md).
+Wi-Fi, MQTT and the sensor library, as in [Lab 11](../lab11.md).
 
 ### Settings
 
@@ -130,7 +130,7 @@ WiFiClient net;
 PubSubClient mqtt(net);
 ```
 
-The sensor on GPIO 4, a plain TCP connection, and the MQTT client that talks through it. Explained in [Lab 11](lab11.md).
+The sensor on GPIO 4, a plain TCP connection, and the MQTT client that talks through it. Explained in [Lab 11](../lab11.md).
 
 ### `connectMqtt()`
 
@@ -150,7 +150,7 @@ void connectMqtt() {
 }
 ```
 
-Keep trying to connect with a random client ID until it works. Same as [Lab 12](lab12.md#connecting-to-the-broker-connectmqtt), minus the subscribe: this sketch doesn't listen to anything.
+Keep trying to connect with a random client ID until it works. Same as [Lab 12](../lab12.md#connecting-to-the-broker-connectmqtt), minus the subscribe: this sketch doesn't listen to anything.
 
 ### `setup()`
 
@@ -171,7 +171,7 @@ Start the Serial Monitor and the sensor.
   Serial.println(" Wi-Fi connected");
 ```
 
-Join the Wi-Fi and wait, printing dots ([Lab 6](lab06.md)).
+Join the Wi-Fi and wait, printing dots ([Lab 6](../lab06.md)).
 
 ```cpp
   mqtt.setServer("broker.emqx.io", 1883);

@@ -1,7 +1,7 @@
 # Extra 9 code: Friend's button
 {% raw %}
 
-[← All sketches](./) · [All extras](extras.md) · [Source: `firmware/extras/x09_friend_button`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x09_friend_button/x09_friend_button.ino)
+[← All sketches](../) · [All extras](./) · [Source: `firmware/extras/x09_friend_button`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x09_friend_button/x09_friend_button.ino)
 
 **What it does:** pair up with another group. When you press **your** button, **their** LED switches; when they press theirs, yours does. The dashboard has a **Poke my friend** button that does the same from your phone, and a pop-up tells you when your own board was poked.
 
@@ -14,7 +14,7 @@
 
 ## Libraries
 
-Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
+Authors, GitHub links and more examples: [Libraries and examples](../libraries.md).
 
 | `#include` | Comes from | Why we need it |
 |---|---|---|
@@ -186,7 +186,7 @@ Print it, and report the new state on `ws/g01/poke/seen`, so your dashboard can 
       mqtt.subscribe(TOPIC_POKE_ME);
 ```
 
-As in [Lab 12](lab12.md#connecting-to-the-broker-connectmqtt): connect with a random client ID and, after every (re)connect, subscribe to **your own** poke topic.
+As in [Lab 12](../lab12.md#connecting-to-the-broker-connectmqtt): connect with a random client ID and, after every (re)connect, subscribe to **your own** poke topic.
 
 ### `setup()`
 
@@ -197,7 +197,7 @@ As in [Lab 12](lab12.md#connecting-to-the-broker-connectmqtt): connect with a ra
 
 `INPUT_PULLUP` turns on a resistor inside the ESP32 that pulls the pin up to 3.3 V. The button connects the pin to GND when pressed. So: **not pressed = `HIGH`**, **pressed = `LOW`**. It feels backwards, but it means no extra resistor on the breadboard.
 
-The rest joins Wi-Fi ([Lab 6](lab06.md)) and sets the broker and the callback, as in Lab 12.
+The rest joins Wi-Fi ([Lab 6](../lab06.md)) and sets the broker and the callback, as in Lab 12.
 
 ### `loop()`: reading the button
 

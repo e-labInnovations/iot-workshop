@@ -1,7 +1,7 @@
 # Extra 3 code: Dimmer slider (LED brightness over MQTT)
 {% raw %}
 
-[← All sketches](./) · [All extras](extras.md) · [Source: `firmware/extras/x03_dimmer`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x03_dimmer/x03_dimmer.ino) · [Next: Extra 4 →](extra04.md)
+[← All sketches](../) · [All extras](./) · [Source: `firmware/extras/x03_dimmer`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x03_dimmer/x03_dimmer.ino) · [Next: Extra 4 →](extra04.md)
 
 **What it does:** drag the **Brightness %** slider on your dashboard and the LED on your ESP32 dims or brightens to match, from anywhere. The ESP32 then reports the level it is really at, so every open dashboard (your phone, your friend's laptop) moves its slider too.
 
@@ -13,7 +13,7 @@ Nothing extra: the on-board blue LED on GPIO 2 dims fine. An external LED + 220 
 
 ## Libraries
 
-Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
+Authors, GitHub links and more examples: [Libraries and examples](../libraries.md).
 
 | `#include` | Comes from | Why we need it |
 |---|---|---|
@@ -138,7 +138,7 @@ WiFiClient net;
 PubSubClient mqtt(net);
 ```
 
-The connection and the MQTT client, as in [Lab 12](lab12.md#objects).
+The connection and the MQTT client, as in [Lab 12](../lab12.md#objects).
 
 ### The callback: `onMessage()`
 
@@ -148,7 +148,7 @@ void onMessage(char* topic, byte* payload, unsigned int length) {
   for (int i = 0; i < length; i++) msg += (char)payload[i];
 ```
 
-Runs whenever a slider value arrives. The payload is raw bytes without an end marker, so we copy it into a `String` one character at a time, exactly as in [Lab 12](lab12.md#the-callback-onmessage).
+Runs whenever a slider value arrives. The payload is raw bytes without an end marker, so we copy it into a `String` one character at a time, exactly as in [Lab 12](../lab12.md#the-callback-onmessage).
 
 ```cpp
   int level = constrain(msg.toInt(), 0, 100);     // percent, kept between 0 and 100
@@ -180,7 +180,7 @@ Print it, and report the level we actually set (after clamping) back on the stat
       mqtt.subscribe(TOPIC_LEVEL);
 ```
 
-As in [Lab 12](lab12.md#connecting-to-the-broker-connectmqtt): connect with a random id, then subscribe. Because the slider's messages are **retained**, the broker immediately sends the last level after we subscribe: reset the ESP32 and the LED comes back at the brightness you left it at.
+As in [Lab 12](../lab12.md#connecting-to-the-broker-connectmqtt): connect with a random id, then subscribe. Because the slider's messages are **retained**, the broker immediately sends the last level after we subscribe: reset the ESP32 and the LED comes back at the brightness you left it at.
 
 ### `setup()` and `loop()`
 
@@ -191,7 +191,7 @@ As in [Lab 12](lab12.md#connecting-to-the-broker-connectmqtt): connect with a ra
   mqtt.setCallback(onMessage);
 ```
 
-Same as Lab 12: LED pin, Wi-Fi ([Lab 6](lab06.md)), broker, and which function to call when a message arrives.
+Same as Lab 12: LED pin, Wi-Fi ([Lab 6](../lab06.md)), broker, and which function to call when a message arrives.
 
 ```cpp
 void loop() {

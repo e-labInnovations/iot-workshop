@@ -1,7 +1,7 @@
 # Extra 5 code: Too-hot alert
 {% raw %}
 
-[← All sketches](./) · [All extras](extras.md) · [Source: `firmware/extras/x05_too_hot`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x05_too_hot/x05_too_hot.ino) · [Next: Extra 6 →](extra06.md)
+[← All sketches](../) · [All extras](./) · [Source: `firmware/extras/x05_too_hot`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x05_too_hot/x05_too_hot.ino) · [Next: Extra 6 →](extra06.md)
 
 **What it does:** the ESP32 sends temperature and humidity every 5 seconds, exactly like Lab 12. On the dashboard you type a limit ("alert above 32 °C"). When the temperature goes **over** the limit, Node-RED pops up *Too hot: 33.1 °C* on the dashboard and tells the ESP32 to sound the alarm: the LED blinks fast. When it drops back, you get *Back to normal* and the blinking stops.
 
@@ -11,7 +11,7 @@
 
 | Part | Wiring |
 |---|---|
-| DHT11 | DATA → GPIO 4, VCC → 3V3, GND → GND (wired since [Lab 5](lab05.md)) |
+| DHT11 | DATA → GPIO 4, VCC → 3V3, GND → GND (wired since [Lab 5](../lab05.md)) |
 | LED | the on-board LED on GPIO 2 |
 
 To test without waiting for a hot day: hold the DHT11 between your fingers, or breathe on it, and set the limit 1 °C above the current reading.
@@ -27,7 +27,7 @@ To test without waiting for a hot day: hold the DHT11 between your fingers, or b
 
 ## Libraries
 
-Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
+Authors, GitHub links and more examples: [Libraries and examples](../libraries.md).
 
 | `#include` | Comes from | Why we need it |
 |---|---|---|
@@ -159,7 +159,7 @@ PubSubClient mqtt(net);
 unsigned long lastSend = 0;
 ```
 
-The sensor on GPIO 4, the network connection, the MQTT client and the 5-second timer: all as in [Lab 12](lab12.md#objects).
+The sensor on GPIO 4, the network connection, the MQTT client and the 5-second timer: all as in [Lab 12](../lab12.md#objects).
 
 ```cpp
 unsigned long lastBlink = 0;
@@ -177,7 +177,7 @@ void onMessage(char* topic, byte* payload, unsigned int length) {
   Serial.println("Alarm " + msg);
 ```
 
-Build the text from the bytes, as in [Lab 12](lab12.md#the-callback-onmessage).
+Build the text from the bytes, as in [Lab 12](../lab12.md#the-callback-onmessage).
 
 ```cpp
   alarmOn = (msg == "ON");
@@ -194,7 +194,7 @@ When the alarm stops, make sure the LED is **off**. Without this line it could s
 
 ### `connectMqtt()` and `setup()`
 
-Same as [Lab 12](lab12.md#connecting-to-the-broker-connectmqtt), but `connectMqtt()` subscribes to `TOPIC_ALARM` instead of `led/set`.
+Same as [Lab 12](../lab12.md#connecting-to-the-broker-connectmqtt), but `connectMqtt()` subscribes to `TOPIC_ALARM` instead of `led/set`.
 
 ### `loop()`: blink and measure at the same time
 
@@ -222,7 +222,7 @@ Why not `delay(150)`? Because `loop()` must keep calling `mqtt.loop()`. With del
       mqtt.publish(TOPIC_DATA, json.c_str());
 ```
 
-Read the DHT11 and publish the JSON every 5 seconds, unchanged from [Lab 12](lab12.md#loop).
+Read the DHT11 and publish the JSON every 5 seconds, unchanged from [Lab 12](../lab12.md#loop).
 
 ## The Node-RED side
 
@@ -642,6 +642,6 @@ Alarm OFF
 | Readings publish but no pop-up ever | The limit is above the current temperature: lower it. Or the **sensors** topic doesn't match your group. |
 | Pop-up appears but the LED doesn't blink | `TOPIC_ALARM` in the sketch and the **alarm** node's topic differ (group number). |
 | A new pop-up every 5 s | You edited the function and removed the `if (hot === wasHot)` line. |
-| No `Published` lines at all | The DHT11 isn't answering: check its wiring ([Lab 5](lab05.md)). |
+| No `Published` lines at all | The DHT11 isn't answering: check its wiring ([Lab 5](../lab05.md)). |
 | The LED blinks once and stays on/off | A long `delay()` crept into `loop()`; the blink needs `loop()` to run constantly. |
 {% endraw %}

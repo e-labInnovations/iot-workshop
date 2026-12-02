@@ -1,7 +1,7 @@
 # Extra 6 code: LED scheduler
 {% raw %}
 
-[← All sketches](./) · [All extras](extras.md) · [Source: `firmware/extras/x06_scheduler`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x06_scheduler/x06_scheduler.ino) · [Next: Extra 7 →](extra07.md)
+[← All sketches](../) · [All extras](./) · [Source: `firmware/extras/x06_scheduler`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x06_scheduler/x06_scheduler.ino) · [Next: Extra 7 →](extra07.md)
 
 **What it does:** on the dashboard you pick two times, "LED on at 18:30" and "LED off at 22:00". Node-RED checks the clock every 30 seconds and sends `ON` or `OFF` to the ESP32 when the time comes. With a relay on GPIO 2 instead of the LED, that's a real timer for a lamp, a fan or a water pump.
 
@@ -12,7 +12,7 @@
 | Part | Wiring |
 |---|---|
 | LED | the on-board LED on GPIO 2 (nothing to wire) |
-| Relay (optional) | IN → GPIO 2, see the relay note in [hardware](../hardware.md) |
+| Relay (optional) | IN → GPIO 2, see the relay note in [hardware](../../hardware.md) |
 
 ## The topics
 
@@ -25,7 +25,7 @@ These are Lab 12's LED topics. The starter flow's **LED** switch still works too
 
 ## Libraries
 
-Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
+Authors, GitHub links and more examples: [Libraries and examples](../libraries.md).
 
 | `#include` | Comes from | Why we need it |
 |---|---|---|
@@ -122,11 +122,11 @@ WiFiClient net;
 PubSubClient mqtt(net);
 ```
 
-The command topic, the state topic, the LED pin, and the MQTT client on a plain TCP connection. All from [Lab 12](lab12.md#objects).
+The command topic, the state topic, the LED pin, and the MQTT client on a plain TCP connection. All from [Lab 12](../lab12.md#objects).
 
 ### `onMessage()`, `connectMqtt()`, `setup()`
 
-Unchanged from Lab 12 ([callback](lab12.md#the-callback-onmessage), [connecting](lab12.md#connecting-to-the-broker-connectmqtt)): build the text, switch the LED, publish the real state with the retain flag; connect with a random client ID and subscribe to `led/set`; join Wi-Fi in `setup()`. The only change is the Serial message: `Schedule says ON`.
+Unchanged from Lab 12 ([callback](../lab12.md#the-callback-onmessage), [connecting](../lab12.md#connecting-to-the-broker-connectmqtt)): build the text, switch the LED, publish the real state with the retain flag; connect with a random client ID and subscribe to `led/set`; join Wi-Fi in `setup()`. The only change is the Serial message: `Schedule says ON`.
 
 ### `loop()`
 
