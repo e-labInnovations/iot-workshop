@@ -79,6 +79,23 @@ The page opens a WebSocket to the ESP32 (port 81) that stays open, so the ESP32 
 
 ---
 
+## Lab 4.1 (bonus): Live sensor graph (15 min)
+
+📖 [Code explained, line by line](code/lab04-1.md)
+
+For groups that finish Lab 4 early. Needs the DHT11: DATA → GPIO 4, VCC → 3V3, GND → GND ([hardware](hardware.md)).
+
+1. Install *DHT sensor library* by Adafruit (click *Install all* for *Adafruit Unified Sensor*).
+2. Open `firmware/lab04_1_dht_graph`, set your group in `AP_SSID`, upload.
+3. Join the hotspot and open http://192.168.4.1. Temperature and humidity update every 2 s and a graph draws the last 2 minutes.
+4. Breathe on the sensor: the blue humidity line jumps. Open the page on a second phone: its graph starts already filled.
+
+Same WebSocket as Lab 4, but now the ESP32 sends JSON (`{"t":28.4,"h":61.0}`) and the phone draws the graph itself. No internet needed.
+
+✅ **Bonus checkpoint:** the graph moves when you breathe on the sensor.
+
+---
+
 ## Lab 5: Join the workshop Wi-Fi (10 min)
 
 📖 [Code explained, line by line](code/lab05.md)

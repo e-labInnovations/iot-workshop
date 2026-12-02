@@ -1,6 +1,6 @@
 # Lab 4 code: Live control with a WebSocket
 
-[← All sketches](./) · [Lab 4 steps](../lab-guide.md#lab-4-live-control-with-a-websocket-20-min) · [Source: `firmware/lab04_ap_websocket`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab04_ap_websocket/lab04_ap_websocket.ino) · [Next: Lab 5 →](lab05.md)
+[← All sketches](./) · [Lab 4 steps](../lab-guide.md#lab-4-live-control-with-a-websocket-20-min) · [Source: `firmware/lab04_ap_websocket`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab04_ap_websocket/lab04_ap_websocket.ino) · [Next: Lab 4.1 (bonus) →](lab04-1.md)
 
 **What it does:** same hotspot and LED as [Lab 3](lab03.md), but the page keeps a **WebSocket** open to the ESP32. Buttons send `ON`/`OFF` without reloading the page, and every phone that has the page open updates instantly.
 

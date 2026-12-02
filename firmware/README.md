@@ -10,6 +10,7 @@ Small sketches, one per lab. Each one adds a single new idea to the one before. 
 | `lab02_wifi_scan` | 2 | Wi-Fi radio, signal strength (RSSI) | the air |
 | `lab03_ap_webserver` | 3 | ESP32 makes its own Wi-Fi (access point), web page with ON/OFF links | your phone, `http://192.168.4.1` |
 | `lab04_ap_websocket` | 4 | WebSocket: the page stays open, every phone updates instantly | your phone, `ws://192.168.4.1:81` |
+| `lab04_1_dht_graph` | 4.1 (bonus) | DHT11 + WebSocket: live temperature/humidity graph, drawn by the phone, no internet | your phone, `http://192.168.4.1` |
 | `lab05_station` | 5 | Join an existing Wi-Fi (station), get an IP address | workshop router |
 | `lab06_station_ap` | 6 | Station + access point at the same time, same web page on both | router and phone |
 | `lab07_http_post` | 7 | Send sensor JSON to Node-RED: `POST /api/sensors` | `https://<app>.onrender.com` |

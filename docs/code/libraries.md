@@ -17,9 +17,9 @@ Versions below are the ones we tested with: **ESP32 Arduino core 3.3.7**.
 
 | Library | Author | Version tested | GitHub | Search for | Used in |
 |---|---|---|---|---|---|
-| **WebSockets** | Markus Sattler | 2.7.2 | [Links2004/arduinoWebSockets](https://github.com/Links2004/arduinoWebSockets) | `WebSockets` (pick the one *by Markus Sattler*) | Labs 4, 9, camera demo |
-| **DHT sensor library** | Adafruit | 1.4.7 | [adafruit/DHT-sensor-library](https://github.com/adafruit/DHT-sensor-library) | `DHT sensor library` | Labs 7, 9 to 12 |
-| **Adafruit Unified Sensor** (needed by the DHT library) | Adafruit | 1.1.15 | [adafruit/Adafruit_Sensor](https://github.com/adafruit/Adafruit_Sensor) | `Adafruit Unified Sensor` (or click *Install all* when the DHT library asks) | Labs 7, 9 to 12 |
+| **WebSockets** | Markus Sattler | 2.7.2 | [Links2004/arduinoWebSockets](https://github.com/Links2004/arduinoWebSockets) | `WebSockets` (pick the one *by Markus Sattler*) | Labs 4, 4.1, 9, camera demo |
+| **DHT sensor library** | Adafruit | 1.4.7 | [adafruit/DHT-sensor-library](https://github.com/adafruit/DHT-sensor-library) | `DHT sensor library` | Labs 4.1, 7, 9 to 12 |
+| **Adafruit Unified Sensor** (needed by the DHT library) | Adafruit | 1.1.15 | [adafruit/Adafruit_Sensor](https://github.com/adafruit/Adafruit_Sensor) | `Adafruit Unified Sensor` (or click *Install all* when the DHT library asks) | Labs 4.1, 7, 9 to 12 |
 | **PubSubClient** | Nick O'Leary | 2.8 | [knolleary/pubsubclient](https://github.com/knolleary/pubsubclient) | `PubSubClient` (pick the one *by Nick O'Leary*) | Labs 10, 11, 12 |
 
 Several libraries have similar names. Check the author before you click *Install*.

@@ -12,6 +12,7 @@ You don't need to know C++. Start with **[How an Arduino sketch works](#how-an-a
 | 2 | [lab02_wifi_scan](lab02.md) | Lists the Wi-Fi networks around you | The Wi-Fi radio, signal strength |
 | 3 | [lab03_ap_webserver](lab03.md) | Makes its own Wi-Fi and serves an ON/OFF web page | Access point, web server, routes |
 | 4 | [lab04_ap_websocket](lab04.md) | Same page, but live over a WebSocket | WebSocket server, events, broadcast |
+| 4.1 | [lab04_1_dht_graph](lab04-1.md) | Bonus: live temperature/humidity graph on the hotspot | DHT11, JSON over WebSocket, `<canvas>` graph |
 | 5 | [lab05_station](lab05.md) | Joins the workshop Wi-Fi | Station mode, IP address |
 | 6 | [lab06_station_ap](lab06.md) | Joins Wi-Fi and keeps its own hotspot | Two Wi-Fi modes at once |
 | 7 | [lab07_http_post](lab07.md) | Sends temperature and humidity to Node-RED | DHT11 sensor, JSON, HTTPS POST |
