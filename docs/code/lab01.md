@@ -49,7 +49,7 @@ A comment. Anything after `//` is ignored by the compiler.
 #define LED_PIN 2
 ```
 
-Gives the name `LED_PIN` to the number 2. On most ESP32 DevKit boards the blue LED is wired to **GPIO 2**. Using a name instead of writing `2` everywhere means: if your board's LED is on another pin, you change one line.
+Gives the name `LED_PIN` to the number 2. On most ESP32 DevKit boards the blue LED is wired to **GPIO 2** (see the [ESP32 pinout](../pinout.md)). Using a name instead of writing `2` everywhere means: if your board's LED is on another pin, you change one line.
 
 ### `setup()`: runs once
 

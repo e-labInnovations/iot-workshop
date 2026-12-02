@@ -126,4 +126,4 @@ Almost every sketch starts with a few `#define` lines. Those are the **only** li
 | `TOPIC...` | Change `g01` to your group number |
 | `MQTT_HOST`, `MQTT_USER`, `MQTT_PASS` | From your EMQX deployment (Lab 13) |
 
-[Lab guide](../lab-guide.md) · [Hardware & wiring](../hardware.md) · [Troubleshooting](../troubleshooting.md) · [All firmware on GitHub](https://github.com/e-labInnovations/iot-workshop/tree/main/firmware)
+[Lab guide](../lab-guide.md) · [ESP32 pinout](../pinout.md) · [Hardware & wiring](../hardware.md) · [Troubleshooting](../troubleshooting.md) · [All firmware on GitHub](https://github.com/e-labInnovations/iot-workshop/tree/main/firmware)

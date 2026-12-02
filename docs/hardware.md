@@ -18,6 +18,8 @@
 
 ## Pin map (used by all sketches)
 
+Full diagram of every pin, for 38-pin and 30-pin boards: **[ESP32 pinout](pinout.md)**.
+
 | Part | ESP32 pin | Why this pin |
 |---|---|---|
 | DHT11 data | **GPIO 4** | Plain digital I/O |

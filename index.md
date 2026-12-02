@@ -15,7 +15,7 @@ Day 1: 12 short labs (3 more on day 2). First the ESP32 on its own (Labs 1 to 7)
 ## Students
 
 1. **Before the workshop:** [Group setup](docs/student-setup.md) (about 45 min, do it as a group)
-2. **On the day:** [Lab guide](docs/lab-guide.md) · [Code explained](docs/code/) · [Libraries & examples](docs/code/libraries.md) · [Node-RED flows](docs/code/nodered.md) · [Extras](docs/code/extras/) · [Hardware & wiring](docs/hardware.md) · [Troubleshooting](docs/troubleshooting.md)
+2. **On the day:** [Lab guide](docs/lab-guide.md) · [Code explained](docs/code/) · [Libraries & examples](docs/code/libraries.md) · [Node-RED flows](docs/code/nodered.md) · [Extras](docs/code/extras/) · [Hardware & wiring](docs/hardware.md) · [ESP32 pinout](docs/pinout.md) · [Troubleshooting](docs/troubleshooting.md)
 3. **Slides:** [Open the slides](slides/)
 4. **AI:** [TinyML trainer](tinyml/) (Lab 15)
 5. **After the workshop:** [Feedback form](feedback/)
