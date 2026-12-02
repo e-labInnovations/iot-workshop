@@ -8,6 +8,8 @@
 
 ## Libraries
 
+Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
+
 | `#include` | Comes from | Why we need it |
 |---|---|---|
 | `<WiFi.h>` | Built into the ESP32 core | Makes the hotspot, as in [Lab 3](lab03.md#libraries). |

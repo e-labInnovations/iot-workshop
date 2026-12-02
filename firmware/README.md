@@ -34,9 +34,11 @@ Labs 7 to 12 feed the same dashboard in [`../node-red/starter-flow.json`](../nod
 
 | Library | Needed from |
 |---|---|
-| *WebSockets* by Markus Sattler | Lab 4 |
-| *DHT sensor library* by Adafruit (+ *Adafruit Unified Sensor*) | Lab 7 |
-| *PubSubClient* by Nick O'Leary | Lab 10 |
+| *WebSockets* by Markus Sattler ([GitHub](https://github.com/Links2004/arduinoWebSockets)) | Lab 4 |
+| *DHT sensor library* by Adafruit ([GitHub](https://github.com/adafruit/DHT-sensor-library)) + *Adafruit Unified Sensor* ([GitHub](https://github.com/adafruit/Adafruit_Sensor)) | Lab 7 |
+| *PubSubClient* by Nick O'Leary ([GitHub](https://github.com/knolleary/pubsubclient)) | Lab 10 |
+
+More about each library and its built-in examples: [Libraries and examples](../docs/code/libraries.md).
 
 **Wiring:** on-board LED on GPIO 2 (nothing to wire). From Lab 7: DHT11 DATA → GPIO 4, VCC → 3V3, GND → GND.
 

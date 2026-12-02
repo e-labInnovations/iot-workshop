@@ -24,6 +24,8 @@ You don't need to know C++. Start with **[How an Arduino sketch works](#how-an-a
 | 14 | [lab14_tinyml_collect + model](lab14.md) | Streams light readings, then runs your trained model | Analog input, a neural network in C |
 | demo | [ai_cam_stream](ai-cam.md) | ESP32-CAM sends live video to Node-RED | Camera, binary WebSocket frames |
 
+**Next steps:** [Libraries and examples](libraries.md): authors, GitHub links, and the ready-made examples in **File → Examples** worth trying after each lab.
+
 ## How an Arduino sketch works
 
 A sketch is a small C++ program. The Arduino IDE adds a hidden `main()` that does this:
@@ -77,18 +79,21 @@ These are built into the ESP32 Arduino core, no `#include` needed:
 
 ## The libraries
 
-| Library | `#include` | Comes with | Used for | Labs |
-|---|---|---|---|---|
-| WiFi | `<WiFi.h>` | ESP32 core (built in) | Scan, join a network, make a hotspot | 2 to 12, demo |
-| WebServer | `<WebServer.h>` | ESP32 core | Serve web pages from the ESP32 | 3, 4, 6 |
-| WiFiClientSecure | `<WiFiClientSecure.h>` | ESP32 core | Encrypted (TLS) connections: `https://`, MQTT on 8883 | 7, 8, 12 |
-| HTTPClient | `<HTTPClient.h>` | ESP32 core | Send HTTP requests (GET, POST) | 7, 8 |
-| WebSockets | `<WebSocketsServer.h>`, `<WebSocketsClient.h>` | Install: *WebSockets* by Markus Sattler | WebSocket server (Lab 4) and client (Lab 9, demo) | 4, 9, demo |
-| DHT sensor library | `<DHT.h>` | Install: *DHT sensor library* by Adafruit (+ *Adafruit Unified Sensor*) | Read the DHT11 temperature/humidity sensor | 7, 9 to 12 |
-| PubSubClient | `<PubSubClient.h>` | Install: *PubSubClient* by Nick O'Leary | Talk to an MQTT broker | 10 to 12 |
-| esp_camera | `"esp_camera.h"` | ESP32 core | Drive the ESP32-CAM's camera | demo |
+Full details, versions and the ready-made examples that come with each one: **[Libraries and examples](libraries.md)**.
 
-Install the three non-built-in ones once from **Tools → Manage Libraries** (see [Group setup](../student-setup.md)).
+| Library | `#include` | Author | GitHub | Get it | Labs |
+|---|---|---|---|---|---|
+| WiFi | `<WiFi.h>` | Espressif (Hristo Gochkov) | [arduino-esp32/WiFi](https://github.com/espressif/arduino-esp32/tree/master/libraries/WiFi) | Built into the ESP32 core | 2 to 12, demo |
+| WebServer | `<WebServer.h>` | Espressif (Ivan Grokhotkov) | [arduino-esp32/WebServer](https://github.com/espressif/arduino-esp32/tree/master/libraries/WebServer) | Built in | 3, 4, 6 |
+| WiFiClientSecure | `<WiFiClientSecure.h>` | Espressif (Evandro Luis Copercini) | [arduino-esp32/NetworkClientSecure](https://github.com/espressif/arduino-esp32/tree/master/libraries/NetworkClientSecure) | Built in | 7, 8, 12 |
+| HTTPClient | `<HTTPClient.h>` | Espressif (Markus Sattler) | [arduino-esp32/HTTPClient](https://github.com/espressif/arduino-esp32/tree/master/libraries/HTTPClient) | Built in | 7, 8 |
+| WebSockets | `<WebSocketsServer.h>`, `<WebSocketsClient.h>` | Markus Sattler | [Links2004/arduinoWebSockets](https://github.com/Links2004/arduinoWebSockets) | Library Manager: *WebSockets* by Markus Sattler | 4, 9, demo |
+| DHT sensor library | `<DHT.h>` | Adafruit | [adafruit/DHT-sensor-library](https://github.com/adafruit/DHT-sensor-library) | Library Manager: *DHT sensor library* | 7, 9 to 12 |
+| Adafruit Unified Sensor | (used by `DHT.h`) | Adafruit | [adafruit/Adafruit_Sensor](https://github.com/adafruit/Adafruit_Sensor) | Library Manager: *Adafruit Unified Sensor* | 7, 9 to 12 |
+| PubSubClient | `<PubSubClient.h>` | Nick O'Leary | [knolleary/pubsubclient](https://github.com/knolleary/pubsubclient) | Library Manager: *PubSubClient* by Nick O'Leary | 10 to 12 |
+| esp32-camera | `"esp_camera.h"` | Espressif | [espressif/esp32-camera](https://github.com/espressif/esp32-camera) | Built in | demo |
+
+The built-in ones come with the ESP32 core, [espressif/arduino-esp32](https://github.com/espressif/arduino-esp32). Install the other four once from **Tools → Manage Libraries** (see [Group setup](../student-setup.md)).
 
 ## Settings you change
 

@@ -8,6 +8,8 @@
 
 ## Libraries
 
+Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
+
 | `#include` | Comes from | Why we need it |
 |---|---|---|
 | `<WiFi.h>` | Built into the ESP32 Arduino core (nothing to install) | The ESP32 has a Wi-Fi radio inside the chip. This library is the remote control for it: turn it on, scan, join a network, make a hotspot. Here we only use the scan part. |

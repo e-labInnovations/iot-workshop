@@ -30,6 +30,8 @@ Some ready-made LDR modules are wired the other way round and give *lower* numbe
 
 ## Libraries
 
+Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
+
 None, in both sketches. `analogRead`, `Serial`, `sqrt` and `exp` are built into the ESP32 Arduino core (the maths functions come from the standard C library it includes).
 
 ---

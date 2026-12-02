@@ -12,6 +12,8 @@ Builds on [Lab 9](lab09.md): same WebSocket client and `beginSSL`, but sending p
 
 ## Libraries
 
+Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
+
 | `#include` | Comes from | Why we need it |
 |---|---|---|
 | `"esp_camera.h"` | ESP32 core (built in, the *esp32-camera* driver) | Starts the camera and hands us pictures. Quotes instead of `<>` is just this header's usual style; it's found either way. |

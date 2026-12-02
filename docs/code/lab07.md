@@ -10,6 +10,8 @@
 
 ## Libraries
 
+Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
+
 | `#include` | Comes from | Why we need it |
 |---|---|---|
 | `<WiFi.h>` | ESP32 core (built in) | Joins the workshop Wi-Fi, like [Lab 5](lab05.md). |

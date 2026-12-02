@@ -15,7 +15,7 @@ Day 1: 14 short labs. First the ESP32 on its own (Labs 1 to 6), then the cloud i
 ## Students
 
 1. **Before the workshop:** [Group setup](docs/student-setup.md) (about 45 min, do it as a group)
-2. **On the day:** [Lab guide](docs/lab-guide.md) · [Code explained](docs/code/) · [Hardware & wiring](docs/hardware.md) · [Troubleshooting](docs/troubleshooting.md)
+2. **On the day:** [Lab guide](docs/lab-guide.md) · [Code explained](docs/code/) · [Libraries & examples](docs/code/libraries.md) · [Hardware & wiring](docs/hardware.md) · [Troubleshooting](docs/troubleshooting.md)
 3. **Slides:** [Open the slides](slides/)
 4. **AI:** [TinyML trainer](tinyml/) (Lab 14)
 5. **After the workshop:** [Feedback form](feedback/)

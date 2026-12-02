@@ -8,6 +8,8 @@
 
 ## Libraries
 
+Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
+
 | `#include` | Comes from | Why we need it |
 |---|---|---|
 | `<WiFi.h>` | Built into the ESP32 core | Turns the radio into an **access point**, a small Wi-Fi router of its own (see [Lab 2](lab02.md#libraries)). |

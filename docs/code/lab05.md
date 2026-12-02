@@ -8,6 +8,8 @@
 
 ## Libraries
 
+Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
+
 | `#include` | Comes from | Why we need it |
 |---|---|---|
 | `<WiFi.h>` | Built into the ESP32 core | This time we use the part that **joins** a network, like a phone does. Joining a router is the first step to reaching the internet, which every lab from 7 onwards needs. |

@@ -20,6 +20,8 @@ Why two LED topics? `led/set` is a **request** ("please turn on"). `led/state` i
 
 ## Libraries
 
+Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
+
 | `#include` | Comes from | Why we need it |
 |---|---|---|
 | `<WiFi.h>` | ESP32 core (built in) | Join the workshop Wi-Fi. Also provides `WiFiClient`, a plain TCP connection. |
