@@ -7,6 +7,10 @@
 
 **The point:** the rule lives **in the cloud**. Change the slider on your phone and the night light behaves differently, without touching the ESP32 or uploading anything. Real smart-home systems work like this.
 
+## How it's connected
+
+<div class="ns-doc" data-story="extra04" data-snoop="0"></div>
+
 ## Parts
 
 | Part | Wiring |

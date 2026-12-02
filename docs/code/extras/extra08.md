@@ -7,6 +7,10 @@
 
 **New ideas:** sending **text** (not just ON/OFF) to a device, a lookup table (an array of strings), a "wait" that keeps MQTT alive, doing slow work in `loop()` instead of in the callback.
 
+## How it's connected
+
+<div class="ns-doc" data-story="extra08" data-snoop="0"></div>
+
 ## Parts
 
 None to wire: the on-board LED on GPIO 2. An external LED on GPIO 2 is easier to read from across the room.

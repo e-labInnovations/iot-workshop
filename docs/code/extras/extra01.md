@@ -7,6 +7,10 @@
 
 **New ideas:** reading a button with the ESP32's internal pull-up, ignoring contact bounce, an *event* message (something happened) instead of a *state* message (this is how things are), a Node-RED function with three outputs, a dashboard pop-up.
 
+## How it's connected
+
+<div class="ns-doc" data-story="extra01" data-snoop="0"></div>
+
 ## Parts
 
 | Part | Wiring |

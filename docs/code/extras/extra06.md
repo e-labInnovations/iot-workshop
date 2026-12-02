@@ -7,6 +7,10 @@
 
 **The point:** the ESP32 has no clock and no timetable. It just obeys `ON` / `OFF`. The **schedule lives in Node-RED**, so you can change it from your phone at any time. This is also a lesson in **time zones**: servers like Render run on UTC, not Indian time.
 
+## How it's connected
+
+<div class="ns-doc" data-story="extra06" data-snoop="0"></div>
+
 ## Parts
 
 | Part | Wiring |

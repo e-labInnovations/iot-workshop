@@ -6,6 +6,10 @@
 
 **New ideas:** the Wi-Fi radio, `#include`, Wi-Fi modes, signal strength (RSSI), `for` loops.
 
+## How it's connected
+
+<div class="ns-doc tall" data-story="lab02" data-snoop="0"></div>
+
 ## Libraries
 
 Authors, GitHub links and more examples: [Libraries and examples](libraries.md).

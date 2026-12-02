@@ -7,6 +7,10 @@
 
 **New ideas:** calling an AI model over HTTP, a system prompt, **tool calling** (letting the AI trigger a real action), an API key kept in an environment variable, a custom dashboard widget (`ui-template`).
 
+## How it's connected
+
+<div class="ns-doc tall" data-story="lab14" data-snoop="0"></div>
+
 **No new sketch.** Your ESP32 keeps running [Lab 12](lab12.md) or [Lab 13](lab13.md) unchanged. Everything new is on the **AI** tab of the starter flow. The ESP32 doesn't know an AI exists: it just receives `ON`/`OFF` on `led/set`, as before.
 
 ## What you need

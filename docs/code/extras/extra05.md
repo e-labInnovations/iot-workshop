@@ -7,6 +7,10 @@
 
 **The point:** an alert should fire **once per crossing**, not every 5 seconds. That small piece of memory ("was it already hot?") is what makes an alert useful instead of annoying.
 
+## How it's connected
+
+<div class="ns-doc" data-story="extra05" data-snoop="0"></div>
+
 ## Parts
 
 | Part | Wiring |

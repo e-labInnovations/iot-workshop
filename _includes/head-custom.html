@@ -1,3 +1,4 @@
+<script src="{{ '/assets/js/lucide-lite.js' | relative_url }}"></script>
 <!-- Light / dark theme: follows the system, the button in the corner overrides it (remembered) -->
 <script>
   (function () {
@@ -15,7 +16,7 @@
       b.type = 'button'; b.className = 'theme-toggle';
       function label() {
         var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-        b.textContent = dark ? '☀' : '☾';
+        b.innerHTML = window.lucideLite ? lucideLite.svg(dark ? 'sun' : 'moon') : (dark ? '☀' : '☾');
         b.title = b.ariaLabel = dark ? 'Switch to light mode' : 'Switch to dark mode';
       }
       b.addEventListener('click', function () {
@@ -32,7 +33,8 @@
   :root { color-scheme: light; }
   .theme-toggle { position: fixed; top: 12px; right: 12px; z-index: 50; width: 40px; height: 40px; border-radius: 50%;
     border: 1px solid rgba(255,255,255,.45); background: rgba(0,0,0,.18); color: #fff; font: 20px/1 sans-serif;
-    cursor: pointer; backdrop-filter: blur(4px); }
+    cursor: pointer; backdrop-filter: blur(4px); display: grid; place-items: center; padding: 0; }
+  .theme-toggle svg { width: 20px; height: 20px; }
   .theme-toggle:hover { background: rgba(0,0,0,.32); }
   .main-content img { max-width: 100%; border-radius: 6px; }
   details { margin: 0 0 1rem; }
@@ -88,7 +90,9 @@
   .copy-btn { position: absolute; top: 6px; right: 6px; padding: 2px 10px; font: 600 12px/1.6 sans-serif;
     border: 1px solid #c8d0d8; border-radius: 4px; background: #fff; color: #155799; cursor: pointer; opacity: .85; }
   .copy-btn:hover { opacity: 1; }
-  .dl-btn { right: 70px; }
+  .dl-btn { right: 88px; }
+  .copy-btn { display: inline-flex; align-items: center; gap: 4px; }
+  .copy-btn svg { width: 13px; height: 13px; }
   .language-json.copy-wrap pre { max-height: 420px; overflow: auto; }
 </style>
 <script>
@@ -98,10 +102,11 @@
       if (!pre || box.querySelector('.copy-btn')) return;
       box.classList.add('copy-wrap');
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'copy-btn'; b.textContent = 'Copy';
+      var ico = function (n, t) { return (window.lucideLite ? lucideLite.svg(n) : '') + '<span>' + t + '</span>'; };
+      b.type = 'button'; b.className = 'copy-btn'; b.innerHTML = ico('copy', 'Copy');
       b.addEventListener('click', function () {
         var text = pre.innerText.replace(/\n$/, '');
-        function done() { b.textContent = 'Copied!'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); }
+        function done() { b.innerHTML = ico('check', 'Copied!'); setTimeout(function () { b.innerHTML = ico('copy', 'Copy'); }, 1500); }
         function fallback() {
           var t = document.createElement('textarea');
           t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
@@ -115,7 +120,7 @@
       box.appendChild(b);
       if (box.classList.contains('language-json') && /"type":\s*"tab"/.test(pre.textContent)) {
         var d = document.createElement('button');
-        d.type = 'button'; d.className = 'copy-btn dl-btn'; d.textContent = 'Download';
+        d.type = 'button'; d.className = 'copy-btn dl-btn'; d.innerHTML = ico('download', 'Download');
         var page = (location.pathname.split('/').pop() || 'flow').replace(/\.html$/, '');
         d.addEventListener('click', function () {
           var url = URL.createObjectURL(new Blob([pre.textContent.replace(/\n$/, '') + '\n'], { type: 'application/json' }));
@@ -223,5 +228,62 @@
         }).catch(function (e) { console.warn('flow drawing failed, keeping the screenshot', e); });
       }));
     }).catch(function (e) { console.warn('flow viewer not loaded', e); });
+  });
+</script>
+
+<!-- Animated network scenes: <div class="ns-doc" data-story="..."> plays a netsim story (slides/netsim.js) -->
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    if (!document.querySelector('.ns-doc')) return;
+    var root = '{{ "/" | relative_url }}';
+    ['slides/netsim.css', 'assets/css/netsim-docs.css'].forEach(function (h) {
+      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = root + h; document.head.appendChild(l);
+    });
+    var js = ['slides/assets/lib/lucide.min.js', 'slides/netsim.js', 'assets/js/lab-stories.js', 'assets/js/extra-stories.js', 'assets/js/netsim-docs.js'];
+    (function next(i) {
+      if (i === js.length) return window.NETSIM_DOCS && NETSIM_DOCS.init();
+      var s = document.createElement('script'); s.src = root + js[i];
+      s.onload = function () { next(i + 1); }; s.onerror = function () { console.warn('animation script failed', js[i]); };
+      document.head.appendChild(s);
+    })(0);
+  });
+</script>
+
+<!-- Home page link cards -->
+<style>
+  .home-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px 16px; margin: 0 0 1.5rem; }
+  .hc-group h3 { margin: 0 0 .5rem !important; font-size: 1rem; text-transform: uppercase; letter-spacing: .06em; }
+  .hc { display: block; padding: 10px 12px; margin: 0 0 8px; border: 1px solid #dce6f0; border-radius: 8px; text-decoration: none !important;
+    transition: border-color .15s, transform .15s, box-shadow .15s; }
+  .hc:hover { border-color: #159957; transform: translateY(-1px); box-shadow: 0 3px 10px rgba(21,153,87,.12); }
+  .hc b { display: block; color: #1e6bb8; }
+  .hc span { display: block; font-size: .85rem; color: #606c71; line-height: 1.35; }
+  [data-theme="dark"] .hc { border-color: #2a3642; background: #131b23; }
+  [data-theme="dark"] .hc:hover { border-color: #4fd1a5; }
+  [data-theme="dark"] .hc b { color: #6cb6ff; }
+  [data-theme="dark"] .hc span { color: #a9b4bf; }
+</style>
+
+<!-- Lucide icons: render <i data-lucide> and give the standard section headings an icon -->
+<style>
+  .h-ico { width: .9em; height: .9em; vertical-align: -.1em; margin-right: .35em; opacity: .85; }
+  .hc b svg { width: 18px; height: 18px; vertical-align: -3px; margin-right: 6px; }
+  .hc-group h3 svg { width: 18px; height: 18px; vertical-align: -3px; margin-right: 6px; }
+</style>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    if (!window.lucideLite) return;
+    var map = [
+      [/^How it.s connected/, 'network'], [/^The Node-RED side/, 'workflow'], [/^Libraries/, 'library'],
+      [/^The whole sketch/, 'file-code'], [/^Line by line/, 'list-ordered'], [/^On the Serial Monitor/, 'terminal'],
+      [/^Try this/, 'flask-conical'], [/^If it doesn.t work/, 'life-buoy'], [/^Parts|^Wiring/, 'cable'],
+      [/^What changed|^New in/, 'sparkles'], [/^Node-RED flow for/, 'file-json'], [/^Rules worth knowing/, 'shield-alert'],
+      [/^The workshop pins|^Good pins/, 'cpu'], [/^Side by side|^The big picture/, 'layers'], [/^Which one should/, 'lightbulb']
+    ];
+    document.querySelectorAll('.main-content h2, .main-content h3').forEach(function (h) {
+      var t = h.textContent.trim();
+      for (var i = 0; i < map.length; i++) if (map[i][0].test(t)) { h.insertAdjacentHTML('afterbegin', lucideLite.svg(map[i][1], 'h-ico')); break; }
+    });
+    if (!document.querySelector('.ns-doc')) lucideLite.render();
   });
 </script>

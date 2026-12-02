@@ -7,6 +7,10 @@
 
 **New ideas:** MQTT, broker, topic, publish, client ID, reconnecting, `c_str()`.
 
+## How it's connected
+
+<div class="ns-doc" data-story="lab11"></div>
+
 ## MQTT in one minute
 
 In Labs 8 to 10 the ESP32 talked **directly** to Node-RED. MQTT puts a post office in the middle, the **broker**:

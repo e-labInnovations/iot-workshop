@@ -6,6 +6,10 @@
 
 **New ideas:** reading the DHT11, sending JSON over a WebSocket, keeping a history array on the ESP32, sending old readings to a page that just connected, drawing on an HTML `<canvas>`.
 
+## How it's connected
+
+<div class="ns-doc tall" data-story="lab05" data-snoop="0"></div>
+
 ## Libraries
 
 Authors, GitHub links and more examples: [Libraries and examples](libraries.md).

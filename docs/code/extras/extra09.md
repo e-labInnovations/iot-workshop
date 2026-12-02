@@ -7,6 +7,10 @@
 
 **New ideas:** topics as **addresses**: publishing to someone else's topic, two devices that never talk directly but only through the broker, a debounced push button, joining text in `#define`s.
 
+## How it's connected
+
+<div class="ns-doc tall" data-story="extra09" data-snoop="0"></div>
+
 ## Parts
 
 - Push button between **GPIO 19** and **GND** (no resistor needed: the ESP32's internal pull-up is used).

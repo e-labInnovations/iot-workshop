@@ -6,6 +6,10 @@
 
 **New ideas:** WebSocket *client* (Lab 4 was a server), `wss://` = WebSocket inside TLS, event callbacks, the `millis()` timer that doesn't block.
 
+## How it's connected
+
+<div class="ns-doc" data-story="lab10"></div>
+
 **Wiring:** DHT11 on GPIO 4, as in [Lab 8](lab08.md).
 
 ## Why this fixes Lab 9

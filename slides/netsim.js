@@ -217,12 +217,12 @@
   };
 
   const RECAP = [
-    { key: 'http', name: 'HTTP', port: '80', open: 'no, one call per message', first: 'only the device', enc: false, lab: '3, 6 (phone → ESP32)' },
-    { key: 'https', name: 'HTTPS', port: '443', open: 'no, one call per message', first: 'only the device', enc: true, lab: '7, 8' },
-    { key: 'ws', name: 'WebSocket', port: '80 (81 in Lab 4)', open: 'yes', first: 'either side', enc: false, lab: '4' },
-    { key: 'wss', name: 'WSS', port: '443', open: 'yes', first: 'either side', enc: true, lab: '9' },
-    { key: 'mqtt', name: 'MQTT', port: '1883', open: 'yes, to the broker', first: 'anyone, via the broker', enc: false, lab: '10, 11' },
-    { key: 'mqtts', name: 'MQTT over TLS', port: '8883', open: 'yes, to the broker', first: 'anyone, via the broker', enc: true, lab: '12' },
+    { key: 'http', name: 'HTTP', port: '80', open: 'no, one call per message', first: 'only the device', enc: false, lab: '3, 7 (phone → ESP32)' },
+    { key: 'https', name: 'HTTPS', port: '443', open: 'no, one call per message', first: 'only the device', enc: true, lab: '8, 9' },
+    { key: 'ws', name: 'WebSocket', port: '80 (81 in Lab 4)', open: 'yes', first: 'either side', enc: false, lab: '4, 5' },
+    { key: 'wss', name: 'WSS', port: '443', open: 'yes', first: 'either side', enc: true, lab: '10' },
+    { key: 'mqtt', name: 'MQTT', port: '1883', open: 'yes, to the broker', first: 'anyone, via the broker', enc: false, lab: '11, 12' },
+    { key: 'mqtts', name: 'MQTT over TLS', port: '8883', open: 'yes, to the broker', first: 'anyone, via the broker', enc: true, lab: '13' },
   ];
 
   /* ================================================================ engine */
@@ -372,7 +372,7 @@
   }
 
   /* ================================================================ widget */
-  Deck.widget('netsim', {
+  if (window.Deck) Deck.widget('netsim', {
     init(s) {
       const proto = s.dataset.proto;
       const root = $('.ns', s);
@@ -526,5 +526,6 @@
     s._recap = { play, stop: () => { running++; sim.st.gen++; } };
   }
 
-  window.NETSIM = { STORIES, scramble };
+  // Exported so the docs site can play the same stories outside the deck (assets/js/netsim-docs.js)
+  window.NETSIM = { STORIES, RECAP, scramble, Sim, makeScene, CANCEL, helpers: { S, PAR, HAND, ESP, NR, MQTT_NODES, MQTT_LINKS } };
 })();

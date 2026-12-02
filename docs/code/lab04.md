@@ -6,6 +6,10 @@
 
 **New ideas:** a WebSocket server, two ports on one device, events, sending to every connected browser (broadcast), a little JavaScript.
 
+## How it's connected
+
+<div class="ns-doc" data-story="lab04" data-snoop="0"></div>
+
 ## Libraries
 
 Authors, GitHub links and more examples: [Libraries and examples](libraries.md).

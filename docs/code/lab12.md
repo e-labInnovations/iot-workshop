@@ -7,6 +7,10 @@
 
 **New ideas:** subscribing to a topic, a callback that runs when a message arrives, retained messages, doing two things at once with `millis()` instead of `delay()`.
 
+## How it's connected
+
+<div class="ns-doc" data-story="lab12"></div>
+
 Lab 14 (the AI chat) uses **this sketch unchanged**: the AI tab in Node-RED simply publishes `ON` or `OFF` to the same `led/set` topic that the dashboard switch uses.
 
 ## The three topics

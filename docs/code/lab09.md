@@ -6,6 +6,10 @@
 
 **New ideas:** HTTP GET, reading the reply with `getString()`, **polling**, and why the cloud can't simply call the ESP32.
 
+## How it's connected
+
+<div class="ns-doc" data-story="lab09"></div>
+
 ## Libraries
 
 Authors, GitHub links and more examples: [Libraries and examples](libraries.md).

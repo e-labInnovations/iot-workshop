@@ -9,6 +9,10 @@ Lab 15 uses **two sketches**:
 
 **New ideas:** analog input, a light sensor, a sliding window of readings, features, and a small neural network written in plain C.
 
+## How it's connected
+
+<div class="ns-doc" data-story="lab15" data-snoop="0"></div>
+
 For the background (what a model is, why features, how training works) read the [TinyML guide](../tinyml-guide.md). This page explains the code.
 
 ## Wiring: the light sensor

@@ -6,6 +6,10 @@
 
 **New ideas:** `setup()` and `loop()`, output pins, `delay()`, the Serial Monitor.
 
+## How it's connected
+
+<div class="ns-doc" data-story="lab01" data-snoop="0"></div>
+
 ## Libraries
 
 None. `pinMode`, `digitalWrite`, `delay` and `Serial` are built into the ESP32 Arduino core, so this sketch needs no `#include`.

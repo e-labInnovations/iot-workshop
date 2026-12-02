@@ -6,6 +6,10 @@
 
 **New ideas:** reading a sensor with a library, building JSON text, `isnan()`, HTTP POST, HTTP status codes, HTTPS with `setInsecure()`.
 
+## How it's connected
+
+<div class="ns-doc" data-story="lab08"></div>
+
 **Wiring:** DHT11 DATA → GPIO 4, VCC → 3V3, GND → GND ([hardware](../hardware.md)).
 
 ## Libraries

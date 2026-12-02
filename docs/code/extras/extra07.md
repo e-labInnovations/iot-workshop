@@ -9,6 +9,10 @@
 
 The interesting part of this extra is in Node-RED. The sketch is Lab 11 with the light and LED parts removed.
 
+## How it's connected
+
+<div class="ns-doc tall" data-story="extra07" data-snoop="0"></div>
+
 ## Parts
 
 - DHT11: DATA → GPIO 4, VCC → 3V3, GND → GND (same as [Lab 5](../lab05.md)).

@@ -6,6 +6,10 @@
 
 **New ideas:** `WIFI_AP_STA` (two modes at once), one device with two IP addresses, one web server reachable from two networks.
 
+## How it's connected
+
+<div class="ns-doc" data-story="lab07" data-snoop="0"></div>
+
 ## Libraries
 
 Authors, GitHub links and more examples: [Libraries and examples](libraries.md).

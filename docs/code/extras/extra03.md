@@ -7,6 +7,10 @@
 
 **New ideas:** PWM ("fake analog" brightness), sending a **number** over MQTT instead of ON/OFF, a retained *setting*, the dashboard slider.
 
+## How it's connected
+
+<div class="ns-doc" data-story="extra03" data-snoop="0"></div>
+
 ## Parts
 
 Nothing extra: the on-board blue LED on GPIO 2 dims fine. An external LED + 220 Ω resistor on GPIO 2 is easier to see.

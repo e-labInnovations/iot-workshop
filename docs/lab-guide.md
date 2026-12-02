@@ -4,6 +4,8 @@ Work through the labs in order. Each one ends with a **✅ Checkpoint**: show it
 
 Your group id is `<group>` (e.g. `g05`). Hotspot names are `ESP32-<group>` and MQTT topics start with `ws/<group>/`.
 
+New to HTTP, WebSocket or MQTT? Watch them work in [Protocols explained](protocols.md).
+
 Want to know what each line does? Every sketch is explained line by line in [Code explained](code/).
 
 Stuck for more than 5 minutes? Check [troubleshooting](troubleshooting.md), then raise your hand.

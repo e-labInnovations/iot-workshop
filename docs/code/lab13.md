@@ -10,6 +10,10 @@
 
 **New ideas:** TLS, root certificates, `WiFiClientSecure`, port 8883, MQTT username/password.
 
+## How it's connected
+
+<div class="ns-doc" data-story="lab13"></div>
+
 ## What changed from Lab 12
 
 Only a handful of lines are new. Everything else is identical, which shows how little code security costs. The sketch marks them with `// NEW`.

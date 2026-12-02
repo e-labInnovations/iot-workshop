@@ -6,6 +6,10 @@
 
 **New ideas:** station mode, connecting and waiting with `while`, IP addresses given by the router, the connection status.
 
+## How it's connected
+
+<div class="ns-doc" data-story="lab06" data-snoop="0"></div>
+
 ## Libraries
 
 Authors, GitHub links and more examples: [Libraries and examples](libraries.md).

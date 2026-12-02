@@ -7,6 +7,10 @@
 
 **New ideas:** the MQTT **last will** (a message you leave with the broker in case you disappear), retained status messages, the broker's keep-alive timer.
 
+## How it's connected
+
+<div class="ns-doc" data-story="extra02" data-snoop="0"></div>
+
 ## Parts
 
 Nothing extra. The on-board blue LED (GPIO 2) lights up while the ESP32 is connected to the broker.

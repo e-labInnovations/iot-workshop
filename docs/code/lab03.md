@@ -6,6 +6,10 @@
 
 **New ideas:** access point mode, a web server, routes (`/`, `/on`, `/off`), HTTP status codes, a web page stored inside the sketch.
 
+## How it's connected
+
+<div class="ns-doc" data-story="lab03" data-snoop="0"></div>
+
 ## Libraries
 
 Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
