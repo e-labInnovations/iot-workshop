@@ -2,7 +2,7 @@
 // node tools/build_lucide_lite.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
-const ICONS = ['sun', 'moon', 'copy', 'check', 'download', 'rocket', 'book-open', 'presentation', 'network', 'code-xml', 'workflow',
+const ICONS = ['sun', 'moon', 'house', 'copy', 'check', 'download', 'rocket', 'book-open', 'presentation', 'network', 'code-xml', 'workflow',
   'puzzle', 'library', 'brain-circuit', 'cpu', 'cable', 'life-buoy', 'file-json', 'message-square-heart', 'users', 'graduation-cap',
   'clipboard-list', 'list-checks', 'shield-alert', 'terminal', 'flask-conical', 'wrench', 'file-code', 'list-ordered', 'package',
   'circuit-board', 'git-branch', 'arrow-right', 'lightbulb', 'monitor', 'radio-tower', 'activity', 'map', 'sparkles', 'layers'];
