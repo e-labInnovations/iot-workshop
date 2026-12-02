@@ -1,4 +1,4 @@
-// Lab 9: One WebSocket to Node-RED: sensors go up, LED commands come down
+// Lab 10: One WebSocket to Node-RED: sensors go up, LED commands come down
 //
 // The ESP32 opens   wss://<your-app>.onrender.com/ws/esp32   and keeps it open.
 // No more polling: the dashboard switch reaches the LED instantly.

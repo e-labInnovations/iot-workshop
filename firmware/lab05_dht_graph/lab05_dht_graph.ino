@@ -1,4 +1,4 @@
-// Lab 4.1 (bonus): Live temperature and humidity graph from the ESP32's own hotspot
+// Lab 5: Live temperature and humidity graph from the ESP32's own hotspot
 //
 // Lab 4's hotspot + WebSocket, now with the DHT11 sensor. Every 2 s the ESP32 reads it
 // and pushes {"t":28.4,"h":61.0} to every open page, and the page draws a live graph.

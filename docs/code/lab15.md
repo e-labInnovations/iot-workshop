@@ -1,11 +1,11 @@
-# Lab 14 code: TinyML gestures
+# Lab 15 code: TinyML gestures
 
-[← All sketches](./) · [Lab 14 steps](../lab-guide.md#lab-14-teach-your-esp32-gestures-tinyml-45-min) · [Source: `firmware/lab14_tinyml_collect`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab14_tinyml_collect/lab14_tinyml_collect.ino) · [TinyML Trainer](../../tinyml/) · [Next: ESP32-CAM demo →](ai-cam.md)
+[← All sketches](./) · [Lab 15 steps](../lab-guide.md#lab-15-teach-your-esp32-gestures-tinyml-45-min) · [Source: `firmware/lab15_tinyml_collect`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab15_tinyml_collect/lab15_tinyml_collect.ino) · [TinyML Trainer](../../tinyml/) · [Next: ESP32-CAM demo →](ai-cam.md)
 
-Lab 14 uses **two sketches**:
+Lab 15 uses **two sketches**:
 
-1. **`lab14_tinyml_collect`** (part 1): sends light readings to the [TinyML Trainer](../../tinyml/) page so you can record and train.
-2. **`lab14_tinyml_model.ino`** (part 2): written **for you** by the trainer's *Download sketch* button. It contains your trained model as numbers and runs it on the ESP32, with no Wi-Fi.
+1. **`lab15_tinyml_collect`** (part 1): sends light readings to the [TinyML Trainer](../../tinyml/) page so you can record and train.
+2. **`lab15_tinyml_model.ino`** (part 2): written **for you** by the trainer's *Download sketch* button. It contains your trained model as numbers and runs it on the ESP32, with no Wi-Fi.
 
 **New ideas:** analog input, a light sensor, a sliding window of readings, features, and a small neural network written in plain C.
 
@@ -36,12 +36,12 @@ None, in both sketches. `analogRead`, `Serial`, `sqrt` and `exp` are built into 
 
 ---
 
-## Part 1: `lab14_tinyml_collect`
+## Part 1: `lab15_tinyml_collect`
 
 ### The whole sketch
 
 ```cpp
-// Lab 14 (part 1): Stream the light sensor to the TinyML trainer
+// Lab 15 (part 1): Stream the light sensor to the TinyML trainer
 //
 // Prints one light reading 20 times a second. Open the trainer page
 // (utils.elabins.com/iot-workshop/tinyml/) in Chrome or Edge and press Connect.
@@ -64,7 +64,7 @@ void loop() {
 ### Line by line
 
 ```cpp
-// Lab 14 (part 1): Stream the light sensor to the TinyML trainer
+// Lab 15 (part 1): Stream the light sensor to the TinyML trainer
 // ...
 ```
 
@@ -114,14 +114,14 @@ Then **close the Serial Monitor** and press *Connect ESP32* on the trainer page.
 
 ---
 
-## Part 2: the generated `lab14_tinyml_model.ino`
+## Part 2: the generated `lab15_tinyml_model.ino`
 
 The trainer writes this file. The structure is always the same; only the gesture names and the numbers in the four weight arrays change with your training. Below is an **example** with three gestures (`idle`, `covered`, `waving`). Your file will have your own names and numbers, and the weight arrays here are **shortened example values**, not a real trained model.
 
 ### The whole sketch (example)
 
 ```cpp
-// Lab 14 (part 2): your trained model, running on the ESP32
+// Lab 15 (part 2): your trained model, running on the ESP32
 //
 // Made by the TinyML trainer on 2026-12-03.
 // Gestures: idle, covered, waving. The LED lights up for "waving".
@@ -210,7 +210,7 @@ void loop() {
 #### Header and pins
 
 ```cpp
-// Lab 14 (part 2): your trained model, running on the ESP32
+// Lab 15 (part 2): your trained model, running on the ESP32
 // Made by the TinyML trainer on 2026-12-03.
 // Gestures: idle, covered, waving. The LED lights up for "waving".
 ```

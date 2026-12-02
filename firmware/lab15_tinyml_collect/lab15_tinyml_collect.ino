@@ -1,4 +1,4 @@
-// Lab 14 (part 1): Stream the light sensor to the TinyML trainer
+// Lab 15 (part 1): Stream the light sensor to the TinyML trainer
 //
 // Prints one light reading 20 times a second. Open the trainer page
 // (utils.elabins.com/iot-workshop/tinyml/) in Chrome or Edge and press Connect.

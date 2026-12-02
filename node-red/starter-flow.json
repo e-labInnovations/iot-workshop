@@ -870,8 +870,8 @@
     "id": "ws_wc1",
     "type": "comment",
     "z": "ws_main_tab",
-    "name": "Lab 9) WebSocket: wss://<app>/ws/esp32",
-    "info": "The ESP32 (lab09_nodered_websocket) keeps one WebSocket open. It sends sensor JSON every 5 s and gets ON/OFF the moment you flip the switch. It echoes ON/OFF back, which moves the (decoupled) switch.",
+    "name": "Lab 10) WebSocket: wss://<app>/ws/esp32",
+    "info": "The ESP32 (lab10_nodered_websocket) keeps one WebSocket open. It sends sensor JSON every 5 s and gets ON/OFF the moment you flip the switch. It echoes ON/OFF back, which moves the (decoupled) switch.",
     "x": 220,
     "y": 320,
     "wires": []
@@ -958,7 +958,7 @@
     "type": "comment",
     "z": "ws_main_tab",
     "name": "The LED switch below feeds HTTP, WebSocket and MQTT",
-    "info": "Clicking the dashboard switch stores ON/OFF in flow.led_cmd (GET /api/led, Lab 8), sends it down the WebSocket (Lab 9) and publishes it to led/set (Labs 11, 12).",
+    "info": "Clicking the dashboard switch stores ON/OFF in flow.led_cmd (GET /api/led, Lab 9), sends it down the WebSocket (Lab 10) and publishes it to led/set (Labs 12, 13).",
     "x": 240,
     "y": 440,
     "wires": []
@@ -1284,7 +1284,7 @@
     "type": "comment",
     "z": "ws_ai_tab",
     "name": "AI) dashboard chat -> Groq -> answer (and maybe led/set)",
-    "info": "1. **ask the AI** builds the request: system prompt with the latest reading, chat history, and one tool (`set_led`).\n2. **Groq** is a plain HTTP request, like the ESP32's POST in Lab 7.\n3. **read the answer**: if the AI called `set_led`, publish led/set and ask the AI again for its final words; otherwise show the answer.",
+    "info": "1. **ask the AI** builds the request: system prompt with the latest reading, chat history, and one tool (`set_led`).\n2. **Groq** is a plain HTTP request, like the ESP32's POST in Lab 8.\n3. **read the answer**: if the AI called `set_led`, publish led/set and ask the AI again for its final words; otherwise show the answer.",
     "x": 250,
     "y": 40,
     "wires": []

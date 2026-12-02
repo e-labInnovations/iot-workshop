@@ -76,7 +76,7 @@
   <div class="grid">
     <section class="card" id="c1">
       <h2><span class="n">1</span>Connect</h2>
-      <p class="muted">Flash <code>lab14_tinyml_collect</code>, close the Arduino Serial Monitor, then connect. Needs Chrome or Edge on a laptop.</p>
+      <p class="muted">Flash <code>lab15_tinyml_collect</code>, close the Arduino Serial Monitor, then connect. Needs Chrome or Edge on a laptop.</p>
       <div class="row">
         <button class="btn primary" id="connect">Connect ESP32</button>
         <button class="btn" id="demo">No board? Use a simulated sensor</button>
@@ -412,7 +412,7 @@
   function sketch() {
     const e = exportNet(), labels = st.used.map((c) => st.classes[c]);
     const led = Math.max(0, labels.indexOf($('ledClass').value));
-    return `// Lab 14 (part 2): your trained model, running on the ESP32
+    return `// Lab 15 (part 2): your trained model, running on the ESP32
 //
 // Made by the TinyML trainer on ${new Date().toISOString().slice(0, 10)}.
 // Gestures: ${labels.join(', ')}. The LED lights up for "${labels[led]}".
@@ -505,7 +505,7 @@ void loop() {
   $('download').addEventListener('click', () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([sketch()], { type: 'text/plain' }));
-    a.download = 'lab14_tinyml_model.ino';
+    a.download = 'lab15_tinyml_model.ino';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });

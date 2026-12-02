@@ -248,8 +248,8 @@ add({"id": "ws_h_ledcmd", "type": "change", "z": TAB, "name": "remember wanted L
      "rules": [{"t": "set", "p": "led_cmd", "pt": "flow", "to": "payload", "tot": "msg"}],
      "action": "", "property": "", "from": "", "to": "", "reg": False,
      "x": 790, "y": 400 + MQTT_Y + 50, "wires": [[]]})
-comment("ws_wc1", "Lab 9) WebSocket: wss://<app>/ws/esp32", 220, 320,
-        "The ESP32 (lab09_nodered_websocket) keeps one WebSocket open. It sends sensor JSON "
+comment("ws_wc1", "Lab 10) WebSocket: wss://<app>/ws/esp32", 220, 320,
+        "The ESP32 (lab10_nodered_websocket) keeps one WebSocket open. It sends sensor JSON "
         "every 5 s and gets ON/OFF the moment you flip the switch. It echoes ON/OFF back, "
         "which moves the (decoupled) switch.")
 add({"id": "ws_wsl", "type": "websocket-listener", "path": "/ws/esp32", "wholemsg": "false"})
@@ -267,8 +267,8 @@ debug("ws_w_dbg", "WebSocket in", 350, 340)
 add({"id": "ws_w_out", "type": "websocket out", "z": TAB, "name": "to ESP32", "server": "ws_wsl",
      "client": "", "x": 760, "y": 400 + MQTT_Y, "wires": []})
 comment("ws_hc2", "The LED switch below feeds HTTP, WebSocket and MQTT", 240, 440,
-        "Clicking the dashboard switch stores ON/OFF in flow.led_cmd (GET /api/led, Lab 8), "
-        "sends it down the WebSocket (Lab 9) and publishes it to led/set (Labs 11, 12).")
+        "Clicking the dashboard switch stores ON/OFF in flow.led_cmd (GET /api/led, Lab 9), "
+        "sends it down the WebSocket (Lab 10) and publishes it to led/set (Labs 12, 13).")
 
 # ---------------------------------------------------------------- simulator tab
 comment("ws_sc1", "Fake ESP32: talks HTTP or MQTT, like the real firmware", 240, 40,
@@ -369,7 +369,7 @@ add({"id": G_AI, "type": "ui-group", "name": "Ask your device (AI)", "page": UI_
 
 comment("ws_ai_c1", "AI) dashboard chat -> Groq -> answer (and maybe led/set)", 250, 40,
         "1. **ask the AI** builds the request: system prompt with the latest reading, chat history, "
-        "and one tool (`set_led`).\n2. **Groq** is a plain HTTP request, like the ESP32's POST in Lab 7.\n"
+        "and one tool (`set_led`).\n2. **Groq** is a plain HTTP request, like the ESP32's POST in Lab 8.\n"
         "3. **read the answer**: if the AI called `set_led`, publish led/set and ask the AI again for "
         "its final words; otherwise show the answer.", z=AI)
 add({"id": "ws_ai_in_sensors", "type": "mqtt in", "z": AI, "name": "sensors", "topic": T("sensors"),

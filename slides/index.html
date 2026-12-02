@@ -53,11 +53,11 @@
   <div class="journey" style="grid-template-columns:repeat(8,1fr)">
     <div class="stop step"><div class="dot"><i data-lucide="lightbulb"></i></div><b>Understand</b><span>What IoT is and how the pieces fit</span></div>
     <div class="stop step"><div class="dot"><i data-lucide="code-xml"></i></div><b>Program</b><span>Arduino basics on the ESP32</span><div class="labs">Lab 1</div></div>
-    <div class="stop step"><div class="dot"><i data-lucide="wifi"></i></div><b>Wi-Fi</b><span>Scan, make a hotspot, serve a web page</span><div class="labs">Labs 2 to 6</div></div>
-    <div class="stop step"><div class="dot"><i data-lucide="gauge"></i></div><b>Cloud</b><span>Your Node-RED dashboard over HTTP and WebSocket</span><div class="labs">Labs 7 to 9</div></div>
-    <div class="stop step"><div class="dot"><i data-lucide="toggle-right"></i></div><b>Go live</b><span>MQTT: instant control from anywhere</span><div class="labs">Labs 10, 11</div></div>
-    <div class="stop step"><div class="dot"><i data-lucide="lock"></i></div><b>Lock it</b><span>TLS and a login on your own broker</span><div class="labs">Lab 12</div></div>
-    <div class="stop step"><div class="dot"><i data-lucide="brain"></i></div><b>Add AI</b><span>In the cloud, and on the chip</span><div class="labs">Labs 13, 14</div></div>
+    <div class="stop step"><div class="dot"><i data-lucide="wifi"></i></div><b>Wi-Fi</b><span>Scan, make a hotspot, serve a web page</span><div class="labs">Labs 2 to 7</div></div>
+    <div class="stop step"><div class="dot"><i data-lucide="gauge"></i></div><b>Cloud</b><span>Your Node-RED dashboard over HTTP and WebSocket</span><div class="labs">Labs 8 to 10</div></div>
+    <div class="stop step"><div class="dot"><i data-lucide="toggle-right"></i></div><b>Go live</b><span>MQTT: instant control from anywhere</span><div class="labs">Labs 11, 12</div></div>
+    <div class="stop step"><div class="dot"><i data-lucide="lock"></i></div><b>Lock it</b><span>TLS and a login on your own broker</span><div class="labs">Lab 13</div></div>
+    <div class="stop step"><div class="dot"><i data-lucide="brain"></i></div><b>Add AI</b><span>In the cloud, and on the chip</span><div class="labs">Labs 14, 15</div></div>
     <div class="stop step"><div class="dot"><i data-lucide="rocket"></i></div><b>Build yours</b><span>Day 2: a project that solves a real problem</span><div class="labs">Day 2</div></div>
   </div>
 </section>
@@ -350,19 +350,19 @@ digitalWrite(LED, LOW);  <span class="f">delay</span>(<span class="n">1000</span
       <h3><i data-lucide="wifi"></i>Access point (hotspot)</h3>
       <p class="small">The ESP32 <b>makes its own Wi-Fi</b>. Your phone joins it. No router, no internet.</p>
       <p class="small"><code>WiFi.softAP(name, pass)</code><br>The ESP32 is always <code>192.168.4.1</code></p>
-      <p class="tiny">Labs 3, 4</p>
+      <p class="tiny">Labs 3, 4, 5</p>
     </div>
     <div class="sheet step">
       <h3><i data-lucide="router"></i>Station</h3>
       <p class="small">The ESP32 <b>joins an existing Wi-Fi</b>, like your phone does. The router gives it an IP address, and it can reach the internet.</p>
       <p class="small"><code>WiFi.begin(ssid, pass)</code><br>IP from the router, e.g. <code>192.168.1.23</code></p>
-      <p class="tiny">Lab 5, and every lab after it</p>
+      <p class="tiny">Lab 6, and every lab after it</p>
     </div>
     <div class="sheet step">
       <h3><i data-lucide="repeat"></i>Both at once</h3>
       <p class="small">On the workshop Wi-Fi <b>and</b> its own hotspot, with the same web page on both.</p>
       <p class="small"><code>WiFi.mode(WIFI_AP_STA)</code><br>Two IP addresses</p>
-      <p class="tiny">Lab 6</p>
+      <p class="tiny">Lab 7</p>
     </div>
   </div>
   <p class="small muted mt step">Hotspot mode is how many smart plugs and bulbs are set up the first time: the phone joins the device's own Wi-Fi and tells it the home Wi-Fi password.</p>
@@ -434,7 +434,7 @@ Serial.<span class="f">println</span>(WiFi.<span class="f">softAPIP</span>());</
   <div class="cols-3 mt">
     <div class="sheet step"><h3>HTTP</h3><p class="small">Ask, get an answer, hang up. The server can never start a conversation.</p></div>
     <div class="sheet step"><h3>WebSocket</h3><p class="small">Starts as HTTP, then upgrades to a connection that stays open. <b>Both sides can send any time.</b></p></div>
-    <div class="sheet step"><h3>ws:// and wss://</h3><p class="small"><code>ws://</code> is plain, fine on the ESP32's own hotspot (Lab 4). <code>wss://</code> is the same thing inside TLS, like HTTPS: Lab 9 uses it to reach Node-RED on the internet.</p></div>
+    <div class="sheet step"><h3>ws:// and wss://</h3><p class="small"><code>ws://</code> is plain, fine on the ESP32's own hotspot (Lab 4). <code>wss://</code> is the same thing inside TLS, like HTTPS: Lab 10 uses it to reach Node-RED on the internet.</p></div>
   </div>
 </section>
 
@@ -485,12 +485,36 @@ button.<span class="f">onclick</span> = () =&gt; ws.<span class="f">send</span>(
 </section>
 
 <section class="slide s-lab" data-title="Lab 5">
-  <div class="labno"><span>Lab</span><b>5</b><i data-lucide="router"></i></div>
+  <div class="labno"><span>Lab</span><b>5</b><i data-lucide="chart-line"></i></div>
+  <h2>Your first sensor: a live graph</h2>
+  <div class="cols">
+    <ol class="steps">
+      <li><b>Unplug USB</b>, wire the DHT11: DATA → GPIO 4, + → 3V3, − → GND</li>
+      <li>Library Manager: install <b>DHT sensor library</b> by Adafruit (say yes to <i>Unified Sensor</i>)</li>
+      <li>Open <code>firmware/lab05_dht_graph</code>, set your group in <code>AP_SSID</code>, upload</li>
+      <li>Join the hotspot, open http://192.168.4.1</li>
+      <li>Breathe on the sensor. Watch the blue line.</li>
+    </ol>
+    <div>
+<pre style="font-size:16px"><span class="c">// every 2 s, to every open page</span>
+<span class="k">float</span> t = dht.<span class="f">readTemperature</span>();
+<span class="k">float</span> h = dht.<span class="f">readHumidity</span>();
+String json = <span class="s">"{\"t\":"</span> + String(t, <span class="n">1</span>) + ...;
+webSocket.<span class="f">broadcastTXT</span>(json);
+<span class="c">// sends {"t":28.4,"h":61.0}</span></pre>
+      <div class="sheet soft mt"><h3><i data-lucide="sparkles"></i>Same WebSocket as Lab 4</h3><ul class="small"><li>The ESP32 sends <b>JSON</b> instead of ON/OFF</li><li>The <b>phone</b> draws the graph: no internet, no cloud</li><li>A phone that opens late gets the last 2 minutes first</li></ul></div>
+    </div>
+  </div>
+  <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> the graph moves when you breathe on the sensor</span></div>
+</section>
+
+<section class="slide s-lab" data-title="Lab 6">
+  <div class="labno"><span>Lab</span><b>6</b><i data-lucide="router"></i></div>
   <h2>Join the workshop Wi-Fi</h2>
   <div class="cols">
     <div>
     <ol class="steps">
-      <li>Open <code>firmware/lab05_station</code></li>
+      <li>Open <code>firmware/lab06_station</code></li>
       <li>Set <code>WIFI_SSID</code> and <code>WIFI_PASS</code></li>
       <li>Upload and watch the dots, then the IP address and signal</li>
     </ol>
@@ -507,12 +531,12 @@ Serial.<span class="f">println</span>(WiFi.<span class="f">localIP</span>());</p
   <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> your ESP32 prints the IP address the router gave it</span></div>
 </section>
 
-<section class="slide s-lab" data-title="Lab 6">
-  <div class="labno"><span>Lab</span><b>6</b><i data-lucide="repeat"></i></div>
+<section class="slide s-lab" data-title="Lab 7">
+  <div class="labno"><span>Lab</span><b>7</b><i data-lucide="repeat"></i></div>
   <h2>Both at once</h2>
   <div class="cols" style="grid-template-columns:.9fr 1.3fr">
     <ol class="steps">
-      <li>Open <code>firmware/lab06_station_ap</code>: Wi-Fi details and your group</li>
+      <li>Open <code>firmware/lab07_station_ap</code>: Wi-Fi details and your group</li>
       <li>Upload. Two addresses appear: workshop Wi-Fi and hotspot</li>
       <li>Laptop on the workshop Wi-Fi: open the first address</li>
       <li>Phone on the ESP32 hotspot: open <b>http://192.168.4.1</b></li>
@@ -544,21 +568,21 @@ Serial.<span class="f">println</span>(WiFi.<span class="f">softAPIP</span>());  
       <p class="small">ESP32 <b>POSTs</b> readings to your Node-RED, and keeps asking for LED commands.</p>
       <p class="small"><code>https://&lt;app&gt;.onrender.com</code></p>
       <p class="small"><span class="pill">easy</span> <span class="pill no">commands are late</span></p>
-      <div class="tiny mt">Labs 7, 8</div>
+      <div class="tiny mt">Labs 8, 9</div>
     </div>
     <div class="sheet step">
       <h3><i data-lucide="zap"></i>2. WebSocket</h3>
       <p class="small">One open connection to Node-RED. Commands arrive instantly.</p>
       <p class="small"><code>wss://&lt;app&gt;.onrender.com/ws/esp32</code></p>
       <p class="small"><span class="pill">instant</span> <span class="pill no">one server, one device</span></p>
-      <div class="tiny mt">Lab 9</div>
+      <div class="tiny mt">Lab 10</div>
     </div>
     <div class="sheet step">
       <h3><i data-lucide="radio-tower"></i>3. MQTT</h3>
       <p class="small">A <b>broker</b> in the middle: any number of devices and apps, by topic.</p>
       <p class="small"><code>broker.emqx.io:1883</code>, then your own on <code>8883</code></p>
       <p class="small"><span class="pill">instant</span> <span class="pill">scales</span> <span class="pill">TLS + login</span></p>
-      <div class="tiny mt">Labs 10, 11, then 12</div>
+      <div class="tiny mt">Labs 11, 12, then 13</div>
     </div>
   </div>
 </section>
@@ -648,7 +672,7 @@ Serial.<span class="f">println</span>(WiFi.<span class="f">softAPIP</span>());  
 </section>
 
 <section class="slide" data-title="HTTP: POST and reply">
-  <h2>Lab 7: the ESP32 posts, Node-RED replies</h2>
+  <h2>Lab 8: the ESP32 posts, Node-RED replies</h2>
   <div class="hs-seq">
     <div class="end"><i data-lucide="cpu"></i>ESP32</div>
     <div class="msg r step"><span>POST /api/sensors  {"temperature":28.4, "humidity":61}</span></div>
@@ -667,22 +691,22 @@ http.<span class="f">end</span>();</pre>
     <div>
       <ul class="small">
         <li class="step">Node-RED: <code>http in</code> → <code>function</code> → <code>http response</code>, already in the starter flow</li>
-        <li class="step">Node-RED <b>can't call the ESP32</b>: it sits behind the Wi-Fi router. So in Lab 8 the ESP32 has to keep asking.</li>
+        <li class="step">Node-RED <b>can't call the ESP32</b>: it sits behind the Wi-Fi router. So in Lab 9 the ESP32 has to keep asking.</li>
         <li class="step">Render only speaks HTTPS, so it's encrypted, but <code>setInsecure()</code> skips checking that the server is really yours.</li>
       </ul>
     </div>
   </div>
 </section>
 
-<section class="slide s-lab" data-title="Lab 7">
-  <div class="labno"><span>Lab</span><b>7</b><i data-lucide="send"></i></div>
+<section class="slide s-lab" data-title="Lab 8">
+  <div class="labno"><span>Lab</span><b>8</b><i data-lucide="send"></i></div>
   <h2>Send your readings to Node-RED</h2>
   <div class="cols">
     <ol class="steps">
       <li>Node-RED: ☰ → Manage palette → install <code>@flowfuse/node-red-dashboard</code></li>
       <li>☰ → Import → <code>node-red/starter-flow.json</code> → <b>Deploy</b></li>
-      <li><b>Unplug USB</b>, wire the DHT11: DATA → GPIO 4, + → 3V3, − → GND</li>
-      <li>Open <code>firmware/lab07_http_post</code>, set Wi-Fi and <code>NODE_RED_URL</code>, upload</li>
+      <li>DHT11 still wired from Lab 5 (DATA → GPIO 4)</li>
+      <li>Open <code>firmware/lab08_http_post</code>, set Wi-Fi and <code>NODE_RED_URL</code>, upload</li>
       <li>Serial: <code>-&gt; HTTP 200</code> every 5 s. Open <code>/dashboard</code></li>
     </ol>
     <div>
@@ -695,12 +719,12 @@ http.<span class="f">end</span>();</pre>
   <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> the gauges on your dashboard move with your real temperature and humidity</span></div>
 </section>
 
-<section class="slide s-lab" data-title="Lab 8">
-  <div class="labno"><span>Lab</span><b>8</b><i data-lucide="refresh-cw"></i></div>
+<section class="slide s-lab" data-title="Lab 9">
+  <div class="labno"><span>Lab</span><b>9</b><i data-lucide="refresh-cw"></i></div>
   <h2>Control the LED by asking</h2>
   <div class="cols" style="grid-template-columns:.9fr 1.3fr">
     <ol class="steps">
-      <li>Open <code>firmware/lab08_http_led_poll</code>, same Wi-Fi and <code>NODE_RED_URL</code>, upload</li>
+      <li>Open <code>firmware/lab09_http_led_poll</code>, same Wi-Fi and <code>NODE_RED_URL</code>, upload</li>
       <li>Serial: <code>LED should be: OFF</code> every 5 s</li>
       <li>Flip the dashboard <b>LED</b> switch. Count the seconds until the LED follows.</li>
       <li>The switch moves only when the board has fetched the new state</li>
@@ -718,7 +742,7 @@ http.<span class="f">end</span>();
 </section>
 
 <section class="slide" data-widget="race" data-title="Why not just HTTP?">
-  <h2>You felt it in Lab 8: HTTP has to keep asking</h2>
+  <h2>You felt it in Lab 9: HTTP has to keep asking</h2>
   <div class="race">
     <div class="lane lane-http">
       <h3>HTTP polling: the device keeps asking "any commands for me?"</h3>
@@ -754,12 +778,12 @@ http.<span class="f">end</span>();
   <div class="ns"></div>
 </section>
 
-<section class="slide s-lab" data-title="Lab 9">
-  <div class="labno"><span>Lab</span><b>9</b><i data-lucide="zap"></i></div>
+<section class="slide s-lab" data-title="Lab 10">
+  <div class="labno"><span>Lab</span><b>10</b><i data-lucide="zap"></i></div>
   <h2>One open line to Node-RED</h2>
   <div class="cols" style="grid-template-columns:.9fr 1.3fr">
     <ol class="steps">
-      <li>Open <code>firmware/lab09_nodered_websocket</code></li>
+      <li>Open <code>firmware/lab10_nodered_websocket</code></li>
       <li>Set Wi-Fi and <code>NODE_RED_HOST</code>: the name only, no <code>https://</code></li>
       <li>Upload. Serial: <code>WebSocket connected</code>, then <code>Sent {...}</code></li>
       <li>Flip the dashboard LED switch: instant, no waiting</li>
@@ -861,13 +885,13 @@ webSocket.<span class="f">sendTXT</span>(json);   <span class="c">// readings, e
   </div>
 </section>
 
-<section class="slide s-lab" data-title="Lab 10">
-  <div class="labno"><span>Lab</span><b>10</b><i data-lucide="radio-tower"></i></div>
+<section class="slide s-lab" data-title="Lab 11">
+  <div class="labno"><span>Lab</span><b>11</b><i data-lucide="radio-tower"></i></div>
   <h2>Publish over MQTT</h2>
   <div class="cols">
     <ol class="steps">
       <li>Library Manager: install <b>PubSubClient</b></li>
-      <li>Open <code>firmware/lab10_mqtt_publish</code>: Wi-Fi, and your group in <code>TOPIC</code></li>
+      <li>Open <code>firmware/lab11_mqtt_publish</code>: Wi-Fi, and your group in <code>TOPIC</code></li>
       <li>Upload. Serial: <code>MQTT connecting... connected</code>, then <code>Published</code></li>
       <li>Node-RED: change <code>g01</code> to your group in every MQTT topic, <b>Deploy</b></li>
     </ol>
@@ -945,12 +969,12 @@ mqtt.<span class="f">publish</span>(TOPIC, json.<span class="f">c_str</span>());
   <p class="small muted mt" style="text-align:center">The switch is <b>decoupled</b>: it moves only when the device reports its real state on <code>led/state</code>. If the device is offline, the dashboard can't lie to you.</p>
 </section>
 
-<section class="slide s-lab" data-title="Lab 11">
-  <div class="labno"><span>Lab</span><b>11</b><i data-lucide="toggle-right"></i></div>
+<section class="slide s-lab" data-title="Lab 12">
+  <div class="labno"><span>Lab</span><b>12</b><i data-lucide="toggle-right"></i></div>
   <h2>Control it from anywhere</h2>
   <div class="cols" style="grid-template-columns:.9fr 1.3fr">
     <ol class="steps">
-      <li>Open <code>firmware/lab11_mqtt_pubsub</code>: Wi-Fi and your group in the 3 topics</li>
+      <li>Open <code>firmware/lab12_mqtt_pubsub</code>: Wi-Fi and your group in the 3 topics</li>
       <li>Upload, then flip the dashboard <b>LED</b> switch: the board follows <b>instantly</b></li>
       <li>The switch moves only when the board reports <code>led/state</code></li>
       <li>Unplug the board and flip the switch: it can't lie to you</li>
@@ -986,7 +1010,7 @@ mqtt.<span class="f">publish</span>(TOPIC, json.<span class="f">c_str</span>());
   <div class="cols">
     <div>
       <ul>
-        <li class="step">Labs 10 and 11 used plain MQTT (port 1883): data and passwords travel as <b>readable text</b>, and on a public broker anyone can subscribe. You saw it on the projector.</li>
+        <li class="step">Labs 11 and 12 used plain MQTT (port 1883): data and passwords travel as <b>readable text</b>, and on a public broker anyone can subscribe. You saw it on the projector.</li>
         <li class="step"><b>MQTT over TLS</b> (port <b>8883</b>) encrypts everything, exactly like the padlock in HTTPS.</li>
         <li class="step">The ESP32 checks the broker's certificate against a trusted <b>root CA</b>, so nobody can impersonate it.</li>
         <li class="step">Plus a <b>username and password</b> for every device.</li>
@@ -1028,12 +1052,12 @@ mqtt.<span class="f">connect</span>(id, <span class="s">"esp32"</span>, PASSWORD
   </div>
 </section>
 
-<section class="slide s-lab" data-title="Lab 12">
-  <div class="labno"><span>Lab</span><b>12</b><i data-lucide="lock"></i></div>
+<section class="slide s-lab" data-title="Lab 13">
+  <div class="labno"><span>Lab</span><b>13</b><i data-lucide="lock"></i></div>
   <h2>Secure it: TLS and a login</h2>
   <div class="cols">
     <div>
-<pre style="font-size:15.5px"><span class="c">// lab12_mqtt_tls: changes from Lab 11 say NEW</span>
+<pre style="font-size:15.5px"><span class="c">// lab13_mqtt_tls: changes from Lab 12 say NEW</span>
 <span class="k">#include</span> <span class="s">"ca_cert.h"</span>
 <span class="k">#define</span> MQTT_HOST <span class="s">"xxxx.emqxsl.com"</span>
 <span class="k">#define</span> MQTT_USER <span class="s">"esp32"</span>
@@ -1044,7 +1068,7 @@ mqtt.<span class="f">setServer</span>(MQTT_HOST, <span class="n">8883</span>);</
       <p class="tiny mt"><code>state -2</code> network or TLS problem, <code>4</code> wrong password, <code>5</code> not allowed</p>
     </div>
     <ol class="steps">
-      <li>ESP32: open <code>firmware/lab12_mqtt_tls</code>, set host, password and topics, upload</li>
+      <li>ESP32: open <code>firmware/lab13_mqtt_tls</code>, set host, password and topics, upload</li>
       <li>Node-RED: double-click any MQTT node → ✏️ <b>MQTT broker</b>: your address, port <code>8883</code>, <b>Use TLS</b>, user <code>nodered</code></li>
       <li><b>Deploy</b>. Every MQTT node reconnects; nothing else changes</li>
       <li>Look at the projector: your data has gone quiet</li>
@@ -1067,7 +1091,7 @@ mqtt.<span class="f">setServer</span>(MQTT_HOST, <span class="n">8883</span>);</
       <h3><i data-lucide="cloud"></i>In the cloud</h3>
       <p class="small">A huge model on someone else's computers. Node-RED sends it text, sound or a photo over HTTP and gets an answer back.</p>
       <p class="small"><b>Good at:</b> chatting, understanding speech, describing photos.<br><b>Needs:</b> internet, an API key.</p>
-      <p class="tiny">Lab 13: ask your device</p>
+      <p class="tiny">Lab 14: ask your device</p>
     </div>
     <div class="sheet">
       <h3><i data-lucide="laptop"></i>In the browser</h3>
@@ -1079,14 +1103,14 @@ mqtt.<span class="f">setServer</span>(MQTT_HOST, <span class="n">8883</span>);</
       <h3><i data-lucide="cpu"></i>On the chip (TinyML)</h3>
       <p class="small">A tiny model, under a hundred numbers, running on the ESP32 itself. Trained on a computer, then copied into the code.</p>
       <p class="small"><b>Good at:</b> instant decisions from sensors, works offline, uses almost no power.<br><b>Needs:</b> nothing.</p>
-      <p class="tiny">Lab 14: teach the ESP32 gestures</p>
+      <p class="tiny">Lab 15: teach the ESP32 gestures</p>
     </div>
   </div>
   <div class="note mt step">Same idea every time: <b>data in, a trained model, a decision out</b>. What changes is how big the model is and where it sits.</div>
 </section>
 
-<section class="slide s-lab" data-title="Lab 13">
-  <div class="labno"><span>Lab</span><b>13</b><i data-lucide="message-circle"></i></div>
+<section class="slide s-lab" data-title="Lab 14">
+  <div class="labno"><span>Lab</span><b>14</b><i data-lucide="message-circle"></i></div>
   <h2>Ask your device</h2>
   <div class="cols">
     <div>
@@ -1094,7 +1118,7 @@ mqtt.<span class="f">setServer</span>(MQTT_HOST, <span class="n">8883</span>);</
         <li>Get a free key: <b>console.groq.com/keys</b> → Create API key</li>
         <li>Node-RED: the <b>AI</b> tab (it came with the starter flow) → double-click the tab → <i>Environment variables</i> → <code>GROQ_API_KEY</code></li>
         <li><b>Deploy</b>, open your dashboard: a chat box appears</li>
-        <li>Your ESP32 runs Lab 11 or 12. Ask: <i>"How is the room?"</i>, <i>"It's dark, switch on the light"</i></li>
+        <li>Your ESP32 runs Lab 12 or 13. Ask: <i>"How is the room?"</i>, <i>"It's dark, switch on the light"</i></li>
       </ol>
       <p class="tiny mt">Each question goes to the AI with your latest reading and LED state. The AI may answer with a <b>tool call</b>, <code>set_led("ON")</code>, which Node-RED turns into <code>led/set</code>.</p>
     </div>
@@ -1157,13 +1181,13 @@ Groq       → <span class="s">"Done, it was only 8 % light"</span></pre>
   </div>
 </section>
 
-<section class="slide s-lab" data-title="Lab 14">
-  <div class="labno"><span>Lab</span><b>14</b><i data-lucide="brain"></i></div>
+<section class="slide s-lab" data-title="Lab 15">
+  <div class="labno"><span>Lab</span><b>15</b><i data-lucide="brain"></i></div>
   <h2>Teach your ESP32 gestures</h2>
   <div class="cols">
     <div>
       <ol class="steps">
-        <li>Upload <code>lab14_tinyml_collect</code>, close the Serial Monitor</li>
+        <li>Upload <code>lab15_tinyml_collect</code>, close the Serial Monitor</li>
         <li>Open the <b>TinyML Trainer</b> in Chrome or Edge → <b>Connect ESP32</b></li>
         <li>Record each gesture 3 or 4 times, 30+ examples each</li>
         <li><b>Train</b>, then try it live in the browser</li>

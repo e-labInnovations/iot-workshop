@@ -1,4 +1,4 @@
-// Lab 6: Station + hotspot at the same time
+// Lab 7: Station + hotspot at the same time
 //
 // The ESP32 joins the workshop Wi-Fi AND keeps its own hotspot.
 // The LED page works from both:

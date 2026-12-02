@@ -1,12 +1,10 @@
-# Lab 7 code: Send readings to Node-RED
+# Lab 7 code: Both at once
 
-[← All sketches](./) · [Lab 7 steps](../lab-guide.md#lab-7-send-your-readings-to-node-red-40-min) · [Source: `firmware/lab07_http_post`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab07_http_post/lab07_http_post.ino) · [Next: Lab 8 →](lab08.md)
+[← All sketches](./) · [Lab 7 steps](../lab-guide.md#lab-7-both-at-once-15-min) · [Source: `firmware/lab07_station_ap`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab07_station_ap/lab07_station_ap.ino) · [Next: Lab 8 →](lab08.md)
 
-**What it does:** every 5 seconds, reads temperature and humidity from the DHT11 sensor, packs them into a small JSON message and sends it to your Node-RED on Render with an **HTTPS POST** request. The dashboard gauges move.
+**What it does:** the ESP32 joins the workshop Wi-Fi **and** keeps its own hotspot at the same time. The LED page from [Lab 3](lab03.md) works from both networks: from any laptop on the workshop Wi-Fi, and from a phone on the ESP32's hotspot.
 
-**New ideas:** reading a sensor with a library, building JSON text, `isnan()`, HTTP POST, HTTP status codes, HTTPS with `setInsecure()`.
-
-**Wiring:** DHT11 DATA → GPIO 4, VCC → 3V3, GND → GND ([hardware](../hardware.md)).
+**New ideas:** `WIFI_AP_STA` (two modes at once), one device with two IP addresses, one web server reachable from two networks.
 
 ## Libraries
 
@@ -14,273 +12,233 @@ Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
 
 | `#include` | Comes from | Why we need it |
 |---|---|---|
-| `<WiFi.h>` | ESP32 core (built in) | Joins the workshop Wi-Fi, like [Lab 5](lab05.md). |
-| `<WiFiClientSecure.h>` | ESP32 core | A network connection that is **encrypted with TLS**. Render only accepts `https://`, so a plain connection would be refused. |
-| `<HTTPClient.h>` | ESP32 core | Speaks **HTTP** on top of that connection: writes the request line, the headers and the body, then reads the status code and the reply. |
-| `<DHT.h>` | Install: *DHT sensor library* by Adafruit | Handles the DHT11's timing-sensitive one-wire signal and turns it into °C and %. It depends on *Adafruit Unified Sensor*, a small shared library Adafruit uses across its sensor drivers. The Library Manager offers to install it too: say **Install all**. |
-
-Why two network libraries? Think of `WiFiClientSecure` as a sealed tube to the server, and `HTTPClient` as the language spoken through the tube. HTTPClient can talk through a plain `WiFiClient` (for `http://`) or a `WiFiClientSecure` (for `https://`); you choose by which one you hand it.
+| `<WiFi.h>` | Built into the ESP32 core | Runs the hotspot and the station connection together. |
+| `<WebServer.h>` | Built into the ESP32 core | The same web server as [Lab 3](lab03.md#libraries). It answers requests from either network. |
 
 ## The whole sketch
 
 ```cpp
-// Lab 7: Send sensor readings to Node-RED over HTTP
+// Lab 7: Station + hotspot at the same time
 //
-// Every 5 s:  POST https://<your-app>.onrender.com/api/sensors
-//             {"temperature":28.4,"humidity":61.0}
-//
-// Libraries: "DHT sensor library" by Adafruit
-// Wiring: DHT11 DATA -> GPIO 4, VCC -> 3V3, GND -> GND
+// The ESP32 joins the workshop Wi-Fi AND keeps its own hotspot.
+// The LED page works from both:
+//   on the workshop Wi-Fi:   http://<IP printed below>
+//   on the ESP32 hotspot:    http://192.168.4.1
 
 #include <WiFi.h>
-#include <WiFiClientSecure.h>
-#include <HTTPClient.h>
-#include <DHT.h>
+#include <WebServer.h>
 
-#define WIFI_SSID     "IoT-Workshop"
-#define WIFI_PASS     "change-me"
-#define NODE_RED_URL  "https://your-app.onrender.com"   // no / at the end
+#define WIFI_SSID  "IoT-Workshop"
+#define WIFI_PASS  "change-me"
+#define AP_SSID    "ESP32-g01"
+#define AP_PASS    "12345678"
+#define LED_PIN    2
 
-DHT dht(4, DHT11);
-WiFiClientSecure client;
+WebServer server(80);
+
+const char PAGE[] = R"rawliteral(
+<!doctype html>
+<html>
+<head><meta name="viewport" content="width=device-width"></head>
+<body style="font-family:sans-serif; text-align:center">
+  <h1>ESP32 LED</h1>
+  <a href="/on"><button style="font-size:40px">ON</button></a>
+  <a href="/off"><button style="font-size:40px">OFF</button></a>
+</body>
+</html>
+)rawliteral";
+
+void handleRoot() {
+  server.send(200, "text/html", PAGE);
+}
+
+void handleOn() {
+  digitalWrite(LED_PIN, HIGH);
+  server.send(200, "text/html", PAGE);
+}
+
+void handleOff() {
+  digitalWrite(LED_PIN, LOW);
+  server.send(200, "text/html", PAGE);
+}
 
 void setup() {
   Serial.begin(115200);
-  dht.begin();
-  client.setInsecure();   // HTTPS, but we don't check the server's certificate
+  pinMode(LED_PIN, OUTPUT);
 
+  WiFi.mode(WIFI_AP_STA);            // both modes
+  WiFi.softAP(AP_SSID, AP_PASS);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
+
+  Serial.print("Connecting");
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);
     Serial.print(".");
   }
-  Serial.println(" Wi-Fi connected");
+  Serial.println();
+
+  Serial.print("Workshop Wi-Fi: http://");
+  Serial.println(WiFi.localIP());
+  Serial.print("ESP32 hotspot:  http://");
+  Serial.println(WiFi.softAPIP());
+
+  server.on("/", handleRoot);
+  server.on("/on", handleOn);
+  server.on("/off", handleOff);
+  server.begin();
 }
 
 void loop() {
-  float t = dht.readTemperature();
-  float h = dht.readHumidity();
-
-  if (isnan(t) || isnan(h)) {
-    Serial.println("DHT11 read failed, check the wiring");
-    delay(2000);
-    return;
-  }
-
-  String json = "{\"temperature\":" + String(t) + ",\"humidity\":" + String(h) + "}";
-
-  HTTPClient http;
-  http.begin(client, String(NODE_RED_URL) + "/api/sensors");
-  http.addHeader("Content-Type", "application/json");
-  int code = http.POST(json);
-
-  Serial.print(json);
-  Serial.print("  ->  HTTP ");
-  Serial.println(code);     // 200 = OK
-  http.end();
-
-  delay(5000);
+  server.handleClient();
 }
 ```
+
+## How it fits together
+
+```
+ Laptop on workshop Wi-Fi                                  Phone on hotspot "ESP32-g01"
+ http://192.168.1.37  ──► router ──► [ ESP32 ] ◄── http://192.168.4.1
+                                     one web server, two addresses
+```
+
+The ESP32 now has **two IP addresses**, one on each network. It's like a house with doors on two different streets: same house, two door numbers.
+
+This sketch is Lab 3 + Lab 6 glued together. Only the `setup()` is new.
 
 ## Line by line
 
-### Comments and libraries
-
-```cpp
-// Lab 7: Send sensor readings to Node-RED over HTTP
-// ...
-// Wiring: DHT11 DATA -> GPIO 4, VCC -> 3V3, GND -> GND
-```
-
-The header comment tells you what the sketch sends, where, and how to wire the sensor. The compiler ignores it.
+### Comments, libraries, settings
 
 ```cpp
 #include <WiFi.h>
-#include <WiFiClientSecure.h>
-#include <HTTPClient.h>
-#include <DHT.h>
+#include <WebServer.h>
+
+#define WIFI_SSID  "IoT-Workshop"
+#define WIFI_PASS  "change-me"
 ```
 
-Brings in the four libraries from the table above.
-
-### Settings
+The workshop network to join, as in [Lab 6](lab06.md#library-and-settings). Change these to the real name and password.
 
 ```cpp
-#define WIFI_SSID     "IoT-Workshop"
-#define WIFI_PASS     "change-me"
+#define AP_SSID    "ESP32-g01"
+#define AP_PASS    "12345678"
 ```
 
-The workshop Wi-Fi name and password. Change these.
+The hotspot the ESP32 makes, as in [Lab 3](lab03.md#settings). Change `g01` to your group; the password needs at least 8 characters.
 
 ```cpp
-#define NODE_RED_URL  "https://your-app.onrender.com"   // no / at the end
+#define LED_PIN    2
 ```
 
-Your Node-RED address on Render. Copy it from the Render dashboard. No `/` at the end, because the code adds `/api/sensors` and you would get `//api/sensors`.
+The on-board LED.
 
-### Global objects
+### Web server, page and handlers
 
 ```cpp
-DHT dht(4, DHT11);
+WebServer server(80);
+
+const char PAGE[] = R"rawliteral( ... )rawliteral";
+
+void handleRoot() { ... }
+void handleOn()   { ... }
+void handleOff()  { ... }
 ```
 
-Creates a sensor object called `dht`. The two values are the **data pin** (GPIO 4) and the **sensor type** (`DHT11`; the same library also supports `DHT22` and others, which send their data in a different format).
+All of this is **exactly** Lab 3: a web server on port 80, the same ON/OFF page (a raw string of HTML; each tag is explained in [Lab 3](lab03.md#the-web-page)), and three handlers. `handleRoot` sends the page with status `200` (OK); `handleOn` and `handleOff` switch the LED and send the page again. See [Lab 3's handlers](lab03.md#handlers-what-to-do-for-each-address) for each line.
 
-```cpp
-WiFiClientSecure client;
-```
+The server doesn't care which network a request comes from. A request to `192.168.1.37/on` and one to `192.168.4.1/on` both reach `handleOn()`.
 
-Creates the encrypted connection object. It is created once here, at the top, and reused for every request.
-
-### `setup()`
+### `setup()`: the new part
 
 ```cpp
 void setup() {
   Serial.begin(115200);
+  pinMode(LED_PIN, OUTPUT);
 ```
 
-Starts the Serial Monitor link at 115200 baud, as in [Lab 1](lab01.md).
+Serial Monitor and LED pin, as always.
 
 ```cpp
-  dht.begin();
+  WiFi.mode(WIFI_AP_STA);            // both modes
 ```
 
-Prepares the sensor's data pin. Call it once before reading.
+`WIFI_AP_STA` = access point **and** station together. The ESP32 has a single radio, and it shares it between the two jobs. One side effect: the hotspot has to use the same Wi-Fi channel as the workshop router, so when the station connects, phones on the hotspot may drop for a moment and reconnect.
 
 ```cpp
-  client.setInsecure();   // HTTPS, but we don't check the server's certificate
+  WiFi.softAP(AP_SSID, AP_PASS);
 ```
 
-HTTPS does two jobs: **encryption** (nobody on the Wi-Fi can read the data) and **identity** (you are really talking to Render, not an impostor). The identity check needs the server's root certificate stored on the ESP32. `setInsecure()` says "encrypt, but skip the identity check". It keeps the lab simple and still hides the data from snoopers, but a clever attacker could pretend to be your server. [Lab 12](lab12.md) does it properly with `setCACert()`. Without either line, the TLS connection fails and you get code `-1`.
+Start the hotspot, address `192.168.4.1` ([Lab 3](lab03.md#setup)).
 
 ```cpp
   WiFi.begin(WIFI_SSID, WIFI_PASS);
+```
+
+Start joining the workshop Wi-Fi in the background ([Lab 6](lab06.md#setup-connect)).
+
+```cpp
+  Serial.print("Connecting");
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);
     Serial.print(".");
   }
-  Serial.println(" Wi-Fi connected");
+  Serial.println();
+```
+
+Wait until the station side is connected (`WL_CONNECTED`), printing a dot every half second. Same loop as [Lab 6](lab06.md#setup-connect). The hotspot already works during this wait, but the web server isn't started yet, so the page won't load until the dots stop.
+
+```cpp
+  Serial.print("Workshop Wi-Fi: http://");
+  Serial.println(WiFi.localIP());
+```
+
+The address on the **workshop network**, given by the router (`localIP()`). Use this from a laptop or phone connected to the workshop Wi-Fi.
+
+```cpp
+  Serial.print("ESP32 hotspot:  http://");
+  Serial.println(WiFi.softAPIP());
+```
+
+The address on the **ESP32's own network**, always `192.168.4.1` (`softAPIP()`). Use this from a phone that joined `ESP32-g01`.
+
+```cpp
+  server.on("/", handleRoot);
+  server.on("/on", handleOn);
+  server.on("/off", handleOff);
+  server.begin();
 }
 ```
 
-Joins the Wi-Fi and waits, printing a dot every half second until connected. This is the same loop as [Lab 5](lab05.md), which explains each line. (`WiFi.begin()` switches the radio to station mode by itself, so `WiFi.mode()` is not needed here.)
+The three routes and start the server on port 80, as in [Lab 3](lab03.md#setup).
 
-### `loop()`: read the sensor
+### `loop()`
 
 ```cpp
 void loop() {
-  float t = dht.readTemperature();
-  float h = dht.readHumidity();
-```
-
-Reads temperature in **°C** and relative humidity in **%** into two decimal-number (`float`) variables. The library remembers the last reading for 2 seconds, because the DHT11 can't be read faster than about once a second.
-
-```cpp
-  if (isnan(t) || isnan(h)) {
-```
-
-If the sensor doesn't answer (loose wire, wrong pin), the library returns a special value called **NaN**, "not a number". `isnan()` checks for it. `||` means "or": if *either* reading failed...
-
-```cpp
-    Serial.println("DHT11 read failed, check the wiring");
-    delay(2000);
-    return;
-  }
-```
-
-...print a warning, wait 2 s and `return`: leave `loop()` now, so we never send garbage to Node-RED. `loop()` then starts again and tries another reading.
-
-### Build the JSON message
-
-```cpp
-  String json = "{\"temperature\":" + String(t) + ",\"humidity\":" + String(h) + "}";
-```
-
-Node-RED expects **JSON**, a text format for data that looks like this:
-
-```json
-{"temperature":28.40,"humidity":61.00}
-```
-
-JSON needs double quotes around the names, but in C++ a double quote ends the text. So inside the C++ text we write `\"`: the backslash **escapes** the quote, meaning "a real quote character, not the end of the text". `String(t)` turns the number into text (2 decimal places by default), and `+` glues the pieces together.
-
-### Send it with HTTP POST
-
-```cpp
-  HTTPClient http;
-```
-
-Creates a fresh HTTP request object for this round. It lives only inside this `loop()` run.
-
-```cpp
-  http.begin(client, String(NODE_RED_URL) + "/api/sensors");
-```
-
-Tells the request where to go (`https://your-app.onrender.com/api/sensors`) and to use our encrypted `client`. `/api/sensors` is the **path**: in Node-RED, an *http in* node listens on exactly that path.
-
-```cpp
-  http.addHeader("Content-Type", "application/json");
-```
-
-Headers are labels on the request. `Content-Type: application/json` tells Node-RED "the body is JSON", so it turns it into an object automatically and the flow can read `msg.payload.temperature`. Without it, Node-RED would see plain text.
-
-```cpp
-  int code = http.POST(json);
-```
-
-Connects, sends a **POST** request (POST = "here is some data for you") with our JSON as the body, waits for the answer and returns the **status code**:
-
-| Code | Meaning |
-|---|---|
-| `200` | OK, Node-RED got it. |
-| `404` | Not found: the path is wrong, or the flow isn't deployed. |
-| `502`, `503` | Render's gateway couldn't reach your app, usually because it is still waking up (free apps sleep after 15 minutes idle). Wait a minute. |
-| negative, e.g. `-1` | The ESP32 never got an HTTP answer: wrong address, no internet, or the TLS connection failed. `-11` is a timeout. |
-
-```cpp
-  Serial.print(json);
-  Serial.print("  ->  HTTP ");
-  Serial.println(code);     // 200 = OK
-```
-
-Prints what was sent and the code on one line.
-
-```cpp
-  http.end();
-```
-
-Closes the connection and frees its memory. Forgetting this leaks memory and the board eventually crashes.
-
-```cpp
-  delay(5000);
+  server.handleClient();
 }
 ```
 
-Waits 5 seconds before the next reading.
+Check for requests from either network and answer them ([Lab 3](lab03.md#loop)).
 
 ## On the Serial Monitor (115200 baud)
 
 ```
-........ Wi-Fi connected
-{"temperature":28.40,"humidity":61.00}  ->  HTTP 200
-{"temperature":28.40,"humidity":60.00}  ->  HTTP 200
+Connecting.....
+Workshop Wi-Fi: http://192.168.1.37
+ESP32 hotspot:  http://192.168.4.1
 ```
-
-The first one can take up to a minute (or show a negative code or 502) while Render wakes up.
 
 ## Try this
 
-- Breathe on the sensor: humidity jumps within 10 seconds.
-- Add a third value: `",\"uptime\":" + String(millis() / 1000)` before the `"}"`. Look at it in Node-RED's debug panel.
-- Change the path to `/api/wrong` and watch the code become `404`.
+- Open the page from a laptop on the workshop Wi-Fi and from a phone on the hotspot. Tap ON on one, then refresh the other: the LED changed, but the page doesn't show a state at all. How would you show it? (Hint: Lab 4.)
+- Can a laptop on the workshop Wi-Fi open `http://192.168.4.1`? Why not? (It isn't on the hotspot network, and the router doesn't know that address.)
+- Where is this useful? A device that you can set up on its own hotspot, even when the normal Wi-Fi is down.
 
 ## If it doesn't work
 
 | What you see | Why |
 |---|---|
-| Dots forever | Wrong Wi-Fi name/password, or a 5 GHz-only network (the ESP32 only does 2.4 GHz). |
-| `DHT11 read failed` | DATA not on GPIO 4, loose jumper, or VCC/GND swapped. |
-| `HTTP -1` | Typo in `NODE_RED_URL`, `http://` instead of `https://`, or no internet on that Wi-Fi. |
-| `HTTP 404` | Starter flow not imported or not deployed in Node-RED. |
-| `HTTP 502` / `503` | Render is waking up. Wait a minute. |
+| Dots forever | Wrong workshop Wi-Fi name or password ([Lab 6](lab06.md#if-it-doesnt-work)). The hotspot works, but the web server never starts. |
+| Phone on the hotspot drops for a second | Normal: the hotspot moved to the router's channel when the station connected. Rejoin. |
+| Workshop address loads on the laptop, not on a phone | The phone is on mobile data or on another network. Join the same Wi-Fi. |

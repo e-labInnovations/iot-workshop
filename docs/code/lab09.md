@@ -1,16 +1,10 @@
-# Lab 9 code: One open line to Node-RED
+# Lab 9 code: Control the LED by asking
 
-[← All sketches](./) · [Lab 9 steps](../lab-guide.md#lab-9-one-open-line-to-node-red-25-min) · [Source: `firmware/lab09_nodered_websocket`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab09_nodered_websocket/lab09_nodered_websocket.ino) · [Next: Lab 10 →](lab10.md)
+[← All sketches](./) · [Lab 9 steps](../lab-guide.md#lab-9-control-the-led-by-asking-20-min) · [Source: `firmware/lab09_http_led_poll`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab09_http_led_poll/lab09_http_led_poll.ino) · [Next: Lab 10 →](lab10.md)
 
-**What it does:** opens **one secure WebSocket** to Node-RED (`wss://your-app.onrender.com/ws/esp32`) and keeps it open. Sensor readings go **up** every 5 seconds; LED commands come **down** the moment you flip the dashboard switch. No more polling.
+**What it does:** every 5 seconds, asks Node-RED "should the LED be on?" with an **HTTPS GET** request, and switches the LED to match the answer (`ON` or `OFF`). Flip the dashboard switch and count: the LED reacts up to 5 seconds later.
 
-**New ideas:** WebSocket *client* (Lab 4 was a server), `wss://` = WebSocket inside TLS, event callbacks, the `millis()` timer that doesn't block.
-
-**Wiring:** DHT11 on GPIO 4, as in [Lab 7](lab07.md).
-
-## Why this fixes Lab 8
-
-The ESP32 still makes the connection (outward, so the router's NAT allows it, see [Lab 8](lab08.md#why-polling)). But instead of closing it after each question, it keeps it open. Since the line is already open, Node-RED can now **push** a message down it whenever it wants. Push is instant and only sends when something happens.
+**New ideas:** HTTP GET, reading the reply with `getString()`, **polling**, and why the cloud can't simply call the ESP32.
 
 ## Libraries
 
@@ -19,49 +13,43 @@ Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
 | `#include` | Comes from | Why we need it |
 |---|---|---|
 | `<WiFi.h>` | ESP32 core (built in) | Joins the workshop Wi-Fi. |
-| `<WebSocketsClient.h>` | Install: *WebSockets* by Markus Sattler (same library as Lab 4) | The WebSocket **client**: connects out to a server, does the HTTP "Upgrade" handshake, keeps the line alive, reconnects if it drops, and calls your function when a message arrives. With `beginSSL` it also handles the TLS encryption itself, so no separate `WiFiClientSecure` is needed. |
-| `<DHT.h>` | Install: *DHT sensor library* by Adafruit | Reads the DHT11, as in Lab 7. |
+| `<WiFiClientSecure.h>` | ESP32 core | The TLS-encrypted connection Render requires for `https://`. |
+| `<HTTPClient.h>` | ESP32 core | Builds the GET request and reads the reply. |
+
+No sensor library: this lab only drives the LED.
+
+## Why polling?
+
+Your ESP32 sits behind the Wi-Fi router. The router gives it a private address like `192.168.1.37` and shares **one** public internet address among every device in the room. This is called **NAT**. A message *from* the ESP32 to Render works, and Render's reply comes back along the same connection. But Render can't start a new connection *to* the ESP32: it doesn't know its address, and the router would block it anyway.
+
+So the ESP32 has to keep asking: "anything for me?" That is **polling**. It is simple, but slow (up to 5 s late) and wasteful (most answers are "nothing changed"). [Lab 10](lab10.md) fixes this with one connection that stays open.
 
 ## The whole sketch
 
 ```cpp
-// Lab 9: One WebSocket to Node-RED: sensors go up, LED commands come down
+// Lab 9: Control the LED from the Node-RED dashboard over HTTP (polling)
 //
-// The ESP32 opens   wss://<your-app>.onrender.com/ws/esp32   and keeps it open.
-// No more polling: the dashboard switch reaches the LED instantly.
+// Every 5 s the ESP32 asks:  GET https://<your-app>.onrender.com/api/led
+// Node-RED answers ON or OFF.
 //
-// Libraries: "WebSockets" by Markus Sattler, "DHT sensor library" by Adafruit
+// Node-RED can't send to the ESP32 by itself (it's behind your Wi-Fi router),
+// so the ESP32 has to keep asking. Flip the dashboard switch and count the seconds.
 
 #include <WiFi.h>
-#include <WebSocketsClient.h>
-#include <DHT.h>
+#include <WiFiClientSecure.h>
+#include <HTTPClient.h>
 
-#define WIFI_SSID      "IoT-Workshop"
-#define WIFI_PASS      "change-me"
-#define NODE_RED_HOST  "your-app.onrender.com"   // host name only: no https://, no /
-#define LED_PIN        2
+#define WIFI_SSID     "IoT-Workshop"
+#define WIFI_PASS     "change-me"
+#define NODE_RED_URL  "https://your-app.onrender.com"   // no / at the end
+#define LED_PIN       2
 
-DHT dht(4, DHT11);
-WebSocketsClient webSocket;
-unsigned long lastSend = 0;
-
-// Called when Node-RED sends something
-void onWebSocket(WStype_t type, uint8_t* payload, size_t length) {
-  if (type == WStype_CONNECTED) Serial.println("WebSocket connected");
-  if (type == WStype_DISCONNECTED) Serial.println("WebSocket disconnected");
-
-  if (type == WStype_TEXT) {
-    Serial.printf("Node-RED says: %s\n", payload);
-    if (strcmp((char*)payload, "ON") == 0) digitalWrite(LED_PIN, HIGH);
-    if (strcmp((char*)payload, "OFF") == 0) digitalWrite(LED_PIN, LOW);
-    webSocket.sendTXT(payload, length);   // report back, so the dashboard switch moves
-  }
-}
+WiFiClientSecure client;
 
 void setup() {
   Serial.begin(115200);
   pinMode(LED_PIN, OUTPUT);
-  dht.begin();
+  client.setInsecure();
 
   WiFi.begin(WIFI_SSID, WIFI_PASS);
   while (WiFi.status() != WL_CONNECTED) {
@@ -69,25 +57,24 @@ void setup() {
     Serial.print(".");
   }
   Serial.println(" Wi-Fi connected");
-
-  webSocket.beginSSL(NODE_RED_HOST, 443, "/ws/esp32");
-  webSocket.onEvent(onWebSocket);
-  webSocket.setReconnectInterval(5000);
 }
 
 void loop() {
-  webSocket.loop();   // keep the connection alive and receive messages
+  HTTPClient http;
+  http.begin(client, String(NODE_RED_URL) + "/api/led");
+  int code = http.GET();
+  String answer = http.getString();
+  http.end();
 
-  if (millis() - lastSend > 5000) {
-    lastSend = millis();
-    float t = dht.readTemperature();
-    float h = dht.readHumidity();
-    if (!isnan(t) && !isnan(h)) {
-      String json = "{\"temperature\":" + String(t) + ",\"humidity\":" + String(h) + "}";
-      webSocket.sendTXT(json);
-      Serial.println("Sent " + json);
-    }
-  }
+  Serial.print("HTTP ");
+  Serial.print(code);
+  Serial.print("  LED should be: ");
+  Serial.println(answer);
+
+  if (answer == "ON") digitalWrite(LED_PIN, HIGH);
+  if (answer == "OFF") digitalWrite(LED_PIN, LOW);
+
+  delay(5000);
 }
 ```
 
@@ -97,94 +84,26 @@ void loop() {
 
 ```cpp
 #include <WiFi.h>
-#include <WebSocketsClient.h>
-#include <DHT.h>
+#include <WiFiClientSecure.h>
+#include <HTTPClient.h>
 ```
 
-Wi-Fi, the WebSocket client, and the sensor.
+The same network libraries as [Lab 8](lab08.md), without the DHT.
 
 ```cpp
-#define WIFI_SSID      "IoT-Workshop"
-#define WIFI_PASS      "change-me"
+#define WIFI_SSID     "IoT-Workshop"
+#define WIFI_PASS     "change-me"
+#define NODE_RED_URL  "https://your-app.onrender.com"   // no / at the end
+#define LED_PIN       2
 ```
 
-Workshop Wi-Fi details.
+Wi-Fi details, your Render address (no `/` at the end), and the on-board LED pin from [Lab 1](lab01.md).
 
 ```cpp
-#define NODE_RED_HOST  "your-app.onrender.com"   // host name only: no https://, no /
+WiFiClientSecure client;
 ```
 
-Unlike Lab 7, this is only the **host name**. The library asks for the host, port and path separately (see `beginSSL` below), so `https://` or a trailing `/` here would break it.
-
-```cpp
-#define LED_PIN        2
-```
-
-The on-board LED.
-
-### Global objects
-
-```cpp
-DHT dht(4, DHT11);
-```
-
-The DHT11 on GPIO 4, as in Lab 7.
-
-```cpp
-WebSocketsClient webSocket;
-```
-
-The WebSocket client object. Created once; it holds the open connection for the whole run.
-
-```cpp
-unsigned long lastSend = 0;
-```
-
-Remembers **when** we last sent a reading, in milliseconds. `unsigned long` is a big whole number that can't be negative, the same type `millis()` returns. Using any other type here causes bugs after a while.
-
-### The event callback
-
-```cpp
-// Called when Node-RED sends something
-void onWebSocket(WStype_t type, uint8_t* payload, size_t length) {
-```
-
-A **callback**: we never call it ourselves. We hand it to the library in `setup()`, and the library calls it whenever something happens on the connection. It receives:
-
-- `type`: what happened (`WStype_CONNECTED`, `WStype_DISCONNECTED`, `WStype_TEXT`, `WStype_BIN`, ...)
-- `payload`: the bytes of the message (`uint8_t*` = pointer to bytes)
-- `length`: how many bytes
-
-Compared with Lab 4's server callback, there is no `client` number: a client only has one connection, to the server.
-
-```cpp
-  if (type == WStype_CONNECTED) Serial.println("WebSocket connected");
-  if (type == WStype_DISCONNECTED) Serial.println("WebSocket disconnected");
-```
-
-Report when the line opens or drops. Very useful for debugging.
-
-```cpp
-  if (type == WStype_TEXT) {
-    Serial.printf("Node-RED says: %s\n", payload);
-```
-
-A text message arrived. `printf` with `%s` prints it as text; `\n` is a new line.
-
-```cpp
-    if (strcmp((char*)payload, "ON") == 0) digitalWrite(LED_PIN, HIGH);
-    if (strcmp((char*)payload, "OFF") == 0) digitalWrite(LED_PIN, LOW);
-```
-
-`payload` is plain C bytes, not an Arduino `String`, so `==` would compare memory addresses, not the text. `strcmp` (string compare) compares the text and returns **0 when equal**. `(char*)` tells the compiler to treat the bytes as characters. Same as [Lab 4](lab04.md).
-
-```cpp
-    webSocket.sendTXT(payload, length);   // report back, so the dashboard switch moves
-  }
-}
-```
-
-Sends the same word back to Node-RED: "I did it, the LED is now ON". The dashboard uses this to show the LED's **real** state. If the ESP32 is offline, nothing comes back and the switch doesn't lie.
+One encrypted connection object, reused for every request.
 
 ### `setup()`
 
@@ -192,10 +111,15 @@ Sends the same word back to Node-RED: "I did it, the LED is now ON". The dashboa
 void setup() {
   Serial.begin(115200);
   pinMode(LED_PIN, OUTPUT);
-  dht.begin();
 ```
 
-Serial Monitor, LED pin as output, sensor ready.
+Start the Serial Monitor and make GPIO 2 an output, as in Lab 1.
+
+```cpp
+  client.setInsecure();
+```
+
+Encrypt, but don't check Render's certificate. See [Lab 8](lab08.md#setup) for what that trades away; [Lab 13](lab13.md) does the real check.
 
 ```cpp
   WiFi.begin(WIFI_SSID, WIFI_PASS);
@@ -204,102 +128,86 @@ Serial Monitor, LED pin as output, sensor ready.
     Serial.print(".");
   }
   Serial.println(" Wi-Fi connected");
-```
-
-Join the Wi-Fi and wait. See [Lab 5](lab05.md).
-
-```cpp
-  webSocket.beginSSL(NODE_RED_HOST, 443, "/ws/esp32");
-```
-
-Tells the client where to connect:
-
-- `beginSSL` instead of `begin`: wrap the WebSocket in TLS. That's what makes it `wss://` (secure) instead of `ws://`. Render only accepts secure connections.
-- `443`: the standard port for HTTPS and `wss://`. (Lab 4's plain server used port 81.)
-- `"/ws/esp32"`: the **path**. In Node-RED, a *websocket in* node listens on exactly this path. The browser dashboard uses a different path, so the two don't mix.
-
-Like `setInsecure()` in Lab 7, this call doesn't check Render's certificate: encrypted, but no identity check.
-
-`beginSSL` doesn't connect yet. The connection happens inside `webSocket.loop()`.
-
-```cpp
-  webSocket.onEvent(onWebSocket);
-```
-
-Registers our callback function.
-
-```cpp
-  webSocket.setReconnectInterval(5000);
 }
 ```
 
-If the connection fails or drops (Render restarts, Wi-Fi hiccup), try again every 5 seconds automatically.
+Join the Wi-Fi and wait, printing dots. Explained line by line in [Lab 6](lab06.md).
 
-### `loop()`
+### `loop()`: ask Node-RED
 
 ```cpp
 void loop() {
-  webSocket.loop();   // keep the connection alive and receive messages
+  HTTPClient http;
+  http.begin(client, String(NODE_RED_URL) + "/api/led");
 ```
 
-Gives the library a turn: connect or reconnect, read incoming data, answer pings, call `onWebSocket`. It must run **very often**. If `loop()` is stuck in a long `delay()`, messages pile up and the LED reacts late.
-
-### The non-blocking timer
+A fresh request object, pointed at `https://your-app.onrender.com/api/led`. In Node-RED, an *http in* node listens for GET on `/api/led` and replies with the switch's last position.
 
 ```cpp
-  if (millis() - lastSend > 5000) {
-    lastSend = millis();
+  int code = http.GET();
 ```
 
-This is why we can't just write `delay(5000)` like Lab 7. A delay would freeze `webSocket.loop()` for 5 s and the LED would react late again.
-
-Instead, `loop()` runs thousands of times a second and each time asks: "has it been more than 5000 ms since the last send?" `millis()` is the time since power-on. When the answer is yes, we note the new time and send. The rest of the time we skip straight back to `webSocket.loop()`. Writing it as `millis() - lastSend` (not `millis() > lastSend + 5000`) keeps it working even when `millis()` wraps round to 0 after about 49 days.
+Sends a **GET** request. GET means "give me something" (POST in Lab 8 meant "here is something"). There is no body, just the path. It returns the status code: `200` OK, `404` path not found, `502`/`503` Render waking up, negative when the ESP32 got no HTTP answer at all.
 
 ```cpp
-    float t = dht.readTemperature();
-    float h = dht.readHumidity();
-    if (!isnan(t) && !isnan(h)) {
+  String answer = http.getString();
 ```
 
-Read the sensor. `!isnan(...)` = "is a real number". `&&` = "and". Only send if both readings are good (see [Lab 7](lab07.md) for NaN).
+Reads the **body** of the reply as text. Node-RED sends just `ON` or `OFF`.
 
 ```cpp
-      String json = "{\"temperature\":" + String(t) + ",\"humidity\":" + String(h) + "}";
+  http.end();
 ```
 
-The same JSON text as Lab 7, with `\"` for the quotes inside.
+Closes the connection and frees memory. We've already copied the answer into `answer`, so it's safe to close now.
 
 ```cpp
-      webSocket.sendTXT(json);
-      Serial.println("Sent " + json);
-    }
-  }
+  Serial.print("HTTP ");
+  Serial.print(code);
+  Serial.print("  LED should be: ");
+  Serial.println(answer);
+```
+
+Prints one line like `HTTP 200  LED should be: ON`.
+
+### Act on the answer
+
+```cpp
+  if (answer == "ON") digitalWrite(LED_PIN, HIGH);
+  if (answer == "OFF") digitalWrite(LED_PIN, LOW);
+```
+
+Compares the text. `==` works on Arduino `String`s. If the answer is anything else (an error page, empty text), neither line runs and the LED stays as it was. That's a safe default.
+
+A one-line `if` doesn't need `{ }`: the single statement after it is what runs.
+
+```cpp
+  delay(5000);
 }
 ```
 
-Send the JSON as a text message on the open line (no new connection, no headers: much lighter than an HTTP POST), and print it.
+Wait 5 s, then ask again. That 5 s is the worst-case delay you see when you flip the switch. Smaller is faster but sends many more requests.
 
 ## On the Serial Monitor (115200 baud)
 
 ```
 ....... Wi-Fi connected
-WebSocket connected
-Sent {"temperature":28.40,"humidity":61.00}
-Node-RED says: ON
-Sent {"temperature":28.40,"humidity":61.00}
+HTTP 200  LED should be: OFF
+HTTP 200  LED should be: OFF
+HTTP 200  LED should be: ON
 ```
 
 ## Try this
 
-- Flip the dashboard switch and time it. Compare with Lab 8.
-- Change `5000` in the `millis()` check to `1000`: readings every second, and the LED still reacts instantly.
-- Add a `delay(3000)` at the end of `loop()` and see the LED become slow again. Then remove it.
+- Change `delay(5000)` to `delay(1000)`. Faster reaction, but count how many requests that is per hour (3600). With 15 groups, that is a lot of work for a free server doing nothing useful.
+- Time it: flip the switch and count how long the LED takes. Then try it again in Lab 10.
 
 ## If it doesn't work
 
 | What you see | Why |
 |---|---|
-| Never `WebSocket connected` | `NODE_RED_HOST` has `https://` or a `/` in it, or Render is still waking up (wait a minute). |
-| Connects, then `disconnected` every few seconds | The Node-RED flow isn't deployed, or the path isn't `/ws/esp32`. |
-| `Sent ...` but the dashboard is empty | Wrong Render app: check the host name matches your dashboard's address. |
-| Switch flips back by itself | The ESP32 isn't connected, so no confirmation comes back. |
+| `HTTP 404` and an empty answer | The starter flow isn't deployed, or the URL path is wrong. |
+| `HTTP 502` / `503` | Render is waking up. Wait a minute. |
+| `HTTP -1` | Wrong `NODE_RED_URL`, or no internet on that Wi-Fi. |
+| Code 200 but LED never changes | The answer isn't exactly `ON`/`OFF` (check the Serial Monitor), or the LED is on another pin. |
+| Stuck on dots after many resets | Some routers refuse rapid reconnects. Unplug the board for 10 s. |

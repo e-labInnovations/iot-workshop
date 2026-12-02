@@ -1,4 +1,4 @@
-// Lab 5: Join an existing Wi-Fi network (station mode)
+// Lab 6: Join an existing Wi-Fi network (station mode)
 
 #include <WiFi.h>
 

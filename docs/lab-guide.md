@@ -11,11 +11,11 @@ Stuck for more than 5 minutes? Check [troubleshooting](troubleshooting.md), then
 | Part | Labs | You learn |
 |---|---|---|
 | Device | 1 | Upload code, blink the LED |
-| Wi-Fi | 2 to 6 | Scan, make a hotspot, serve a web page, live WebSocket, join a Wi-Fi |
-| Cloud | 7 to 9 | Your own Node-RED dashboard on the internet, over HTTP and WebSocket |
-| MQTT | 10, 11 | Publish and subscribe through a broker |
-| Security | 12 | TLS, a certificate check and a login on your own broker |
-| AI | 13, 14 | AI in the cloud, and a tiny model on the chip |
+| Wi-Fi | 2 to 7 | Scan, make a hotspot, serve a web page, live WebSocket, join a Wi-Fi |
+| Cloud | 8 to 10 | Your own Node-RED dashboard on the internet, over HTTP and WebSocket |
+| MQTT | 11, 12 | Publish and subscribe through a broker |
+| Security | 13 | TLS, a certificate check and a login on your own broker |
+| AI | 14, 15 | AI in the cloud, and a tiny model on the chip |
 
 ---
 
@@ -79,68 +79,68 @@ The page opens a WebSocket to the ESP32 (port 81) that stays open, so the ESP32 
 
 ---
 
-## Lab 4.1 (bonus): Live sensor graph (15 min)
+## Lab 5: Live sensor graph (15 min)
 
-📖 [Code explained, line by line](code/lab04-1.md)
+📖 [Code explained, line by line](code/lab05.md)
 
-For groups that finish Lab 4 early. Needs the DHT11: DATA → GPIO 4, VCC → 3V3, GND → GND ([hardware](hardware.md)).
+Your first sensor. **Unplug USB**, then wire the **DHT11**: DATA → GPIO 4, + → 3V3, − → GND ([hardware](hardware.md#wiring)). Leave it wired: Labs 8 to 13 use it too.
 
-1. Install *DHT sensor library* by Adafruit (click *Install all* for *Adafruit Unified Sensor*).
-2. Open `firmware/lab04_1_dht_graph`, set your group in `AP_SSID`, upload.
+1. Install the **DHT sensor library** by Adafruit (it asks to install *Adafruit Unified Sensor* too: say yes).
+2. Open `firmware/lab05_dht_graph`, set your group in `AP_SSID`, upload.
 3. Join the hotspot and open http://192.168.4.1. Temperature and humidity update every 2 s and a graph draws the last 2 minutes.
 4. Breathe on the sensor: the blue humidity line jumps. Open the page on a second phone: its graph starts already filled.
 
 Same WebSocket as Lab 4, but now the ESP32 sends JSON (`{"t":28.4,"h":61.0}`) and the phone draws the graph itself. No internet needed.
 
-✅ **Bonus checkpoint:** the graph moves when you breathe on the sensor.
+✅ **Checkpoint 5:** the graph moves when you breathe on the sensor.
 
 ---
 
-## Lab 5: Join the workshop Wi-Fi (10 min)
+## Lab 6: Join the workshop Wi-Fi (10 min)
 
-📖 [Code explained, line by line](code/lab05.md)
+📖 [Code explained, line by line](code/lab06.md)
 
-1. Open `firmware/lab05_station`. Set `WIFI_SSID` and `WIFI_PASS` to the workshop Wi-Fi (on the board/slide).
+1. Open `firmware/lab06_station`. Set `WIFI_SSID` and `WIFI_PASS` to the workshop Wi-Fi (on the board/slide).
 2. Upload. Dots appear while it connects, then `Connected! IP address: 192.168.x.x`, then the signal every 2 s.
 
 Now the ESP32 is a **station**: the router gave it an address, and it can reach the internet. Every lab from here on starts like this.
 
-✅ **Checkpoint 5:** your ESP32 prints its IP address and signal.
+✅ **Checkpoint 6:** your ESP32 prints its IP address and signal.
 
 ---
 
-## Lab 6: Both at once (15 min)
+## Lab 7: Both at once (15 min)
 
-📖 [Code explained, line by line](code/lab06.md)
+📖 [Code explained, line by line](code/lab07.md)
 
-1. Open `firmware/lab06_station_ap`. Set the workshop Wi-Fi and your group in `AP_SSID`.
+1. Open `firmware/lab07_station_ap`. Set the workshop Wi-Fi and your group in `AP_SSID`.
 2. Upload. Two addresses are printed: *Workshop Wi-Fi: http://192.168.x.x* and *ESP32 hotspot: http://192.168.4.1*.
 3. On a laptop connected to the workshop Wi-Fi, open the first address. On a phone connected to the ESP32's hotspot, open the second.
 
 Same page, same LED, two ways in (`WiFi.mode(WIFI_AP_STA)`).
 
-✅ **Checkpoint 6:** the LED page works from both addresses.
+✅ **Checkpoint 7:** the LED page works from both addresses.
 
 ---
 
 ## The cloud labs
 
-Labs 7 to 12 send readings to your own **Node-RED** on Render and control the LED from its dashboard. Only the way the data travels changes:
+Labs 8 to 13 send readings to your own **Node-RED** on Render and control the LED from its dashboard. Only the way the data travels changes:
 
 | Lab | How | Address | Encrypted | Login |
 |---|---|---|---|---|
-| 7, 8 | HTTP (POST readings, GET the LED state) | `https://<your-app>.onrender.com/api/...` | yes (HTTPS), server not checked | no |
-| 9 | WebSocket | `wss://<your-app>.onrender.com/ws/esp32` | yes, server not checked | no |
-| 10, 11 | MQTT | `broker.emqx.io:1883` (public) | **no** | no |
-| 12 | MQTT + TLS | your EMQX Serverless, port `8883` | yes, server checked | yes |
+| 8, 9 | HTTP (POST readings, GET the LED state) | `https://<your-app>.onrender.com/api/...` | yes (HTTPS), server not checked | no |
+| 10 | WebSocket | `wss://<your-app>.onrender.com/ws/esp32` | yes, server not checked | no |
+| 11, 12 | MQTT | `broker.emqx.io:1883` (public) | **no** | no |
+| 13 | MQTT + TLS | your EMQX Serverless, port `8883` | yes, server checked | yes |
 
-From Lab 7 you need the **DHT11**: **unplug USB**, then wire DATA → GPIO 4, + → 3V3, − → GND ([hardware](hardware.md#wiring)). Install the **DHT sensor library** by Adafruit (it asks to install *Adafruit Unified Sensor* too: say yes).
+From here on you need the **DHT11** you wired in Lab 5 (DATA → GPIO 4, + → 3V3, − → GND, [hardware](hardware.md#wiring)) and the **DHT sensor library** you installed then.
 
 ---
 
-## Lab 7: Send your readings to Node-RED (40 min)
+## Lab 8: Send your readings to Node-RED (40 min)
 
-📖 [Code explained, line by line](code/lab07.md)
+📖 [Code explained, line by line](code/lab08.md)
 
 **Node-RED first**
 
@@ -151,7 +151,7 @@ From Lab 7 you need the **DHT11**: **unplug USB**, then wire DATA → GPIO 4, + 
 
 **Then the ESP32**
 
-5. Open `firmware/lab07_http_post` and set:
+5. Open `firmware/lab08_http_post` and set:
 
    ```cpp
    #define WIFI_SSID     "IoT-Workshop"
@@ -164,29 +164,29 @@ From Lab 7 you need the **DHT11**: **unplug USB**, then wire DATA → GPIO 4, + 
 
 ESP32 or DHT11 not ready? Double-click the **Simulator (no hardware)** tab, set it to **Enabled**, deploy, then click **use HTTP**. Disable it again when your real board is online.
 
-✅ **Checkpoint 7:** the gauges on your phone move with your real readings.
+✅ **Checkpoint 8:** the gauges on your phone move with your real readings.
 
 ---
 
-## Lab 8: Control the LED by asking (20 min)
+## Lab 9: Control the LED by asking (20 min)
 
-📖 [Code explained, line by line](code/lab08.md)
+📖 [Code explained, line by line](code/lab09.md)
 
-1. Open `firmware/lab08_http_led_poll`, same Wi-Fi and `NODE_RED_URL`, upload.
+1. Open `firmware/lab09_http_led_poll`, same Wi-Fi and `NODE_RED_URL`, upload.
 2. Every 5 s the Serial Monitor shows `HTTP 200  LED should be: OFF`.
 3. Flip the **LED** switch on the dashboard and count the seconds until the LED follows. The switch itself moves only once the board has fetched the new state.
 
 Why can't Node-RED just tell the ESP32 right away? Your ESP32 sits behind the Wi-Fi router: nobody on the internet can open a connection to it. So it has to keep asking (**polling**). Faster polling means quicker reactions, but more data and battery wasted.
 
-✅ **Checkpoint 8:** the LED follows the dashboard switch, up to 5 seconds late.
+✅ **Checkpoint 9:** the LED follows the dashboard switch, up to 5 seconds late.
 
 ---
 
-## Lab 9: One open line to Node-RED (25 min)
+## Lab 10: One open line to Node-RED (25 min)
 
-📖 [Code explained, line by line](code/lab09.md)
+📖 [Code explained, line by line](code/lab10.md)
 
-1. Open `firmware/lab09_nodered_websocket`. Set the Wi-Fi and:
+1. Open `firmware/lab10_nodered_websocket`. Set the Wi-Fi and:
 
    ```cpp
    #define NODE_RED_HOST  "g05-red.onrender.com"   // the name only: no https://, no /
@@ -197,48 +197,48 @@ Why can't Node-RED just tell the ESP32 right away? Your ESP32 sits behind the Wi
 
 The ESP32 opened the connection (so the router lets it through), and it stays open: now Node-RED can talk first. This is Lab 4's idea, through the internet.
 
-✅ **Checkpoint 9:** readings still reach the gauges, and the switch reaches the LED instantly.
+✅ **Checkpoint 10:** readings still reach the gauges, and the switch reaches the LED instantly.
 
 ---
 
-## Lab 10: Publish over MQTT (25 min)
+## Lab 11: Publish over MQTT (25 min)
 
-📖 [Code explained, line by line](code/lab10.md)
+📖 [Code explained, line by line](code/lab11.md)
 
 1. **Watch first.** On the projector, the live client subscribes to `ws/#` on the public broker.
 2. **Tools → Manage Libraries**, install **PubSubClient** by Nick O'Leary.
-3. Open `firmware/lab10_mqtt_publish`. Set the Wi-Fi and your group in `TOPIC`, e.g. `ws/g05/sensors`.
+3. Open `firmware/lab11_mqtt_publish`. Set the Wi-Fi and your group in `TOPIC`, e.g. `ws/g05/sensors`.
 4. Upload. The Serial Monitor shows `MQTT connecting... connected`, then `Published {...}` every 5 s.
 5. In Node-RED, every MQTT node's topic starts with `ws/g01/`. Change `g01` to your group in all of them (Ctrl+F finds them). **Deploy.** The MQTT nodes show a green *connected* dot.
 6. Your dashboard updates, now through MQTT. Find your group on the projector too.
 
-✅ **Checkpoint 10:** your readings reach the dashboard over MQTT, and the whole room can see them on the projector.
+✅ **Checkpoint 11:** your readings reach the dashboard over MQTT, and the whole room can see them on the projector.
 
-That last part is the problem: port 1883 is plain text, and a public broker lets anyone subscribe. Lab 12 fixes it.
+That last part is the problem: port 1883 is plain text, and a public broker lets anyone subscribe. Lab 13 fixes it.
 
 ---
 
-## Lab 11: Control it from anywhere (25 min)
+## Lab 12: Control it from anywhere (25 min)
 
-📖 [Code explained, line by line](code/lab11.md)
+📖 [Code explained, line by line](code/lab12.md)
 
-1. Open `firmware/lab11_mqtt_pubsub`. Set the Wi-Fi and your group in the three topics (`sensors`, `led/set`, `led/state`).
-2. Upload, then flip the dashboard **LED** switch. The board follows **instantly**. Compare with Lab 8.
+1. Open `firmware/lab12_mqtt_pubsub`. Set the Wi-Fi and your group in the three topics (`sensors`, `led/set`, `led/state`).
+2. Upload, then flip the dashboard **LED** switch. The board follows **instantly**. Compare with Lab 9.
 3. The board reports back on `led/state`, and only then does the switch move. Unplug the board and flip the switch: it can't change, so it never lies about the real LED.
 
 The ESP32 **subscribes** to `led/set`. The broker pushes every message on that topic to it the moment the dashboard publishes it.
 
-✅ **Checkpoint 11:** the switch reaches the LED instantly, and always shows the board's real state.
+✅ **Checkpoint 12:** the switch reaches the LED instantly, and always shows the board's real state.
 
 ---
 
-## Lab 12: Secure it, TLS and a login (30 min)
+## Lab 13: Secure it, TLS and a login (30 min)
 
-📖 [Code explained, line by line](code/lab12.md)
+📖 [Code explained, line by line](code/lab13.md)
 
 You need your EMQX Serverless details from [setup](student-setup.md#step-2-emqx-serverless-mqtt-broker-one-per-group): the address and the `esp32` and `nodered` passwords.
 
-1. **ESP32.** Open `firmware/lab12_mqtt_tls`. It's Lab 11 with the changes marked `NEW`. Set:
+1. **ESP32.** Open `firmware/lab13_mqtt_tls`. It's Lab 12 with the changes marked `NEW`. Set:
 
    ```cpp
    #define MQTT_HOST    "abc12345.ala.asia-southeast1.emqxsl.com"   // EMQX Overview
@@ -246,7 +246,7 @@ You need your EMQX Serverless details from [setup](student-setup.md#step-2-emqx-
    #define MQTT_PASS    "........"
    ```
 
-   and the Wi-Fi and topics as in Lab 11. Upload. The board now checks the broker's certificate (`ca_cert.h`) and logs in.
+   and the Wi-Fi and topics as in Lab 12. Upload. The board now checks the broker's certificate (`ca_cert.h`) and logs in.
 
 2. **Node-RED.** Double-click any purple MQTT node, then the ✏️ next to **Server = MQTT broker**:
    - **Connection** tab: Server = your EMQX address, Port = `8883`, **Use TLS** ticked (TLS config = *System CAs*)
@@ -257,24 +257,24 @@ You need your EMQX Serverless details from [setup](student-setup.md#step-2-emqx-
 
 If the Serial Monitor shows `failed, state -2`: network or TLS problem (check the address). `state 4`: wrong password. `state 5`: user not allowed.
 
-✅ **Checkpoint 12:** dashboard and LED work through your own broker, and your group is gone from the public one.
+✅ **Checkpoint 13:** dashboard and LED work through your own broker, and your group is gone from the public one.
 
 ---
 
 ## AI labs
 
-AI can run in the cloud (a big model reached over HTTP), in the browser, or on the chip itself (TinyML). Lab 13 uses the cloud, Lab 14 the chip.
+AI can run in the cloud (a big model reached over HTTP), in the browser, or on the chip itself (TinyML). Lab 14 uses the cloud, Lab 15 the chip.
 
-## Lab 13: Ask your device (30 min)
+## Lab 14: Ask your device (30 min)
 
 A chat box on your dashboard. Each question goes to an AI model (Groq) together with your latest reading and the LED state. The AI can answer in words, or call the tool `set_led`, which Node-RED turns into `led/set` for your ESP32.
 
 1. Get a free API key at <https://console.groq.com/keys> (sign in with Google, **Create API key**, copy it).
 2. In Node-RED open the **AI** tab (it is in `starter-flow.json`). Double-click the tab, **Environment variables**, set `GROQ_API_KEY` to your key (type: credential), **Done**, **Deploy**.
-3. Your ESP32 runs Lab 11 or Lab 12, so readings arrive on `ws/<group>/sensors` and the LED listens on `led/set`.
+3. Your ESP32 runs Lab 12 or Lab 13, so readings arrive on `ws/<group>/sensors` and the LED listens on `led/set`.
 4. Open `/dashboard`: the **Ask your device (AI)** card. Try *"How is the room?"*, *"It's dark, switch on the light"*, *"Switch everything off"*.
 
-Look inside: **ask the AI** builds the request (a system prompt with your reading, the last few chat turns, and the `set_led` tool). **Groq** is a plain `http request` node, like the ESP32's POST in Lab 7. **read the answer** publishes `led/set` when the AI used the tool, then asks the AI for its final words.
+Look inside: **ask the AI** builds the request (a system prompt with your reading, the last few chat turns, and the `set_led` tool). **Groq** is a plain `http request` node, like the ESP32's POST in Lab 8. **read the answer** publishes `led/set` when the AI used the tool, then asks the AI for its final words.
 
 | Problem | Fix |
 |---|---|
@@ -283,20 +283,20 @@ Look inside: **ask the AI** builds the request (a system prompt with your readin
 | "HTTP 429" | Too many questions in a minute: wait a little |
 | The AI says the device is offline | No reading in a while: check the ESP32 and the topic's group id |
 
-✅ **Checkpoint 13:** you asked in plain English and the AI switched your LED.
+✅ **Checkpoint 14:** you asked in plain English and the AI switched your LED.
 
-## Lab 14: Teach your ESP32 gestures, TinyML (45 min)
+## Lab 15: Teach your ESP32 gestures, TinyML (45 min)
 
-📖 [Code explained, line by line](code/lab14.md)
+📖 [Code explained, line by line](code/lab15.md)
 
 The ESP32 learns to recognise what your hand does over the light sensor: *idle*, *covered*, *waving*, *torch*. You collect examples, the browser trains a small neural network, and the ESP32 then runs that network by itself, with no Wi-Fi.
 
-1. Wire the light sensor: LDR from 3V3 to GPIO 34, 10 kΩ from GPIO 34 to GND ([hardware](hardware.md#wiring)). Upload `firmware/lab14_tinyml_collect`. Close the Serial Monitor.
+1. Wire the light sensor: LDR from 3V3 to GPIO 34, 10 kΩ from GPIO 34 to GND ([hardware](hardware.md#wiring)). Upload `firmware/lab15_tinyml_collect`. Close the Serial Monitor.
 2. Open the **TinyML Trainer** in Chrome or Edge on a laptop: <https://utils.elabins.com/iot-workshop/tinyml/>. Press **Connect ESP32** and pick the board's port. The live chart should move when you cover the sensor.
 3. For each gesture press **Record 3 s** and do it. Repeat 3 or 4 times per gesture, slightly differently each time, until every gesture has 30+ examples.
 4. **Train the model.** Test accuracy should be above 90 %. If it isn't, record more varied examples.
 5. Try the gestures again: the bars show the live guess.
-6. Choose which gesture lights the LED, **Download sketch**, upload `lab14_tinyml_model.ino`, open the Serial Monitor at 115200.
+6. Choose which gesture lights the LED, **Download sketch**, upload `lab15_tinyml_model.ino`, open the Serial Monitor at 115200.
 7. Unplug the Wi-Fi router (or walk away from it). It keeps working: the model is on the chip.
 
 How it works: every second of readings (20 values) becomes 4 numbers (average, spread, min, max). The network has 4 inputs, 8 hidden neurons and one output per gesture: 76 numbers in total, copied into the sketch as C arrays. The ESP32 multiplies and adds them 4 times a second.
@@ -305,10 +305,10 @@ How it works: every second of readings (20 values) becomes 4 numbers (average, s
 |---|---|
 | Connect is greyed out | The browser has no Web Serial: use Chrome or Edge on a laptop |
 | "Failed to open serial port" | The Arduino Serial Monitor is still open: close it |
-| The chart is flat | Light sensor not on GPIO 34, or `lab14_tinyml_collect` not uploaded |
+| The chart is flat | Light sensor not on GPIO 34, or `lab15_tinyml_collect` not uploaded |
 | Two gestures get mixed up | Record more examples of both, more differently, and train again |
 
-✅ **Checkpoint 14:** the Serial Monitor names your gesture and the LED lights when you wave, with no internet.
+✅ **Checkpoint 15:** the Serial Monitor names your gesture and the LED lights when you wave, with no internet.
 
 ---
 

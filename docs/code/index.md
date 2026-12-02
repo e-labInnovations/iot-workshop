@@ -12,17 +12,17 @@ You don't need to know C++. Start with **[How an Arduino sketch works](#how-an-a
 | 2 | [lab02_wifi_scan](lab02.md) | Lists the Wi-Fi networks around you | The Wi-Fi radio, signal strength |
 | 3 | [lab03_ap_webserver](lab03.md) | Makes its own Wi-Fi and serves an ON/OFF web page | Access point, web server, routes |
 | 4 | [lab04_ap_websocket](lab04.md) | Same page, but live over a WebSocket | WebSocket server, events, broadcast |
-| 4.1 | [lab04_1_dht_graph](lab04-1.md) | Bonus: live temperature/humidity graph on the hotspot | DHT11, JSON over WebSocket, `<canvas>` graph |
-| 5 | [lab05_station](lab05.md) | Joins the workshop Wi-Fi | Station mode, IP address |
-| 6 | [lab06_station_ap](lab06.md) | Joins Wi-Fi and keeps its own hotspot | Two Wi-Fi modes at once |
-| 7 | [lab07_http_post](lab07.md) | Sends temperature and humidity to Node-RED | DHT11 sensor, JSON, HTTPS POST |
-| 8 | [lab08_http_led_poll](lab08.md) | Asks Node-RED for the LED state every 5 s | HTTPS GET, polling |
-| 9 | [lab09_nodered_websocket](lab09.md) | One open line to Node-RED, both directions | WebSocket client, `wss://`, `millis()` |
-| 10 | [lab10_mqtt_publish](lab10.md) | Publishes readings to an MQTT broker | MQTT client, topics, publish |
-| 11 | [lab11_mqtt_pubsub](lab11.md) | Also receives LED commands over MQTT | Subscribe, callback, retained messages |
-| 12 | [lab12_mqtt_tls](lab12.md) | Lab 11 with encryption and a login | TLS, certificates, username/password |
-| 13 | (no new sketch) | AI chat in Node-RED switches the LED | Uses Lab 11 or 12 unchanged |
-| 14 | [lab14_tinyml_collect + model](lab14.md) | Streams light readings, then runs your trained model | Analog input, a neural network in C |
+| 5 | [lab05_dht_graph](lab05.md) | Live temperature/humidity graph on the hotspot | DHT11, JSON over WebSocket, `<canvas>` graph |
+| 6 | [lab06_station](lab06.md) | Joins the workshop Wi-Fi | Station mode, IP address |
+| 7 | [lab07_station_ap](lab07.md) | Joins Wi-Fi and keeps its own hotspot | Two Wi-Fi modes at once |
+| 8 | [lab08_http_post](lab08.md) | Sends temperature and humidity to Node-RED | DHT11 sensor, JSON, HTTPS POST |
+| 9 | [lab09_http_led_poll](lab09.md) | Asks Node-RED for the LED state every 5 s | HTTPS GET, polling |
+| 10 | [lab10_nodered_websocket](lab10.md) | One open line to Node-RED, both directions | WebSocket client, `wss://`, `millis()` |
+| 11 | [lab11_mqtt_publish](lab11.md) | Publishes readings to an MQTT broker | MQTT client, topics, publish |
+| 12 | [lab12_mqtt_pubsub](lab12.md) | Also receives LED commands over MQTT | Subscribe, callback, retained messages |
+| 13 | [lab13_mqtt_tls](lab13.md) | Lab 12 with encryption and a login | TLS, certificates, username/password |
+| 14 | (no new sketch) | AI chat in Node-RED switches the LED | Uses Lab 12 or 13 unchanged |
+| 15 | [lab15_tinyml_collect + model](lab15.md) | Streams light readings, then runs your trained model | Analog input, a neural network in C |
 | demo | [ai_cam_stream](ai-cam.md) | ESP32-CAM sends live video to Node-RED | Camera, binary WebSocket frames |
 
 **Next steps:** [Libraries and examples](libraries.md): authors, GitHub links, and the ready-made examples in **File → Examples** worth trying after each lab.
@@ -53,7 +53,7 @@ So every sketch has two functions:
 | `int`, `float`, `bool` | Whole number, decimal number, true/false. | `int count = 0;` |
 | `String` | Arduino's text type. You can join text with `+`. | `"esp32-" + String(42)` |
 | `char*`, `const char[]` | Plain C text: a row of characters ending with a hidden 0. Many libraries want this form; `myString.c_str()` converts a `String` to it. | `mqtt.publish(TOPIC, json.c_str())` |
-| `R"rawliteral( ... )rawliteral"` | A **raw string**: multi-line text (like a whole HTML page) where quotes don't need escaping. The word `rawliteral` is just a marker; any word works. | the web pages in Labs 3, 4, 6 |
+| `R"rawliteral( ... )rawliteral"` | A **raw string**: multi-line text (like a whole HTML page) where quotes don't need escaping. The word `rawliteral` is just a marker; any word works. | the web pages in Labs 3, 4, 7 |
 | `Type name(args);` at the top | Creates an **object** that lives for the whole program, like a web server or a sensor. | `WebServer server(80);` |
 | `object.function()` | Asks that object to do something. | `server.begin();` |
 | `void name() { ... }` | Defines your own function. `void` = it returns nothing. | `void handleRoot() { ... }` |
@@ -76,7 +76,7 @@ These are built into the ESP32 Arduino core, no `#include` needed:
 | `digitalWrite(pin, HIGH / LOW)` | Puts 3.3 V (HIGH) or 0 V (LOW) on an output pin. |
 | `analogRead(pin)` | Measures the voltage on a pin: 0 (0 V) to 4095 (3.3 V). |
 | `delay(ms)` | Waits. The board does nothing else meanwhile. |
-| `millis()` | Milliseconds since the board started. Used to do something every N ms **without** stopping (Labs 9, 11, 12). |
+| `millis()` | Milliseconds since the board started. Used to do something every N ms **without** stopping (Labs 10, 12, 13). |
 
 ## The libraries
 
@@ -84,14 +84,14 @@ Full details, versions and the ready-made examples that come with each one: **[L
 
 | Library | `#include` | Author | GitHub | Get it | Labs |
 |---|---|---|---|---|---|
-| WiFi | `<WiFi.h>` | Espressif (Hristo Gochkov) | [arduino-esp32/WiFi](https://github.com/espressif/arduino-esp32/tree/master/libraries/WiFi) | Built into the ESP32 core | 2 to 12, demo |
-| WebServer | `<WebServer.h>` | Espressif (Ivan Grokhotkov) | [arduino-esp32/WebServer](https://github.com/espressif/arduino-esp32/tree/master/libraries/WebServer) | Built in | 3, 4, 6 |
-| WiFiClientSecure | `<WiFiClientSecure.h>` | Espressif (Evandro Luis Copercini) | [arduino-esp32/NetworkClientSecure](https://github.com/espressif/arduino-esp32/tree/master/libraries/NetworkClientSecure) | Built in | 7, 8, 12 |
-| HTTPClient | `<HTTPClient.h>` | Espressif (Markus Sattler) | [arduino-esp32/HTTPClient](https://github.com/espressif/arduino-esp32/tree/master/libraries/HTTPClient) | Built in | 7, 8 |
-| WebSockets | `<WebSocketsServer.h>`, `<WebSocketsClient.h>` | Markus Sattler | [Links2004/arduinoWebSockets](https://github.com/Links2004/arduinoWebSockets) | Library Manager: *WebSockets* by Markus Sattler | 4, 9, demo |
-| DHT sensor library | `<DHT.h>` | Adafruit | [adafruit/DHT-sensor-library](https://github.com/adafruit/DHT-sensor-library) | Library Manager: *DHT sensor library* | 7, 9 to 12 |
-| Adafruit Unified Sensor | (used by `DHT.h`) | Adafruit | [adafruit/Adafruit_Sensor](https://github.com/adafruit/Adafruit_Sensor) | Library Manager: *Adafruit Unified Sensor* | 7, 9 to 12 |
-| PubSubClient | `<PubSubClient.h>` | Nick O'Leary | [knolleary/pubsubclient](https://github.com/knolleary/pubsubclient) | Library Manager: *PubSubClient* by Nick O'Leary | 10 to 12 |
+| WiFi | `<WiFi.h>` | Espressif (Hristo Gochkov) | [arduino-esp32/WiFi](https://github.com/espressif/arduino-esp32/tree/master/libraries/WiFi) | Built into the ESP32 core | 2 to 13, demo |
+| WebServer | `<WebServer.h>` | Espressif (Ivan Grokhotkov) | [arduino-esp32/WebServer](https://github.com/espressif/arduino-esp32/tree/master/libraries/WebServer) | Built in | 3, 4, 5, 7 |
+| WiFiClientSecure | `<WiFiClientSecure.h>` | Espressif (Evandro Luis Copercini) | [arduino-esp32/NetworkClientSecure](https://github.com/espressif/arduino-esp32/tree/master/libraries/NetworkClientSecure) | Built in | 8, 9, 13 |
+| HTTPClient | `<HTTPClient.h>` | Espressif (Markus Sattler) | [arduino-esp32/HTTPClient](https://github.com/espressif/arduino-esp32/tree/master/libraries/HTTPClient) | Built in | 8, 9 |
+| WebSockets | `<WebSocketsServer.h>`, `<WebSocketsClient.h>` | Markus Sattler | [Links2004/arduinoWebSockets](https://github.com/Links2004/arduinoWebSockets) | Library Manager: *WebSockets* by Markus Sattler | 4, 5, 10, demo |
+| DHT sensor library | `<DHT.h>` | Adafruit | [adafruit/DHT-sensor-library](https://github.com/adafruit/DHT-sensor-library) | Library Manager: *DHT sensor library* | 5, 8, 10 to 13 |
+| Adafruit Unified Sensor | (used by `DHT.h`) | Adafruit | [adafruit/Adafruit_Sensor](https://github.com/adafruit/Adafruit_Sensor) | Library Manager: *Adafruit Unified Sensor* | 5, 8, 10 to 13 |
+| PubSubClient | `<PubSubClient.h>` | Nick O'Leary | [knolleary/pubsubclient](https://github.com/knolleary/pubsubclient) | Library Manager: *PubSubClient* by Nick O'Leary | 11 to 13 |
 | esp32-camera | `"esp_camera.h"` | Espressif | [espressif/esp32-camera](https://github.com/espressif/esp32-camera) | Built in | demo |
 
 The built-in ones come with the ESP32 core, [espressif/arduino-esp32](https://github.com/espressif/arduino-esp32). Install the other four once from **Tools → Manage Libraries** (see [Group setup](../student-setup.md)).
@@ -106,6 +106,6 @@ Almost every sketch starts with a few `#define` lines. Those are the **only** li
 | `AP_SSID` | `ESP32-g05` for group 5 (so groups don't clash) |
 | `NODE_RED_URL`, `NODE_RED_HOST` | Your Render app address |
 | `TOPIC...` | Change `g01` to your group number |
-| `MQTT_HOST`, `MQTT_USER`, `MQTT_PASS` | From your EMQX deployment (Lab 12) |
+| `MQTT_HOST`, `MQTT_USER`, `MQTT_PASS` | From your EMQX deployment (Lab 13) |
 
 [Lab guide](../lab-guide.md) · [Hardware & wiring](../hardware.md) · [Troubleshooting](../troubleshooting.md) · [All firmware on GitHub](https://github.com/e-labInnovations/iot-workshop/tree/main/firmware)

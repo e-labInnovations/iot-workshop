@@ -1,4 +1,4 @@
-// Lab 7: Send sensor readings to Node-RED over HTTP
+// Lab 8: Send sensor readings to Node-RED over HTTP
 //
 // Every 5 s:  POST https://<your-app>.onrender.com/api/sensors
 //             {"temperature":28.4,"humidity":61.0}

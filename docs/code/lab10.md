@@ -1,25 +1,16 @@
-# Lab 10 code: Publish over MQTT
+# Lab 10 code: One open line to Node-RED
 
-[← All sketches](./) · [Lab 10 steps](../lab-guide.md#lab-10-publish-over-mqtt-25-min) · [Source: `firmware/lab10_mqtt_publish`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab10_mqtt_publish/lab10_mqtt_publish.ino) · [Next: Lab 11 →](lab11.md)
+[← All sketches](./) · [Lab 10 steps](../lab-guide.md#lab-10-one-open-line-to-node-red-25-min) · [Source: `firmware/lab10_nodered_websocket`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab10_nodered_websocket/lab10_nodered_websocket.ino) · [Next: Lab 11 →](lab11.md)
 
-**What it does:** every 5 seconds, **publishes** the temperature and humidity to the public MQTT broker `broker.emqx.io` on the topic `ws/g01/sensors`. Node-RED (and anyone else) **subscribed** to that topic receives it.
+**What it does:** opens **one secure WebSocket** to Node-RED (`wss://your-app.onrender.com/ws/esp32`) and keeps it open. Sensor readings go **up** every 5 seconds; LED commands come **down** the moment you flip the dashboard switch. No more polling.
 
-**New ideas:** MQTT, broker, topic, publish, client ID, reconnecting, `c_str()`.
+**New ideas:** WebSocket *client* (Lab 4 was a server), `wss://` = WebSocket inside TLS, event callbacks, the `millis()` timer that doesn't block.
 
-## MQTT in one minute
+**Wiring:** DHT11 on GPIO 4, as in [Lab 8](lab08.md).
 
-In Labs 7 to 9 the ESP32 talked **directly** to Node-RED. MQTT puts a post office in the middle, the **broker**:
+## Why this fixes Lab 9
 
-```
-ESP32 ──publish "ws/g01/sensors"──▶ broker.emqx.io ──▶ everyone subscribed to "ws/g01/sensors"
-```
-
-- A **topic** is like an address on a letter: `ws/g01/sensors`. The `/` builds levels, like folders.
-- **Publish** = send a message to a topic. **Subscribe** = "send me everything on this topic".
-- The ESP32 doesn't know who listens, and Node-RED doesn't know who sends. They only both know the broker. Add a phone app or a second dashboard later and the ESP32 code doesn't change.
-- Both sides connect **out** to the broker, so the router's NAT is no problem ([Lab 8](lab08.md#why-polling)).
-
-`broker.emqx.io` is a free, **public** broker run by EMQ: no account, no password, and port **1883** is **not encrypted**. Anyone in the world can subscribe to `ws/#` and read your data. That is fine for a temperature reading, and it's exactly what [Lab 12](lab12.md) fixes.
+The ESP32 still makes the connection (outward, so the router's NAT allows it, see [Lab 9](lab09.md#why-polling)). But instead of closing it after each question, it keeps it open. Since the line is already open, Node-RED can now **push** a message down it whenever it wants. Push is instant and only sends when something happens.
 
 ## Libraries
 
@@ -27,50 +18,49 @@ Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
 
 | `#include` | Comes from | Why we need it |
 |---|---|---|
-| `<WiFi.h>` | ESP32 core (built in) | Joins the Wi-Fi. Also provides `WiFiClient`, a plain (unencrypted) TCP connection. |
-| `<PubSubClient.h>` | Install: *PubSubClient* by Nick O'Leary | Speaks the **MQTT** protocol: connect to a broker, publish, subscribe, keep-alive pings. It needs a network connection to talk through, so we give it a `WiFiClient`. |
-| `<DHT.h>` | Install: *DHT sensor library* by Adafruit | Reads the DHT11, as in [Lab 7](lab07.md). |
-
-Same pattern as Lab 7: a connection object (`WiFiClient`) plus a protocol library on top (`PubSubClient`, where Lab 7 used `HTTPClient`).
+| `<WiFi.h>` | ESP32 core (built in) | Joins the workshop Wi-Fi. |
+| `<WebSocketsClient.h>` | Install: *WebSockets* by Markus Sattler (same library as Lab 4) | The WebSocket **client**: connects out to a server, does the HTTP "Upgrade" handshake, keeps the line alive, reconnects if it drops, and calls your function when a message arrives. With `beginSSL` it also handles the TLS encryption itself, so no separate `WiFiClientSecure` is needed. |
+| `<DHT.h>` | Install: *DHT sensor library* by Adafruit | Reads the DHT11, as in Lab 8. |
 
 ## The whole sketch
 
 ```cpp
-// Lab 10: Publish sensor readings over MQTT
+// Lab 10: One WebSocket to Node-RED: sensors go up, LED commands come down
 //
-// Broker: broker.emqx.io, port 1883 (public, no password, NOT encrypted)
-// Topic:  ws/<group>/sensors
+// The ESP32 opens   wss://<your-app>.onrender.com/ws/esp32   and keeps it open.
+// No more polling: the dashboard switch reaches the LED instantly.
 //
-// Libraries: "PubSubClient" by Nick O'Leary, "DHT sensor library" by Adafruit
+// Libraries: "WebSockets" by Markus Sattler, "DHT sensor library" by Adafruit
 
 #include <WiFi.h>
-#include <PubSubClient.h>
+#include <WebSocketsClient.h>
 #include <DHT.h>
 
-#define WIFI_SSID  "IoT-Workshop"
-#define WIFI_PASS  "change-me"
-#define TOPIC      "ws/g01/sensors"      // change g01 to your group
+#define WIFI_SSID      "IoT-Workshop"
+#define WIFI_PASS      "change-me"
+#define NODE_RED_HOST  "your-app.onrender.com"   // host name only: no https://, no /
+#define LED_PIN        2
 
 DHT dht(4, DHT11);
-WiFiClient net;
-PubSubClient mqtt(net);
+WebSocketsClient webSocket;
+unsigned long lastSend = 0;
 
-void connectMqtt() {
-  while (!mqtt.connected()) {
-    Serial.print("MQTT connecting... ");
-    String clientId = "esp32-" + String(random(100000));
-    if (mqtt.connect(clientId.c_str())) {
-      Serial.println("connected");
-    } else {
-      Serial.print("failed, state ");
-      Serial.println(mqtt.state());
-      delay(2000);
-    }
+// Called when Node-RED sends something
+void onWebSocket(WStype_t type, uint8_t* payload, size_t length) {
+  if (type == WStype_CONNECTED) Serial.println("WebSocket connected");
+  if (type == WStype_DISCONNECTED) Serial.println("WebSocket disconnected");
+
+  if (type == WStype_TEXT) {
+    Serial.printf("Node-RED says: %s\n", payload);
+    if (strcmp((char*)payload, "ON") == 0) digitalWrite(LED_PIN, HIGH);
+    if (strcmp((char*)payload, "OFF") == 0) digitalWrite(LED_PIN, LOW);
+    webSocket.sendTXT(payload, length);   // report back, so the dashboard switch moves
   }
 }
 
 void setup() {
   Serial.begin(115200);
+  pinMode(LED_PIN, OUTPUT);
   dht.begin();
 
   WiFi.begin(WIFI_SSID, WIFI_PASS);
@@ -80,22 +70,24 @@ void setup() {
   }
   Serial.println(" Wi-Fi connected");
 
-  mqtt.setServer("broker.emqx.io", 1883);
+  webSocket.beginSSL(NODE_RED_HOST, 443, "/ws/esp32");
+  webSocket.onEvent(onWebSocket);
+  webSocket.setReconnectInterval(5000);
 }
 
 void loop() {
-  connectMqtt();
-  mqtt.loop();
+  webSocket.loop();   // keep the connection alive and receive messages
 
-  float t = dht.readTemperature();
-  float h = dht.readHumidity();
-  if (!isnan(t) && !isnan(h)) {
-    String json = "{\"temperature\":" + String(t) + ",\"humidity\":" + String(h) + "}";
-    mqtt.publish(TOPIC, json.c_str());
-    Serial.println("Published " + json);
+  if (millis() - lastSend > 5000) {
+    lastSend = millis();
+    float t = dht.readTemperature();
+    float h = dht.readHumidity();
+    if (!isnan(t) && !isnan(h)) {
+      String json = "{\"temperature\":" + String(t) + ",\"humidity\":" + String(h) + "}";
+      webSocket.sendTXT(json);
+      Serial.println("Sent " + json);
+    }
   }
-
-  delay(5000);
 }
 ```
 
@@ -105,24 +97,30 @@ void loop() {
 
 ```cpp
 #include <WiFi.h>
-#include <PubSubClient.h>
+#include <WebSocketsClient.h>
 #include <DHT.h>
 ```
 
-Wi-Fi, MQTT, sensor.
+Wi-Fi, the WebSocket client, and the sensor.
 
 ```cpp
-#define WIFI_SSID  "IoT-Workshop"
-#define WIFI_PASS  "change-me"
+#define WIFI_SSID      "IoT-Workshop"
+#define WIFI_PASS      "change-me"
 ```
 
 Workshop Wi-Fi details.
 
 ```cpp
-#define TOPIC      "ws/g01/sensors"      // change g01 to your group
+#define NODE_RED_HOST  "your-app.onrender.com"   // host name only: no https://, no /
 ```
 
-The topic we publish to. **Change `g01` to your group** (`g05` for group 5). Everyone shares one public broker, so if two groups use the same topic their readings get mixed on each other's dashboards.
+Unlike Lab 8, this is only the **host name**. The library asks for the host, port and path separately (see `beginSSL` below), so `https://` or a trailing `/` here would break it.
+
+```cpp
+#define LED_PIN        2
+```
+
+The on-board LED.
 
 ### Global objects
 
@@ -130,84 +128,74 @@ The topic we publish to. **Change `g01` to your group** (`g05` for group 5). Eve
 DHT dht(4, DHT11);
 ```
 
-The DHT11 on GPIO 4.
+The DHT11 on GPIO 4, as in Lab 8.
 
 ```cpp
-WiFiClient net;
+WebSocketsClient webSocket;
 ```
 
-A plain TCP connection: the "tube" MQTT will travel through. Plain, because port 1883 is unencrypted. (Lab 12 swaps this one line for `WiFiClientSecure`.)
+The WebSocket client object. Created once; it holds the open connection for the whole run.
 
 ```cpp
-PubSubClient mqtt(net);
+unsigned long lastSend = 0;
 ```
 
-The MQTT client, told to use `net` for its connection.
+Remembers **when** we last sent a reading, in milliseconds. `unsigned long` is a big whole number that can't be negative, the same type `millis()` returns. Using any other type here causes bugs after a while.
 
-### `connectMqtt()`: connect, and keep trying
+### The event callback
 
 ```cpp
-void connectMqtt() {
-  while (!mqtt.connected()) {
+// Called when Node-RED sends something
+void onWebSocket(WStype_t type, uint8_t* payload, size_t length) {
 ```
 
-Our own helper function. `!` means "not": **while we are not connected**, keep trying. If we are already connected, the loop body never runs and the function returns immediately. That makes it safe to call at the start of every `loop()`.
+A **callback**: we never call it ourselves. We hand it to the library in `setup()`, and the library calls it whenever something happens on the connection. It receives:
+
+- `type`: what happened (`WStype_CONNECTED`, `WStype_DISCONNECTED`, `WStype_TEXT`, `WStype_BIN`, ...)
+- `payload`: the bytes of the message (`uint8_t*` = pointer to bytes)
+- `length`: how many bytes
+
+Compared with Lab 4's server callback, there is no `client` number: a client only has one connection, to the server.
 
 ```cpp
-    Serial.print("MQTT connecting... ");
+  if (type == WStype_CONNECTED) Serial.println("WebSocket connected");
+  if (type == WStype_DISCONNECTED) Serial.println("WebSocket disconnected");
 ```
 
-Progress message.
+Report when the line opens or drops. Very useful for debugging.
 
 ```cpp
-    String clientId = "esp32-" + String(random(100000));
+  if (type == WStype_TEXT) {
+    Serial.printf("Node-RED says: %s\n", payload);
 ```
 
-Every client connected to a broker needs a **unique client ID**. If two clients use the same ID, the broker kicks the older one off, and the two boards end up kicking each other off in a loop. Hundreds of people use this public broker, so we make a random one, like `esp32-48213`. `random(100000)` gives a number from 0 to 99999 (on the ESP32 it comes from the hardware random generator).
+A text message arrived. `printf` with `%s` prints it as text; `\n` is a new line.
 
 ```cpp
-    if (mqtt.connect(clientId.c_str())) {
-      Serial.println("connected");
+    if (strcmp((char*)payload, "ON") == 0) digitalWrite(LED_PIN, HIGH);
+    if (strcmp((char*)payload, "OFF") == 0) digitalWrite(LED_PIN, LOW);
 ```
 
-Tries to connect and returns `true` on success.
-
-`.c_str()` turns the Arduino `String` into a plain C string (`const char*`), which is what PubSubClient wants. Many libraries only accept that form.
+`payload` is plain C bytes, not an Arduino `String`, so `==` would compare memory addresses, not the text. `strcmp` (string compare) compares the text and returns **0 when equal**. `(char*)` tells the compiler to treat the bytes as characters. Same as [Lab 4](lab04.md).
 
 ```cpp
-    } else {
-      Serial.print("failed, state ");
-      Serial.println(mqtt.state());
-      delay(2000);
-    }
+    webSocket.sendTXT(payload, length);   // report back, so the dashboard switch moves
   }
 }
 ```
 
-If it failed, print the reason code from `mqtt.state()`, wait 2 s and go round the `while` again:
-
-| State | Name in the library | Usually means |
-|---|---|---|
-| `-4` | `MQTT_CONNECTION_TIMEOUT` | The broker stopped answering. |
-| `-3` | `MQTT_CONNECTION_LOST` | The connection broke. |
-| `-2` | `MQTT_CONNECT_FAILED` | Couldn't reach the broker at all: wrong address/port, no internet, a firewall blocking 1883, or (Lab 12) TLS failure. |
-| `-1` | `MQTT_DISCONNECTED` | Not connected yet. |
-| `0` | `MQTT_CONNECTED` | All good. |
-| `1` | `MQTT_CONNECT_BAD_PROTOCOL` | Broker doesn't speak this MQTT version. |
-| `2` | `MQTT_CONNECT_BAD_CLIENT_ID` | Client ID rejected. |
-| `3` | `MQTT_CONNECT_UNAVAILABLE` | Broker is busy or down. |
-| `4` | `MQTT_CONNECT_BAD_CREDENTIALS` | Wrong username/password (Lab 12). |
-| `5` | `MQTT_CONNECT_UNAUTHORIZED` | User not allowed (Lab 12). |
+Sends the same word back to Node-RED: "I did it, the LED is now ON". The dashboard uses this to show the LED's **real** state. If the ESP32 is offline, nothing comes back and the switch doesn't lie.
 
 ### `setup()`
 
 ```cpp
 void setup() {
   Serial.begin(115200);
+  pinMode(LED_PIN, OUTPUT);
   dht.begin();
 ```
 
-Serial Monitor and sensor.
+Serial Monitor, LED pin as output, sensor ready.
 
 ```cpp
   WiFi.begin(WIFI_SSID, WIFI_PASS);
@@ -218,80 +206,100 @@ Serial Monitor and sensor.
   Serial.println(" Wi-Fi connected");
 ```
 
-Join the Wi-Fi and wait. See [Lab 5](lab05.md).
+Join the Wi-Fi and wait. See [Lab 6](lab06.md).
 
 ```cpp
-  mqtt.setServer("broker.emqx.io", 1883);
+  webSocket.beginSSL(NODE_RED_HOST, 443, "/ws/esp32");
+```
+
+Tells the client where to connect:
+
+- `beginSSL` instead of `begin`: wrap the WebSocket in TLS. That's what makes it `wss://` (secure) instead of `ws://`. Render only accepts secure connections.
+- `443`: the standard port for HTTPS and `wss://`. (Lab 4's plain server used port 81.)
+- `"/ws/esp32"`: the **path**. In Node-RED, a *websocket in* node listens on exactly this path. The browser dashboard uses a different path, so the two don't mix.
+
+Like `setInsecure()` in Lab 8, this call doesn't check Render's certificate: encrypted, but no identity check.
+
+`beginSSL` doesn't connect yet. The connection happens inside `webSocket.loop()`.
+
+```cpp
+  webSocket.onEvent(onWebSocket);
+```
+
+Registers our callback function.
+
+```cpp
+  webSocket.setReconnectInterval(5000);
 }
 ```
 
-Which broker to use: host name and port. **1883** is the standard port for unencrypted MQTT (8883 is the encrypted one). This only stores the setting; the connection happens in `connectMqtt()`.
+If the connection fails or drops (Render restarts, Wi-Fi hiccup), try again every 5 seconds automatically.
 
 ### `loop()`
 
 ```cpp
 void loop() {
-  connectMqtt();
+  webSocket.loop();   // keep the connection alive and receive messages
 ```
 
-Make sure we're connected. Normally returns at once; after a Wi-Fi hiccup or broker restart, it reconnects.
+Gives the library a turn: connect or reconnect, read incoming data, answer pings, call `onWebSocket`. It must run **very often**. If `loop()` is stuck in a long `delay()`, messages pile up and the LED reacts late.
+
+### The non-blocking timer
 
 ```cpp
-  mqtt.loop();
+  if (millis() - lastSend > 5000) {
+    lastSend = millis();
 ```
 
-Gives PubSubClient its turn: send the keep-alive "ping" that tells the broker we're still here (every 15 s by default), and read anything incoming. This lab only publishes, but without regular `mqtt.loop()` calls the broker would eventually drop us. (Lab 11 needs it far more, to receive messages.)
+This is why we can't just write `delay(5000)` like Lab 8. A delay would freeze `webSocket.loop()` for 5 s and the LED would react late again.
+
+Instead, `loop()` runs thousands of times a second and each time asks: "has it been more than 5000 ms since the last send?" `millis()` is the time since power-on. When the answer is yes, we note the new time and send. The rest of the time we skip straight back to `webSocket.loop()`. Writing it as `millis() - lastSend` (not `millis() > lastSend + 5000`) keeps it working even when `millis()` wraps round to 0 after about 49 days.
 
 ```cpp
-  float t = dht.readTemperature();
-  float h = dht.readHumidity();
-  if (!isnan(t) && !isnan(h)) {
+    float t = dht.readTemperature();
+    float h = dht.readHumidity();
+    if (!isnan(t) && !isnan(h)) {
 ```
 
-Read the sensor and only continue if both values are real numbers ([Lab 7](lab07.md) explains `isnan`).
+Read the sensor. `!isnan(...)` = "is a real number". `&&` = "and". Only send if both readings are good (see [Lab 8](lab08.md) for NaN).
 
 ```cpp
-    String json = "{\"temperature\":" + String(t) + ",\"humidity\":" + String(h) + "}";
+      String json = "{\"temperature\":" + String(t) + ",\"humidity\":" + String(h) + "}";
 ```
 
-The same JSON as Labs 7 and 9. MQTT doesn't care what the message contains; we use JSON so Node-RED can read it easily.
+The same JSON text as Lab 8, with `\"` for the quotes inside.
 
 ```cpp
-    mqtt.publish(TOPIC, json.c_str());
-```
-
-Sends the message to the topic. Again `.c_str()` because PubSubClient wants a plain C string. PubSubClient's default maximum packet size is 256 bytes, plenty for this short message.
-
-```cpp
-    Serial.println("Published " + json);
+      webSocket.sendTXT(json);
+      Serial.println("Sent " + json);
+    }
   }
-
-  delay(5000);
 }
 ```
 
-Print it, then wait 5 s. A `delay` is acceptable here because we only send. In Lab 11 we also receive, so it switches to the `millis()` timer from [Lab 9](lab09.md).
+Send the JSON as a text message on the open line (no new connection, no headers: much lighter than an HTTP POST), and print it.
 
 ## On the Serial Monitor (115200 baud)
 
 ```
 ....... Wi-Fi connected
-MQTT connecting... connected
-Published {"temperature":28.40,"humidity":61.00}
-Published {"temperature":28.40,"humidity":60.00}
+WebSocket connected
+Sent {"temperature":28.40,"humidity":61.00}
+Node-RED says: ON
+Sent {"temperature":28.40,"humidity":61.00}
 ```
 
 ## Try this
 
-- Open an MQTT client on your phone or the live MQTT slide, connect to `broker.emqx.io`, subscribe to `ws/g01/sensors` (your group): your readings appear.
-- Subscribe to `ws/#` (`#` = everything below `ws/`): you see **every group's** data. Nothing stopped you. That's the problem Lab 12 solves.
-- Add a second topic: `mqtt.publish("ws/g01/uptime", String(millis() / 1000).c_str());`
+- Flip the dashboard switch and time it. Compare with Lab 9.
+- Change `5000` in the `millis()` check to `1000`: readings every second, and the LED still reacts instantly.
+- Add a `delay(3000)` at the end of `loop()` and see the LED become slow again. Then remove it.
 
 ## If it doesn't work
 
 | What you see | Why |
 |---|---|
-| `failed, state -2` over and over | Can't reach the broker: no internet on this Wi-Fi, or the network blocks port 1883 (some college networks do). Try a phone hotspot. |
-| Connected, but Node-RED shows nothing | Topic mismatch: check `g01` is your group, the same in the sketch and in Node-RED. Topics are case-sensitive. |
-| Another group's numbers on your dashboard | Both groups use the same topic. |
-| Connects, drops, connects again | Another board is using the same client ID (unlikely with the random one), or Wi-Fi signal is weak. |
+| Never `WebSocket connected` | `NODE_RED_HOST` has `https://` or a `/` in it, or Render is still waking up (wait a minute). |
+| Connects, then `disconnected` every few seconds | The Node-RED flow isn't deployed, or the path isn't `/ws/esp32`. |
+| `Sent ...` but the dashboard is empty | Wrong Render app: check the host name matches your dashboard's address. |
+| Switch flips back by itself | The ESP32 isn't connected, so no confirmation comes back. |

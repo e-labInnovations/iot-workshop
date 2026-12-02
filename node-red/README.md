@@ -26,7 +26,7 @@ Double-click any MQTT node, then the pencil next to **MQTT broker**:
 
 Deploy. Every MQTT node reconnects through the new broker; nothing else changes.
 
-## Lab 13: the AI tab
+## Lab 14: the AI tab
 
 The **AI** tab adds an *Ask your device (AI)* chat card to the dashboard. It needs a free Groq key: double-click the **AI** tab, **Environment variables**, `GROQ_API_KEY` (type credential), Deploy. It subscribes to the same `sensors` and `led/state` topics and can publish `led/set`. The function code and chat widget are in [`ai/`](ai/) for reading; `build_flow.py` copies them into the flow.
 
@@ -47,8 +47,8 @@ For the ESP32-CAM demo station. Import it **after** `starter-flow.json` (it adds
 | `POST /api/sensors` | ESP32 sends JSON (`{"temperature":27.5,"humidity":61,"light":40,"led":false,"rssi":-60,"uptime":12}`). Feeds the dashboard. Reply: `{"ok":true,"led":"ON"}`, the LED state the dashboard wants. Non-JSON gets `400`. |
 | `GET /api/led` | `ON` or `OFF` as plain text, for boards that poll instead of reading the POST reply |
 | `GET /api/sensors` | Last reading plus a timestamp. Open it in a phone browser. |
-| `GET /api/led` (fed back) | Each poll also moves the dashboard switch to the value the board just fetched, so students see the polling delay (Lab 8). |
-| WebSocket `/ws/esp32` | Lab 9: the board sends sensor JSON and gets `ON`/`OFF` the moment the switch is flipped; it echoes `ON`/`OFF` back to move the switch. Use `wss://<app>.onrender.com/ws/esp32`. |
+| `GET /api/led` (fed back) | Each poll also moves the dashboard switch to the value the board just fetched, so students see the polling delay (Lab 9). |
+| WebSocket `/ws/esp32` | Lab 10: the board sends sensor JSON and gets `ON`/`OFF` the moment the switch is flipped; it echoes `ON`/`OFF` back to move the switch. Use `wss://<app>.onrender.com/ws/esp32`. |
 
 The **Device** text shows `online (HTTP)` while posts arrive and `offline` after 30 s of silence. These endpoints have no login: anyone with the URL can post fake readings. That is the lead-in to MQTT with a username and password.
 

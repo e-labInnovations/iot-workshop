@@ -32,9 +32,9 @@ Each group's Node-RED keeps its flows in its own Docker volume. These editors ha
 
 ## Switch over on the day
 
-Labs 1 to 6 don't need the internet at all: run them as normal.
+Labs 1 to 7 don't need the internet at all: run them as normal.
 
-**Labs 7 and 8** (`lab07_http_post`, `lab08_http_led_poll`) use HTTPS. The Pi speaks plain HTTP, so change three lines:
+**Labs 8 and 9** (`lab08_http_post`, `lab09_http_led_poll`) use HTTPS. The Pi speaks plain HTTP, so change three lines:
 
 ```cpp
 #define NODE_RED_URL  "http://192.168.0.10:1805"   // 18NN, NN = group number
@@ -42,21 +42,21 @@ WiFiClient client;                                // was: WiFiClientSecure clien
 // client.setInsecure();                          // delete this line
 ```
 
-**Lab 9** (`lab09_nodered_websocket`): plain WebSocket instead of `wss://`:
+**Lab 10** (`lab10_nodered_websocket`): plain WebSocket instead of `wss://`:
 
 ```cpp
 #define NODE_RED_HOST  "192.168.0.10"
 webSocket.begin(NODE_RED_HOST, 1805, "/ws/esp32");  // was: beginSSL(NODE_RED_HOST, 443, ...)
 ```
 
-**Labs 10 and 11** (`lab10_mqtt_publish`, `lab11_mqtt_pubsub`): the Pi's broker instead of the public one:
+**Labs 11 and 12** (`lab11_mqtt_publish`, `lab12_mqtt_pubsub`): the Pi's broker instead of the public one:
 
 ```cpp
 #define WIFI_SSID   "IoT-Workshop"                // your router
 mqtt.setServer("192.168.0.10", 1883);            // was: "broker.emqx.io"
 ```
 
-**Lab 12** (TLS + login) and **Lab 13** (AI) need the internet. Offline, explain them on the slides, or demo them from your own phone hotspot. **Lab 14** (TinyML) works fully offline once the trainer page is open: save it (Ctrl+S) on each laptop beforehand.
+**Lab 13** (TLS + login) and **Lab 14** (AI) need the internet. Offline, explain them on the slides, or demo them from your own phone hotspot. **Lab 15** (TinyML) works fully offline once the trainer page is open: save it (Ctrl+S) on each laptop beforehand.
 
 **Node-RED** (each group's editor at `http://<pi-ip>:18NN`, where NN = group number):
 
@@ -67,7 +67,7 @@ mqtt.setServer("192.168.0.10", 1883);            // was: "broker.emqx.io"
 
 ## Partial outage: only port 8883 is blocked
 
-If students' laptops have internet (so Render works) but the ESP32s can't reach EMQX on 8883, the quickest fix is still your own router on mobile data. If only **1883** is blocked, run Labs 10 and 11 with Lab 12's sketch pointed at `broker.emqx.io` (port 8883, any username works there). If that's impossible, run the whole session on the Pi: the labs are identical.
+If students' laptops have internet (so Render works) but the ESP32s can't reach EMQX on 8883, the quickest fix is still your own router on mobile data. If only **1883** is blocked, run Labs 11 and 12 with Lab 13's sketch pointed at `broker.emqx.io` (port 8883, any username works there). If that's impossible, run the whole session on the Pi: the labs are identical.
 
 ## Using EMQX instead of Mosquitto (optional)
 

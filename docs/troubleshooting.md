@@ -27,7 +27,7 @@
 | Endless dots, network is in the scan | Check the password. If it worked a minute ago, press **EN** (reset): some routers briefly refuse a board that reconnects many times. Enterprise (username + password) and captive-portal networks don't work. |
 | Connects, then drops | Weak signal (RSSI below -80 dBm). Move closer to the router. |
 
-## Hotspot (Labs 3, 4, 6)
+## Hotspot (Labs 3, 4, 5, 7)
 
 | Symptom | Fix |
 |---|---|
@@ -35,7 +35,7 @@
 | Joined, but http://192.168.4.1 won't open | The phone left the hotspot because it has no internet: choose *stay connected*, or turn off mobile data. |
 | Lab 4: the second phone doesn't update | The **WebSockets** library isn't installed, or one phone is on a different network. |
 
-## HTTP (Labs 7, 8)
+## HTTP (Labs 8, 9)
 
 | Serial Monitor says | Fix |
 |---|---|
@@ -43,9 +43,9 @@
 | Negative codes only for the first minute | Render was asleep and is waking up (up to about 50 s). It recovers by itself. |
 | `HTTP 404` | The starter flow isn't deployed, or you changed the `http in` URL. Deploy, then check `GET /api/sensors` in a browser. |
 | `DHT11 read failed, check the wiring` | See *Sensors* above. Nothing is posted until the DHT11 reads. |
-| Lab 8: the LED never changes | Flip the dashboard switch, then wait for the next poll (5 s). `LED should be:` in the Serial Monitor shows what Node-RED answered. |
+| Lab 9: the LED never changes | Flip the dashboard switch, then wait for the next poll (5 s). `LED should be:` in the Serial Monitor shows what Node-RED answered. |
 
-## WebSocket to Node-RED (Lab 9)
+## WebSocket to Node-RED (Lab 10)
 
 | Symptom | Fix |
 |---|---|
@@ -54,13 +54,13 @@
 
 ## MQTT (`state=` in the Serial Monitor)
 
-Which settings belong to which lab: Labs 10 and 11 use `broker.emqx.io`, port `1883`, no login. Lab 12 uses your EMQX address, port `8883`, TLS, user `esp32`.
+Which settings belong to which lab: Labs 11 and 12 use `broker.emqx.io`, port `1883`, no login. Lab 13 uses your EMQX address, port `8883`, TLS, user `esp32`.
 
 
 | state | Meaning | Fix |
 |---|---|---|
 | `-4` | Timeout | Broker unreachable. Check `MQTT_HOST`. |
-| `-2` | Connect failed (network / TLS) | Wrong host or port; port **1883** or **8883** blocked by the network; in Lab 12, a wrong `MQTT_HOST` or a missing `ca_cert.h` next to the sketch. For a quick test replace `net.setCACert(EMQX_CA_CERT);` with `net.setInsecure();`: if that works, the problem is the certificate. |
+| `-2` | Connect failed (network / TLS) | Wrong host or port; port **1883** or **8883** blocked by the network; in Lab 13, a wrong `MQTT_HOST` or a missing `ca_cert.h` next to the sketch. For a quick test replace `net.setCACert(EMQX_CA_CERT);` with `net.setInsecure();`: if that works, the problem is the certificate. |
 | `-1` / `-3` | Disconnected / connection lost | Wi-Fi dropped, or another client took over your client id (see below). |
 | `4` | Bad username/password | Check `MQTT_USER`/`MQTT_PASS` against EMQX **Access Control → Authentication**. EMQX Serverless also answers `4` when `MQTT_USER` is empty (no login). |
 | `5` | Not authorised | An ACL rule denies you, or (other brokers) a login is required but `MQTT_USER` is empty. |
@@ -69,13 +69,13 @@ Which settings belong to which lab: Labs 10 and 11 use `broker.emqx.io`, port `1
 
 **Messages not arriving:** topics are case-sensitive and must match exactly. Subscribe to `ws/<group>/#` (the slides' live client or MQTTX for the public broker, the EMQX console Online Test for your own) to see everything your group publishes.
 
-**Someone else's data on your dashboard (Labs 10 and 11):** another client on the public broker uses the same group id. Use a more unique one in the topics (e.g. `ws/mec-g05/...`), in the firmware and in Node-RED.
+**Someone else's data on your dashboard (Labs 11 and 12):** another client on the public broker uses the same group id. Use a more unique one in the topics (e.g. `ws/mec-g05/...`), in the firmware and in Node-RED.
 
 ## Node-RED
 
 | Symptom | Fix |
 |---|---|
-| MQTT nodes show *connecting* (yellow) forever | Broker settings. Labs 10 and 11: server `broker.emqx.io`, port 1883, **Use TLS unticked**, no username. Lab 12: your EMQX address, port 8883, **Use TLS ticked**, username/password on the **Security** tab. Then Deploy again. |
+| MQTT nodes show *connecting* (yellow) forever | Broker settings. Labs 11 and 12: server `broker.emqx.io`, port 1883, **Use TLS unticked**, no username. Lab 13: your EMQX address, port 8883, **Use TLS ticked**, username/password on the **Security** tab. Then Deploy again. |
 | Nodes show *disconnected* every few seconds | Client id clash: clear the *Client ID* field in the broker config. |
 | Connected, but gauges don't move | Topic still says `ws/g01/...`. Change it to your group id in every MQTT node. Check the **debug** sidebar (🐞) for raw messages. |
 | `Unknown: ui-gauge` etc. after import | The dashboard isn't installed: **☰ → Manage palette → Install → @flowfuse/node-red-dashboard**. |

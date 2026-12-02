@@ -1,29 +1,22 @@
-# Lab 12 code: Secure it (MQTT over TLS + login)
+# Lab 12 code: Control it from anywhere (MQTT publish + subscribe)
 
-[← All sketches](./) · [Lab 12 steps](../lab-guide.md#lab-12-secure-it-tls-and-a-login-30-min) · [Source: `firmware/lab12_mqtt_tls`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab12_mqtt_tls/lab12_mqtt_tls.ino) · [Next: Lab 14 →](lab14.md)
+[← All sketches](./) · [Lab 12 steps](../lab-guide.md#lab-12-control-it-from-anywhere-25-min) · [Source: `firmware/lab12_mqtt_pubsub`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab12_mqtt_pubsub/lab12_mqtt_pubsub.ino) · [Next: Lab 13 →](lab13.md)
 
-**What it does:** exactly what [Lab 11](lab11.md) does (sensors up, LED commands down, LED state back), but now:
+**What it does:** sends temperature and humidity to the MQTT broker every 5 seconds (like Lab 11), and **also listens** for `ON` / `OFF` commands from the dashboard. When a command arrives it switches the LED and reports the LED's real state back, so the dashboard switch moves.
 
-1. the connection is **encrypted** (TLS), so nobody on the network can read it,
-2. the ESP32 **checks the broker's certificate**, so it can't be tricked into talking to a fake broker,
-3. it **logs in** with a username and password, so strangers can't publish to your LED.
+**New ideas:** subscribing to a topic, a callback that runs when a message arrives, retained messages, doing two things at once with `millis()` instead of `delay()`.
 
-**New ideas:** TLS, root certificates, `WiFiClientSecure`, port 8883, MQTT username/password.
+Lab 14 (the AI chat) uses **this sketch unchanged**: the AI tab in Node-RED simply publishes `ON` or `OFF` to the same `led/set` topic that the dashboard switch uses.
 
-## What changed from Lab 11
+## The three topics
 
-Only a handful of lines are new. Everything else is identical, which shows how little code security costs. The sketch marks them with `// NEW`.
-
-| Line | Lab 11 | Lab 12 | Why |
+| Topic | Direction | Payload | Who sends it |
 |---|---|---|---|
-| include | (none) | `#include <WiFiClientSecure.h>` | The encrypted connection type |
-| include | (none) | `#include "ca_cert.h"` | The broker's root certificate |
-| setting | `"broker.emqx.io"` | `#define MQTT_HOST "xxxxxxxx...emqxsl.com"` | Your own private broker instead of the public one |
-| setting | (none) | `#define MQTT_USER`, `#define MQTT_PASS` | The login you created in EMQX |
-| object | `WiFiClient net;` | `WiFiClientSecure net;` | Plain TCP becomes TLS-encrypted TCP |
-| connect | `mqtt.connect(clientId)` | `mqtt.connect(clientId, MQTT_USER, MQTT_PASS)` | Send the login |
-| setup | (none) | `net.setCACert(EMQX_CA_CERT);` | Check the broker's certificate |
-| setup | port `1883` | port `8883` | 8883 is the standard port for MQTT over TLS |
+| `ws/g01/sensors` | ESP32 → broker → Node-RED | `{"temperature":28.40,"humidity":61.00}` | the ESP32, every 5 s |
+| `ws/g01/led/set` | Node-RED → broker → ESP32 | `ON` or `OFF` | the dashboard switch (or the AI in Lab 14) |
+| `ws/g01/led/state` | ESP32 → broker → Node-RED | `ON` or `OFF` | the ESP32, after it really switched the LED |
+
+Why two LED topics? `led/set` is a **request** ("please turn on"). `led/state` is the **truth** ("I am on"). If the ESP32 is offline, the switch is flipped but nothing confirms it, and you can see that.
 
 ## Libraries
 
@@ -31,19 +24,16 @@ Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
 
 | `#include` | Comes from | Why we need it |
 |---|---|---|
-| `<WiFi.h>` | ESP32 core (built in) | Join the workshop Wi-Fi. |
-| `<WiFiClientSecure.h>` | ESP32 core (built in) | A TCP connection wrapped in TLS: encrypts everything and checks certificates. Same functions as `WiFiClient`, so PubSubClient can use it without knowing the difference. |
-| `<PubSubClient.h>` | Install: *PubSubClient* by Nick O'Leary | MQTT: connect, publish, subscribe. |
-| `<DHT.h>` | Install: *DHT sensor library* by Adafruit | Reads the DHT11 sensor. |
-| `"ca_cert.h"` | A file in this sketch's folder | Holds the root certificate as text. Quotes (not `<>`) mean "look next to the sketch". |
+| `<WiFi.h>` | ESP32 core (built in) | Join the workshop Wi-Fi. Also provides `WiFiClient`, a plain TCP connection. |
+| `<PubSubClient.h>` | Install: *PubSubClient* by Nick O'Leary | Speaks the MQTT protocol: connect, publish, subscribe, receive. It sends its bytes through the `WiFiClient` you give it. |
+| `<DHT.h>` | Install: *DHT sensor library* by Adafruit | Reads the DHT11 temperature/humidity sensor. |
 
 ## The whole sketch
 
 ```cpp
-// Lab 12: Lab 11, made secure: TLS encryption + username/password
+// Lab 12: Publish sensors AND subscribe to LED commands over MQTT
 //
-// Broker: your own EMQX Serverless deployment, port 8883 (TLS only)
-// Everything that changed from Lab 11 is marked NEW.
+// Broker: broker.emqx.io, port 1883 (public, no password, NOT encrypted)
 //   publishes   ws/<group>/sensors     every 5 s
 //   subscribes  ws/<group>/led/set     ON / OFF from the dashboard
 //   publishes   ws/<group>/led/state   the LED's real state, so the switch moves
@@ -51,23 +41,18 @@ Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
 // Libraries: "PubSubClient" by Nick O'Leary, "DHT sensor library" by Adafruit
 
 #include <WiFi.h>
-#include <WiFiClientSecure.h>   // NEW
 #include <PubSubClient.h>
 #include <DHT.h>
-#include "ca_cert.h"            // NEW: EMQX root certificate
 
 #define WIFI_SSID    "IoT-Workshop"
 #define WIFI_PASS    "change-me"
-#define MQTT_HOST    "xxxxxxxx.ala.asia-southeast1.emqxsl.com"   // NEW: EMQX Overview page
-#define MQTT_USER    "esp32"                                     // NEW: EMQX Authentication
-#define MQTT_PASS    "change-me"
 #define TOPIC_DATA   "ws/g01/sensors"      // change g01 to your group
 #define TOPIC_SET    "ws/g01/led/set"
 #define TOPIC_STATE  "ws/g01/led/state"
 #define LED_PIN      2
 
 DHT dht(4, DHT11);
-WiFiClientSecure net;    // NEW: encrypted connection
+WiFiClient net;
 PubSubClient mqtt(net);
 unsigned long lastSend = 0;
 
@@ -86,7 +71,7 @@ void connectMqtt() {
   while (!mqtt.connected()) {
     Serial.print("MQTT connecting... ");
     String clientId = "esp32-" + String(random(100000));
-    if (mqtt.connect(clientId.c_str(), MQTT_USER, MQTT_PASS)) {   // NEW: login
+    if (mqtt.connect(clientId.c_str())) {
       Serial.println("connected");
       mqtt.subscribe(TOPIC_SET);
     } else {
@@ -109,8 +94,7 @@ void setup() {
   }
   Serial.println(" Wi-Fi connected");
 
-  net.setCACert(EMQX_CA_CERT);       // NEW: check we really talk to our broker
-  mqtt.setServer(MQTT_HOST, 8883);    // NEW: TLS port
+  mqtt.setServer("broker.emqx.io", 1883);
   mqtt.setCallback(onMessage);
 }
 
@@ -131,58 +115,25 @@ void loop() {
 }
 ```
 
-## The second file: `ca_cert.h`
-
-```cpp
-// Root CA for EMQX Serverless (DigiCert Global Root G2, valid until 2038-01-15).
-// Same file as "emqxsl-ca.crt" on your deployment's Overview page
-// (https://assets.emqx.com/data/emqxsl-ca.crt). Public certificate, safe to commit.
-#pragma once
-
-static const char EMQX_CA_CERT[] PROGMEM = R"EOF(
------BEGIN CERTIFICATE-----
-MIIDjjCCAnagAwIBAgIQAzrx5qcRqaC7KGSxHQn65TANBgkqhkiG9w0BAQsFADBh
-...
------END CERTIFICATE-----
-)EOF";
-```
-
-**What is a root certificate?** When the ESP32 connects, the broker shows a certificate: "I am `xxxxxxxx.emqxsl.com`, and DigiCert vouches for me." A certificate is only worth something if you trust whoever signed it. The **root CA** (Certificate Authority) certificate is the one we decide to trust in advance. Here it is **DigiCert Global Root G2**, the authority that signs EMQX Serverless certificates; it is valid until 15 January 2038. With it, the ESP32 can check the broker's certificate chain and refuse anything not signed by DigiCert, such as an attacker pretending to be your broker.
-
-It's a **public** certificate (everyone gets the same one), so it is safe to put on GitHub. Your password is the secret, not this.
-
-- `#pragma once`: "include this file only once, even if two files ask for it". Prevents "defined twice" errors.
-- `static const char EMQX_CA_CERT[]`: a fixed piece of text named `EMQX_CA_CERT`. `const` = never changes; `static` = only visible in this sketch.
-- `PROGMEM`: "keep this in flash memory, not RAM". On the ESP32 constant data already lives in flash, so it's mostly a habit carried over from small Arduinos; it does no harm.
-- `R"EOF( ... )EOF"`: a raw string, like the web pages in Lab 3. The certificate's many lines are copied in exactly as they are. `EOF` is just the marker word.
-
 ## Line by line
-
-The lines that are the same as Lab 11 are explained in detail on the [Lab 11 page](lab11.md); here each gets a short note, and the new lines get the full story.
 
 ### Comments and libraries
 
 ```cpp
-// Lab 12: Lab 11, made secure: TLS encryption + username/password
+// Lab 12: Publish sensors AND subscribe to LED commands over MQTT
 // ...
+// Libraries: "PubSubClient" by Nick O'Leary, "DHT sensor library" by Adafruit
 ```
 
-Summary comment: your own broker, port 8883, the three topics.
+The header comment is a short summary of the topics and which libraries to install. The compiler ignores it.
 
 ```cpp
 #include <WiFi.h>
-#include <WiFiClientSecure.h>   // NEW
-```
-
-Wi-Fi as before, plus **`WiFiClientSecure`**: a connection that does the TLS handshake (agree on encryption keys, check the certificate) and then encrypts every byte in both directions.
-
-```cpp
 #include <PubSubClient.h>
 #include <DHT.h>
-#include "ca_cert.h"            // NEW: EMQX root certificate
 ```
 
-MQTT and the sensor as before, plus our certificate file. After this line the name `EMQX_CA_CERT` exists in the sketch.
+Bring in the three libraries from the table above.
 
 ### Settings
 
@@ -191,29 +142,21 @@ MQTT and the sensor as before, plus our certificate file. After this line the na
 #define WIFI_PASS    "change-me"
 ```
 
-Wi-Fi name and password.
-
-```cpp
-#define MQTT_HOST    "xxxxxxxx.ala.asia-southeast1.emqxsl.com"   // NEW: EMQX Overview page
-```
-
-The address of **your** EMQX Serverless deployment. Copy it from the deployment's Overview page in the EMQX console. Just the host name: no `mqtts://`, no port. It must match the name in the broker's certificate, which is another thing TLS checks.
-
-```cpp
-#define MQTT_USER    "esp32"                                     // NEW: EMQX Authentication
-#define MQTT_PASS    "change-me"
-```
-
-The username and password you created under **Access Control → Authentication** in EMQX. Over plain MQTT (port 1883) these would travel as readable text; that's why a login only makes sense together with TLS.
+The Wi-Fi name and password. Put in the real ones.
 
 ```cpp
 #define TOPIC_DATA   "ws/g01/sensors"      // change g01 to your group
 #define TOPIC_SET    "ws/g01/led/set"
 #define TOPIC_STATE  "ws/g01/led/state"
+```
+
+The three topic names. `broker.emqx.io` is shared by everyone on the internet, so each group uses its own `g01`, `g02`... part. Change **all three** to your group number, and use the same names in Node-RED.
+
+```cpp
 #define LED_PIN      2
 ```
 
-Same topics and LED as Lab 11. On a private broker no other group can see them, but keeping the same names means the Node-RED flow doesn't change.
+The on-board LED, as in Lab 1.
 
 ### Objects
 
@@ -221,57 +164,100 @@ Same topics and LED as Lab 11. On a private broker no other group can see them, 
 DHT dht(4, DHT11);
 ```
 
-DHT11 on GPIO 4.
+A sensor object: DATA pin on GPIO 4, sensor type DHT11.
 
 ```cpp
-WiFiClientSecure net;    // NEW: encrypted connection
+WiFiClient net;
 ```
 
-The one-word change that adds encryption: `WiFiClient` becomes `WiFiClientSecure`.
+A plain TCP connection over Wi-Fi. MQTT on port 1883 is **not encrypted**, so a plain `WiFiClient` is enough (Lab 13 swaps this for an encrypted one).
 
 ```cpp
 PubSubClient mqtt(net);
+```
+
+The MQTT client. We hand it `net`, and it sends all its MQTT bytes through that connection. PubSubClient doesn't know or care how the bytes travel; that's why Lab 13 can add encryption by changing only `net`.
+
+```cpp
 unsigned long lastSend = 0;
 ```
 
-The MQTT client, now sending through the secure connection. PubSubClient itself is unchanged; it just writes bytes, and `net` encrypts them. `lastSend` is the 5-second timer, as in Lab 11.
+Remembers **when** we last sent a reading, in milliseconds since power-on. `unsigned long` because `millis()` returns that type: a big, never-negative number.
 
 ### The callback: `onMessage()`
 
 ```cpp
+// Called when a message arrives on a subscribed topic
 void onMessage(char* topic, byte* payload, unsigned int length) {
+```
+
+This is a **callback**: we never call it ourselves. We give it to PubSubClient (with `setCallback`, below), and the library calls it every time a message arrives on a topic we subscribed to. PubSubClient requires exactly this shape:
+
+- `char* topic`: which topic the message came on (here always `ws/g01/led/set`).
+- `byte* payload`: where the message bytes are in memory.
+- `unsigned int length`: how many bytes the message has.
+
+```cpp
   String msg = "";
   for (int i = 0; i < length; i++) msg += (char)payload[i];
-  Serial.println("Received " + msg);
+```
 
+MQTT messages are raw bytes, not text. The payload is **not guaranteed to end with a 0 byte** (the marker C text needs to know where it ends), so we can't just treat `payload` as a string: we might read extra junk after the message. Instead we start with an empty `String` and add the bytes one by one, exactly `length` of them. `(char)` says "treat this byte as a character".
+
+```cpp
+  Serial.println("Received " + msg);
+```
+
+Shows the command on the Serial Monitor, e.g. `Received ON`.
+
+```cpp
   if (msg == "ON") digitalWrite(LED_PIN, HIGH);
   if (msg == "OFF") digitalWrite(LED_PIN, LOW);
+```
+
+Switch the LED. Anything other than exactly `ON` or `OFF` (for example `on` in lowercase) is ignored.
+
+```cpp
   mqtt.publish(TOPIC_STATE, msg.c_str(), true);   // retained: last state is kept
 }
 ```
 
-Unchanged from Lab 11: build the text from the bytes, switch the LED, publish the real state as a retained message.
+Report back on `led/state` so the dashboard switch shows the real state. Three arguments:
 
-### `connectMqtt()`
+- the topic,
+- the payload as C text (`.c_str()` converts the `String`),
+- `true` = **retained**. The broker keeps this last message on that topic. Anyone who subscribes later (a dashboard opened five minutes from now, Node-RED after a restart) gets `ON` or `OFF` immediately instead of waiting for the next change.
+
+### Connecting to the broker: `connectMqtt()`
 
 ```cpp
 void connectMqtt() {
   while (!mqtt.connected()) {
+```
+
+Keep trying until we are connected. If we are already connected, the loop body is skipped and the function returns at once, so it is cheap to call every loop.
+
+```cpp
     Serial.print("MQTT connecting... ");
     String clientId = "esp32-" + String(random(100000));
 ```
 
-Same as Lab 11: retry until connected, with a random client ID.
+Every MQTT client needs a **client ID**, and the broker kicks out an older client when a new one uses the same ID. On a public broker with hundreds of boards, a random ID like `esp32-48213` avoids fights.
 
 ```cpp
-    if (mqtt.connect(clientId.c_str(), MQTT_USER, MQTT_PASS)) {   // NEW: login
+    if (mqtt.connect(clientId.c_str())) {
+      Serial.println("connected");
 ```
 
-The `connect` function has a version that takes a username and password. They are sent inside the MQTT CONNECT packet, which now travels **inside** the encrypted TLS tunnel, so nobody can sniff them.
+Connect with that ID. `connect` returns `true` on success.
 
 ```cpp
-      Serial.println("connected");
       mqtt.subscribe(TOPIC_SET);
+```
+
+Tell the broker "send me every message on `ws/g01/led/set`". It's done **here, right after connecting**, on purpose: if Wi-Fi drops and we reconnect, the broker has forgotten our subscriptions, so we must subscribe again. Putting it inside the connect step means it happens after every reconnect automatically.
+
+```cpp
     } else {
       Serial.print("failed, state ");
       Serial.println(mqtt.state());
@@ -281,14 +267,7 @@ The `connect` function has a version that takes a username and password. They ar
 }
 ```
 
-Subscribe after every (re)connect, or print the failure code and retry in 2 s. The codes matter more now, because there are more ways to fail:
-
-| `state` | Meaning | Usual cause |
-|---|---|---|
-| `-2` | Couldn't connect at all | Wrong `MQTT_HOST`, port, no internet, or the **TLS check failed** (wrong certificate, or the board's clock/cert mismatch) |
-| `-4` | Broker didn't answer in time | Slow network |
-| `4` | Bad username or password | Typo in `MQTT_USER` / `MQTT_PASS`, or the user wasn't created in EMQX |
-| `5` | Not authorised | The user exists but an EMQX rule forbids it |
+If connecting failed, print the reason code and wait 2 s before trying again. Common codes: `-2` = couldn't reach the broker (Wi-Fi or address problem), `-4` = no answer in time.
 
 ### `setup()`
 
@@ -297,7 +276,11 @@ void setup() {
   Serial.begin(115200);
   pinMode(LED_PIN, OUTPUT);
   dht.begin();
+```
 
+Start the Serial Monitor, make GPIO 2 an output, start the sensor.
+
+```cpp
   WiFi.begin(WIFI_SSID, WIFI_PASS);
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);
@@ -306,42 +289,58 @@ void setup() {
   Serial.println(" Wi-Fi connected");
 ```
 
-Same as Lab 11: Serial, LED pin, sensor, Wi-Fi.
+Join the Wi-Fi and print a dot every half second until connected (same as Lab 6).
 
 ```cpp
-  net.setCACert(EMQX_CA_CERT);       // NEW: check we really talk to our broker
+  mqtt.setServer("broker.emqx.io", 1883);
 ```
 
-Give the secure connection the root certificate to trust. From now on the TLS handshake only succeeds if the broker's certificate chain leads back to DigiCert Global Root G2.
-
-Compare with **`setInsecure()`** used in Labs 7 to 9: that also encrypts, but accepts **any** certificate. Encrypted, yes, but you could be talking to an impostor. `setCACert` is the proper way: encrypted **and** verified.
-
-```cpp
-  mqtt.setServer(MQTT_HOST, 8883);    // NEW: TLS port
-```
-
-Your broker, port **8883**: the standard port for MQTT over TLS (1883 is plain MQTT). EMQX Serverless only accepts TLS connections.
+Which broker to use: EMQX's free public broker, port **1883** = plain, unencrypted MQTT. This only stores the address; the actual connection happens in `connectMqtt()`.
 
 ```cpp
   mqtt.setCallback(onMessage);
 }
 ```
 
-Register the callback, as in Lab 11.
+Register our callback: "when a message arrives, call `onMessage`".
 
 ### `loop()`
 
 ```cpp
 void loop() {
   connectMqtt();
-  mqtt.loop();      // must run often: this is where messages arrive
+```
 
+Make sure we're connected (reconnects if the connection dropped).
+
+```cpp
+  mqtt.loop();      // must run often: this is where messages arrive
+```
+
+The most important line for receiving. `mqtt.loop()` checks for incoming bytes and, if a full message arrived, calls `onMessage`. It also sends small "I'm still here" pings so the broker doesn't drop us. If `loop()` were stuck in a long `delay(5000)` like Lab 11, a dashboard click could wait up to 5 seconds. That is why this lab has **no `delay`** in `loop()`: `mqtt.loop()` runs thousands of times a second and commands arrive instantly.
+
+```cpp
   if (millis() - lastSend > 5000) {
     lastSend = millis();
+```
+
+But we still want to send readings only every 5 s. `millis()` is the time since power-on. "Now minus the last send time is more than 5000 ms" means 5 seconds have passed: remember the new time and send. Otherwise skip this block and go straight back to `mqtt.loop()`. This is the standard way to do something every N ms without blocking.
+
+```cpp
     float t = dht.readTemperature();
     float h = dht.readHumidity();
     if (!isnan(t) && !isnan(h)) {
+```
+
+Read the sensor. If a read fails the library returns `NaN` ("not a number"); `isnan` checks for that. We only send when both values are real numbers.
+
+```cpp
       String json = "{\"temperature\":" + String(t) + ",\"humidity\":" + String(h) + "}";
+```
+
+Build a JSON text such as `{"temperature":28.40,"humidity":61.00}`. `\"` is a quote character inside a C++ string.
+
+```cpp
       mqtt.publish(TOPIC_DATA, json.c_str());
       Serial.println("Published " + json);
     }
@@ -349,7 +348,7 @@ void loop() {
 }
 ```
 
-Identical to Lab 11: stay connected, let `mqtt.loop()` deliver messages, and every 5 s publish a reading. The encryption happens underneath, inside `net`; `loop()` doesn't need to know.
+Publish it to `ws/g01/sensors` (not retained: an old reading isn't useful later) and print it.
 
 ## On the Serial Monitor (115200 baud)
 
@@ -358,22 +357,22 @@ Identical to Lab 11: stay connected, let `mqtt.loop()` deliver messages, and eve
 MQTT connecting... connected
 Published {"temperature":28.40,"humidity":61.00}
 Received ON
+Published {"temperature":28.50,"humidity":61.00}
+Received OFF
 ```
-
-The first connection takes a second or two longer than Lab 11: that's the TLS handshake.
 
 ## Try this
 
-- Change one character of `MQTT_PASS` and upload: you get `failed, state 4`. Put it back.
-- Replace `net.setCACert(EMQX_CA_CERT);` with `net.setInsecure();`: it still connects. Why is that worse? (It would also connect to a fake broker.)
-- Try to subscribe to your topics from `broker.emqx.io` (the public broker of Labs 10 and 11): nothing. Your data now lives only on your private, encrypted broker.
+- Open a second MQTT client (MQTTX, or the live MQTT slide) and publish `ON` to `ws/g01/led/set` yourself. The LED and the dashboard switch both react.
+- Subscribe to `ws/g01/led/state` in that client *after* switching the LED: you get the last state immediately. That's the retained flag.
+- Add a third command, `BLINK`, that blinks the LED 3 times in `onMessage`.
 
 ## If it doesn't work
 
 | What you see | Why |
 |---|---|
-| `failed, state -2` | `MQTT_HOST` wrong (copy it again from the Overview page), port not 8883, or `ca_cert.h` missing or edited. |
-| `failed, state 4` | Wrong username or password, or the user isn't in EMQX **Authentication**. |
-| `failed, state 5` | EMQX **Authorization** rules block this user or topic. |
-| Compile error `ca_cert.h: No such file` | `ca_cert.h` must be in the same folder as the `.ino`. |
-| Connects, but the dashboard sees nothing | Node-RED is still pointed at the public broker: update its MQTT broker node to your host, port 8883, TLS on, same login. |
+| `failed, state -2` over and over | No internet, or the broker address is mistyped. |
+| Readings arrive but the LED never reacts | The topic in Node-RED doesn't match `TOPIC_SET` exactly (check the group number and `led/set`). |
+| LED reacts but the dashboard switch doesn't move | Node-RED isn't subscribed to `led/state`, or the group number differs. |
+| `Received on` but nothing happens | Commands are case-sensitive: send `ON` / `OFF`. |
+| Connects, then disconnects every few seconds | Another board uses the same client ID, or `mqtt.loop()` isn't running often (a long `delay` crept into `loop()`). |

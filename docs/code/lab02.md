@@ -72,9 +72,9 @@ Switches the radio on in **station mode** (`STA`). The ESP32's radio can work in
 
 | Mode | Meaning | Used in |
 |---|---|---|
-| `WIFI_STA` | **Station**: behaves like a phone or laptop, it can scan and join a network | Labs 2, 5, 7 onward |
+| `WIFI_STA` | **Station**: behaves like a phone or laptop, it can scan and join a network | Labs 2, 6, 8 onward |
 | `WIFI_AP` | **Access point**: behaves like a router, makes its own Wi-Fi | Labs 3, 4 |
-| `WIFI_AP_STA` | Both at the same time | Lab 6 |
+| `WIFI_AP_STA` | Both at the same time | Lab 7 |
 
 Scanning is something a station does, so we pick `WIFI_STA`. We don't join anything yet; the radio just listens.
 

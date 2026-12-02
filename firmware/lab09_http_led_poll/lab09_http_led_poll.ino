@@ -1,4 +1,4 @@
-// Lab 8: Control the LED from the Node-RED dashboard over HTTP (polling)
+// Lab 9: Control the LED from the Node-RED dashboard over HTTP (polling)
 //
 // Every 5 s the ESP32 asks:  GET https://<your-app>.onrender.com/api/led
 // Node-RED answers ON or OFF.

@@ -1,6 +1,6 @@
 # TinyML gestures: instructor guide
 
-For the instructors. You don't need any machine learning background: this page explains what Lab 14 does, how to rehearse it at home in about 30 minutes, and how to teach it.
+For the instructors. You don't need any machine learning background: this page explains what Lab 15 does, how to rehearse it at home in about 30 minutes, and how to teach it.
 
 ## 1. The idea in five sentences
 
@@ -10,7 +10,7 @@ For the instructors. You don't need any machine learning background: this page e
 4. Multiplying and adding is easy for a microcontroller. So we copy the weights into an Arduino sketch, and the **ESP32 makes the decisions itself**: no Wi-Fi, no cloud, in well under a millisecond.
 5. That's **TinyML**: train big, run tiny. Smartwatches detecting a fall, earbuds hearing "Hey Siri", and factory sensors spotting a bad vibration all work this way.
 
-## 2. What Lab 14 does
+## 2. What Lab 15 does
 
 The light sensor (LDR on GPIO 34) becomes a gesture sensor. The ESP32 learns to tell apart, for example:
 
@@ -31,7 +31,7 @@ light, 20 times a second  ──►  window of 1 s ─► 4 features ─► trai
         over USB                (20 readings)                                                (on the chip, offline)
 ```
 
-**1. Collect.** `firmware/lab14_tinyml_collect` prints `analogRead(34)` every 50 ms (20 per second). The trainer page reads it over USB using **Web Serial**, a Chrome/Edge feature that lets a web page open a serial port.
+**1. Collect.** `firmware/lab15_tinyml_collect` prints `analogRead(34)` every 50 ms (20 per second). The trainer page reads it over USB using **Web Serial**, a Chrome/Edge feature that lets a web page open a serial port.
 
 **2. Window.** A single reading can't show "waving", so the page always looks at the **last 1 second** (20 readings). Every 250 ms it takes a new window, so a 3-second recording gives about 12 examples.
 
@@ -61,7 +61,7 @@ This step is called **feature extraction**. It's the main trick that makes a tin
 
 Total size: 4×8 + 8 + 8×4 + 4 = **76 numbers** for 4 gestures, about 300 bytes.
 
-**6. Export.** *Download sketch* writes `lab14_tinyml_model.ino` with the weights as C arrays (`W1`, `BIAS1`, `W2`, `BIAS2`) and the same feature code. The page also folds its input scaling into the first layer, so the sketch stays simple.
+**6. Export.** *Download sketch* writes `lab15_tinyml_model.ino` with the weights as C arrays (`W1`, `BIAS1`, `W2`, `BIAS2`) and the same feature code. The page also folds its input scaling into the first layer, so the sketch stays simple.
 
 **7. Run on the chip.** The generated `loop()` does exactly what the page did: keep 20 readings, compute the 4 features, multiply through the two layers, pick the biggest output, print it and set the LED. We checked that the ESP32's numbers match the browser's to 4 decimal places.
 
@@ -70,7 +70,7 @@ Total size: 4×8 + 8 + 8×4 + 4 = **76 numbers** for 4 gestures, about 300 bytes
 You need: an ESP32, an LDR, a 10 kΩ resistor, 3 jumpers, a laptop with **Chrome or Edge**, a phone torch.
 
 1. **Wire**: 3V3 → LDR → GPIO 34, and GPIO 34 → 10 kΩ → GND.
-2. **Flash** `firmware/lab14_tinyml_collect`. Open the Serial Monitor for a moment: numbers should scroll and drop when you cover the LDR. **Close the Serial Monitor.**
+2. **Flash** `firmware/lab15_tinyml_collect`. Open the Serial Monitor for a moment: numbers should scroll and drop when you cover the LDR. **Close the Serial Monitor.**
 3. Open <https://utils.elabins.com/iot-workshop/tinyml/>, press **Connect ESP32**, pick the port (CP210x / CH340 / "USB Serial"). The chart should move with your hand.
    - No board handy? *No board? Use a simulated sensor* runs the whole page with fake data. Good for a first look.
 4. **Record.** For each gesture, press *Record 3 s* and do it for the whole 3 seconds. Do 3 recordings per gesture, varying it a little each time (closer, further, faster, slower). Get 30+ examples each.
@@ -83,10 +83,10 @@ You need: an ESP32, an LDR, a 10 kΩ resistor, 3 jumpers, a laptop with **Chrome
 
 | Min | What | Say |
 |---|---|---|
-| 0 | Slide "AI can run in three places" | "Lab 13 used a huge AI in the cloud. Now we put a tiny one inside the chip." |
+| 0 | Slide "AI can run in three places" | "Lab 14 used a huge AI in the cloud. Now we put a tiny one inside the chip." |
 | 3 | Slide "TinyML: train here, run there" | Walk through collect → label → features → train → deploy. Ask: "How would you write an `if` for waving?" Let them struggle for a moment. |
 | 8 | Live demo on the projector | Record 2 gestures quickly, train, show the bars. Takes 2 minutes. |
-| 10 | Groups do Lab 14 | Walk around. Most problems are the Serial Monitor still being open, or the wrong browser. |
+| 10 | Groups do Lab 15 | Walk around. Most problems are the Serial Monitor still being open, or the wrong browser. |
 | 35 | Back on the projector | One group shows their model working with Wi-Fi off. Open the generated sketch and point at the weights: "This is the whole AI. 76 numbers." |
 | 40 | Wrap-up | Where it's used for real (watches, earbuds, machines). Day 2 idea: train their own gestures for their project. |
 

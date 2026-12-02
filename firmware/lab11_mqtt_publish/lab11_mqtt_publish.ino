@@ -1,4 +1,4 @@
-// Lab 10: Publish sensor readings over MQTT
+// Lab 11: Publish sensor readings over MQTT
 //
 // Broker: broker.emqx.io, port 1883 (public, no password, NOT encrypted)
 // Topic:  ws/<group>/sensors

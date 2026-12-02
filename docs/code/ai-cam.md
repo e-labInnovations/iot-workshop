@@ -8,7 +8,7 @@
 
 **New ideas:** the camera driver, PSRAM, JPEG frames, sending **binary** data over a WebSocket.
 
-Builds on [Lab 9](lab09.md): same WebSocket client and `beginSSL`, but sending pictures instead of sensor readings. Based on [ESP32-CAM live stream using WebSocket](https://elabins.com/blog/esp32-cam-live-stream-using-websocket), moved to `wss://` because Render only serves HTTPS.
+Builds on [Lab 10](lab10.md): same WebSocket client and `beginSSL`, but sending pictures instead of sensor readings. Based on [ESP32-CAM live stream using WebSocket](https://elabins.com/blog/esp32-cam-live-stream-using-websocket), moved to `wss://` because Render only serves HTTPS.
 
 ## Libraries
 
@@ -18,7 +18,7 @@ Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
 |---|---|---|
 | `"esp_camera.h"` | ESP32 core (built in, the *esp32-camera* driver) | Starts the camera and hands us pictures. Quotes instead of `<>` is just this header's usual style; it's found either way. |
 | `<WiFi.h>` | ESP32 core (built in) | Join the Wi-Fi. |
-| `<WebSocketsClient.h>` | Install: *WebSockets* by Markus Sattler (same as Labs 4 and 9) | Open a WebSocket to Node-RED and send frames. |
+| `<WebSocketsClient.h>` | Install: *WebSockets* by Markus Sattler (same as Labs 4 and 10) | Open a WebSocket to Node-RED and send frames. |
 
 ## Before you upload
 
@@ -40,7 +40,7 @@ Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
 //
 // Board: Tools -> Board -> esp32 -> "AI Thinker ESP32-CAM". Upload with a USB-serial
 // adapter (GPIO 0 to GND while uploading). Power it from a good 5 V supply.
-// Library: "WebSockets" by Markus Sattler (same as Labs 4 and 9).
+// Library: "WebSockets" by Markus Sattler (same as Labs 4 and 10).
 
 #include "esp_camera.h"
 #include <WiFi.h>
@@ -162,7 +162,7 @@ The camera driver, Wi-Fi, and the WebSocket client (see the table above).
 #define NODE_RED_HOST  "your-app.onrender.com"   // no https://, no /
 ```
 
-Wi-Fi name and password, and your Render app's **host name only**, as in Lab 9. The library adds the `wss://` and the path itself.
+Wi-Fi name and password, and your Render app's **host name only**, as in Lab 10. The library adds the `wss://` and the path itself.
 
 ### Camera pins
 
@@ -212,7 +212,7 @@ void onWebSocket(WStype_t type, uint8_t* payload, size_t length) {
 }
 ```
 
-The library calls this function when something happens on the WebSocket (as in Lab 9). We only care about two events: connected (set the flag, start sending) and disconnected (clear the flag, stop sending). Node-RED never sends anything to the camera, so there's no `WStype_TEXT` case.
+The library calls this function when something happens on the WebSocket (as in Lab 10). We only care about two events: connected (set the flag, start sending) and disconnected (clear the flag, stop sending). Node-RED never sends anything to the camera, so there's no `WStype_TEXT` case.
 
 ### `setup()`: the camera
 
@@ -319,13 +319,13 @@ Start the camera with these settings. `&config` passes the address of our struct
   Serial.println(" Wi-Fi connected");
 ```
 
-Join the Wi-Fi, a dot every half second, as in Lab 5.
+Join the Wi-Fi, a dot every half second, as in Lab 6.
 
 ```cpp
   webSocket.beginSSL(NODE_RED_HOST, 443, "/cam");
 ```
 
-Open a **secure** WebSocket to `wss://your-app.onrender.com/cam`: host, port 443 (the HTTPS port), path `/cam`. Same as Lab 9, but the path is `/cam`, where the Camera tab's WebSocket node listens.
+Open a **secure** WebSocket to `wss://your-app.onrender.com/cam`: host, port 443 (the HTTPS port), path `/cam`. Same as Lab 10, but the path is `/cam`, where the Camera tab's WebSocket node listens.
 
 ```cpp
   webSocket.onEvent(onWebSocket);
@@ -361,7 +361,7 @@ Ask the camera for the latest picture. We get a **pointer** (`*`) to a frame buf
   webSocket.sendBIN(fb->buf, fb->len);
 ```
 
-Send the whole JPEG as one **binary** WebSocket message. In Lab 9 we used `sendTXT` for text (JSON); a picture is raw bytes, not text, so it goes as binary. Node-RED receives it as a Buffer and the dashboard shows it as an image.
+Send the whole JPEG as one **binary** WebSocket message. In Lab 10 we used `sendTXT` for text (JSON); a picture is raw bytes, not text, so it goes as binary. Node-RED receives it as a Buffer and the dashboard shows it as an image.
 
 ```cpp
   esp_camera_fb_return(fb);

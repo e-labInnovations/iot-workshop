@@ -8,7 +8,7 @@
 //
 // Board: Tools -> Board -> esp32 -> "AI Thinker ESP32-CAM". Upload with a USB-serial
 // adapter (GPIO 0 to GND while uploading). Power it from a good 5 V supply.
-// Library: "WebSockets" by Markus Sattler (same as Labs 4 and 9).
+// Library: "WebSockets" by Markus Sattler (same as Labs 4 and 10).
 
 #include "esp_camera.h"
 #include <WiFi.h>

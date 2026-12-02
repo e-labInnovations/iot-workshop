@@ -1,7 +1,6 @@
-// Lab 12: Lab 11, made secure: TLS encryption + username/password
+// Lab 12: Publish sensors AND subscribe to LED commands over MQTT
 //
-// Broker: your own EMQX Serverless deployment, port 8883 (TLS only)
-// Everything that changed from Lab 11 is marked NEW.
+// Broker: broker.emqx.io, port 1883 (public, no password, NOT encrypted)
 //   publishes   ws/<group>/sensors     every 5 s
 //   subscribes  ws/<group>/led/set     ON / OFF from the dashboard
 //   publishes   ws/<group>/led/state   the LED's real state, so the switch moves
@@ -9,23 +8,18 @@
 // Libraries: "PubSubClient" by Nick O'Leary, "DHT sensor library" by Adafruit
 
 #include <WiFi.h>
-#include <WiFiClientSecure.h>   // NEW
 #include <PubSubClient.h>
 #include <DHT.h>
-#include "ca_cert.h"            // NEW: EMQX root certificate
 
 #define WIFI_SSID    "IoT-Workshop"
 #define WIFI_PASS    "change-me"
-#define MQTT_HOST    "xxxxxxxx.ala.asia-southeast1.emqxsl.com"   // NEW: EMQX Overview page
-#define MQTT_USER    "esp32"                                     // NEW: EMQX Authentication
-#define MQTT_PASS    "change-me"
 #define TOPIC_DATA   "ws/g01/sensors"      // change g01 to your group
 #define TOPIC_SET    "ws/g01/led/set"
 #define TOPIC_STATE  "ws/g01/led/state"
 #define LED_PIN      2
 
 DHT dht(4, DHT11);
-WiFiClientSecure net;    // NEW: encrypted connection
+WiFiClient net;
 PubSubClient mqtt(net);
 unsigned long lastSend = 0;
 
@@ -44,7 +38,7 @@ void connectMqtt() {
   while (!mqtt.connected()) {
     Serial.print("MQTT connecting... ");
     String clientId = "esp32-" + String(random(100000));
-    if (mqtt.connect(clientId.c_str(), MQTT_USER, MQTT_PASS)) {   // NEW: login
+    if (mqtt.connect(clientId.c_str())) {
       Serial.println("connected");
       mqtt.subscribe(TOPIC_SET);
     } else {
@@ -67,8 +61,7 @@ void setup() {
   }
   Serial.println(" Wi-Fi connected");
 
-  net.setCACert(EMQX_CA_CERT);       // NEW: check we really talk to our broker
-  mqtt.setServer(MQTT_HOST, 8883);    // NEW: TLS port
+  mqtt.setServer("broker.emqx.io", 1883);
   mqtt.setCallback(onMessage);
 }
 

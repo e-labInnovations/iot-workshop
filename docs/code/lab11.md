@@ -1,22 +1,25 @@
-# Lab 11 code: Control it from anywhere (MQTT publish + subscribe)
+# Lab 11 code: Publish over MQTT
 
-[← All sketches](./) · [Lab 11 steps](../lab-guide.md#lab-11-control-it-from-anywhere-25-min) · [Source: `firmware/lab11_mqtt_pubsub`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab11_mqtt_pubsub/lab11_mqtt_pubsub.ino) · [Next: Lab 12 →](lab12.md)
+[← All sketches](./) · [Lab 11 steps](../lab-guide.md#lab-11-publish-over-mqtt-25-min) · [Source: `firmware/lab11_mqtt_publish`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab11_mqtt_publish/lab11_mqtt_publish.ino) · [Next: Lab 12 →](lab12.md)
 
-**What it does:** sends temperature and humidity to the MQTT broker every 5 seconds (like Lab 10), and **also listens** for `ON` / `OFF` commands from the dashboard. When a command arrives it switches the LED and reports the LED's real state back, so the dashboard switch moves.
+**What it does:** every 5 seconds, **publishes** the temperature and humidity to the public MQTT broker `broker.emqx.io` on the topic `ws/g01/sensors`. Node-RED (and anyone else) **subscribed** to that topic receives it.
 
-**New ideas:** subscribing to a topic, a callback that runs when a message arrives, retained messages, doing two things at once with `millis()` instead of `delay()`.
+**New ideas:** MQTT, broker, topic, publish, client ID, reconnecting, `c_str()`.
 
-Lab 13 (the AI chat) uses **this sketch unchanged**: the AI tab in Node-RED simply publishes `ON` or `OFF` to the same `led/set` topic that the dashboard switch uses.
+## MQTT in one minute
 
-## The three topics
+In Labs 8 to 10 the ESP32 talked **directly** to Node-RED. MQTT puts a post office in the middle, the **broker**:
 
-| Topic | Direction | Payload | Who sends it |
-|---|---|---|---|
-| `ws/g01/sensors` | ESP32 → broker → Node-RED | `{"temperature":28.40,"humidity":61.00}` | the ESP32, every 5 s |
-| `ws/g01/led/set` | Node-RED → broker → ESP32 | `ON` or `OFF` | the dashboard switch (or the AI in Lab 13) |
-| `ws/g01/led/state` | ESP32 → broker → Node-RED | `ON` or `OFF` | the ESP32, after it really switched the LED |
+```
+ESP32 ──publish "ws/g01/sensors"──▶ broker.emqx.io ──▶ everyone subscribed to "ws/g01/sensors"
+```
 
-Why two LED topics? `led/set` is a **request** ("please turn on"). `led/state` is the **truth** ("I am on"). If the ESP32 is offline, the switch is flipped but nothing confirms it, and you can see that.
+- A **topic** is like an address on a letter: `ws/g01/sensors`. The `/` builds levels, like folders.
+- **Publish** = send a message to a topic. **Subscribe** = "send me everything on this topic".
+- The ESP32 doesn't know who listens, and Node-RED doesn't know who sends. They only both know the broker. Add a phone app or a second dashboard later and the ESP32 code doesn't change.
+- Both sides connect **out** to the broker, so the router's NAT is no problem ([Lab 9](lab09.md#why-polling)).
+
+`broker.emqx.io` is a free, **public** broker run by EMQ: no account, no password, and port **1883** is **not encrypted**. Anyone in the world can subscribe to `ws/#` and read your data. That is fine for a temperature reading, and it's exactly what [Lab 13](lab13.md) fixes.
 
 ## Libraries
 
@@ -24,19 +27,19 @@ Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
 
 | `#include` | Comes from | Why we need it |
 |---|---|---|
-| `<WiFi.h>` | ESP32 core (built in) | Join the workshop Wi-Fi. Also provides `WiFiClient`, a plain TCP connection. |
-| `<PubSubClient.h>` | Install: *PubSubClient* by Nick O'Leary | Speaks the MQTT protocol: connect, publish, subscribe, receive. It sends its bytes through the `WiFiClient` you give it. |
-| `<DHT.h>` | Install: *DHT sensor library* by Adafruit | Reads the DHT11 temperature/humidity sensor. |
+| `<WiFi.h>` | ESP32 core (built in) | Joins the Wi-Fi. Also provides `WiFiClient`, a plain (unencrypted) TCP connection. |
+| `<PubSubClient.h>` | Install: *PubSubClient* by Nick O'Leary | Speaks the **MQTT** protocol: connect to a broker, publish, subscribe, keep-alive pings. It needs a network connection to talk through, so we give it a `WiFiClient`. |
+| `<DHT.h>` | Install: *DHT sensor library* by Adafruit | Reads the DHT11, as in [Lab 8](lab08.md). |
+
+Same pattern as Lab 8: a connection object (`WiFiClient`) plus a protocol library on top (`PubSubClient`, where Lab 8 used `HTTPClient`).
 
 ## The whole sketch
 
 ```cpp
-// Lab 11: Publish sensors AND subscribe to LED commands over MQTT
+// Lab 11: Publish sensor readings over MQTT
 //
 // Broker: broker.emqx.io, port 1883 (public, no password, NOT encrypted)
-//   publishes   ws/<group>/sensors     every 5 s
-//   subscribes  ws/<group>/led/set     ON / OFF from the dashboard
-//   publishes   ws/<group>/led/state   the LED's real state, so the switch moves
+// Topic:  ws/<group>/sensors
 //
 // Libraries: "PubSubClient" by Nick O'Leary, "DHT sensor library" by Adafruit
 
@@ -44,28 +47,13 @@ Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
 #include <PubSubClient.h>
 #include <DHT.h>
 
-#define WIFI_SSID    "IoT-Workshop"
-#define WIFI_PASS    "change-me"
-#define TOPIC_DATA   "ws/g01/sensors"      // change g01 to your group
-#define TOPIC_SET    "ws/g01/led/set"
-#define TOPIC_STATE  "ws/g01/led/state"
-#define LED_PIN      2
+#define WIFI_SSID  "IoT-Workshop"
+#define WIFI_PASS  "change-me"
+#define TOPIC      "ws/g01/sensors"      // change g01 to your group
 
 DHT dht(4, DHT11);
 WiFiClient net;
 PubSubClient mqtt(net);
-unsigned long lastSend = 0;
-
-// Called when a message arrives on a subscribed topic
-void onMessage(char* topic, byte* payload, unsigned int length) {
-  String msg = "";
-  for (int i = 0; i < length; i++) msg += (char)payload[i];
-  Serial.println("Received " + msg);
-
-  if (msg == "ON") digitalWrite(LED_PIN, HIGH);
-  if (msg == "OFF") digitalWrite(LED_PIN, LOW);
-  mqtt.publish(TOPIC_STATE, msg.c_str(), true);   // retained: last state is kept
-}
 
 void connectMqtt() {
   while (!mqtt.connected()) {
@@ -73,7 +61,6 @@ void connectMqtt() {
     String clientId = "esp32-" + String(random(100000));
     if (mqtt.connect(clientId.c_str())) {
       Serial.println("connected");
-      mqtt.subscribe(TOPIC_SET);
     } else {
       Serial.print("failed, state ");
       Serial.println(mqtt.state());
@@ -84,7 +71,6 @@ void connectMqtt() {
 
 void setup() {
   Serial.begin(115200);
-  pinMode(LED_PIN, OUTPUT);
   dht.begin();
 
   WiFi.begin(WIFI_SSID, WIFI_PASS);
@@ -95,37 +81,27 @@ void setup() {
   Serial.println(" Wi-Fi connected");
 
   mqtt.setServer("broker.emqx.io", 1883);
-  mqtt.setCallback(onMessage);
 }
 
 void loop() {
   connectMqtt();
-  mqtt.loop();      // must run often: this is where messages arrive
+  mqtt.loop();
 
-  if (millis() - lastSend > 5000) {
-    lastSend = millis();
-    float t = dht.readTemperature();
-    float h = dht.readHumidity();
-    if (!isnan(t) && !isnan(h)) {
-      String json = "{\"temperature\":" + String(t) + ",\"humidity\":" + String(h) + "}";
-      mqtt.publish(TOPIC_DATA, json.c_str());
-      Serial.println("Published " + json);
-    }
+  float t = dht.readTemperature();
+  float h = dht.readHumidity();
+  if (!isnan(t) && !isnan(h)) {
+    String json = "{\"temperature\":" + String(t) + ",\"humidity\":" + String(h) + "}";
+    mqtt.publish(TOPIC, json.c_str());
+    Serial.println("Published " + json);
   }
+
+  delay(5000);
 }
 ```
 
 ## Line by line
 
-### Comments and libraries
-
-```cpp
-// Lab 11: Publish sensors AND subscribe to LED commands over MQTT
-// ...
-// Libraries: "PubSubClient" by Nick O'Leary, "DHT sensor library" by Adafruit
-```
-
-The header comment is a short summary of the topics and which libraries to install. The compiler ignores it.
+### Libraries and settings
 
 ```cpp
 #include <WiFi.h>
@@ -133,129 +109,70 @@ The header comment is a short summary of the topics and which libraries to insta
 #include <DHT.h>
 ```
 
-Bring in the three libraries from the table above.
-
-### Settings
+Wi-Fi, MQTT, sensor.
 
 ```cpp
-#define WIFI_SSID    "IoT-Workshop"
-#define WIFI_PASS    "change-me"
+#define WIFI_SSID  "IoT-Workshop"
+#define WIFI_PASS  "change-me"
 ```
 
-The Wi-Fi name and password. Put in the real ones.
+Workshop Wi-Fi details.
 
 ```cpp
-#define TOPIC_DATA   "ws/g01/sensors"      // change g01 to your group
-#define TOPIC_SET    "ws/g01/led/set"
-#define TOPIC_STATE  "ws/g01/led/state"
+#define TOPIC      "ws/g01/sensors"      // change g01 to your group
 ```
 
-The three topic names. `broker.emqx.io` is shared by everyone on the internet, so each group uses its own `g01`, `g02`... part. Change **all three** to your group number, and use the same names in Node-RED.
+The topic we publish to. **Change `g01` to your group** (`g05` for group 5). Everyone shares one public broker, so if two groups use the same topic their readings get mixed on each other's dashboards.
 
-```cpp
-#define LED_PIN      2
-```
-
-The on-board LED, as in Lab 1.
-
-### Objects
+### Global objects
 
 ```cpp
 DHT dht(4, DHT11);
 ```
 
-A sensor object: DATA pin on GPIO 4, sensor type DHT11.
+The DHT11 on GPIO 4.
 
 ```cpp
 WiFiClient net;
 ```
 
-A plain TCP connection over Wi-Fi. MQTT on port 1883 is **not encrypted**, so a plain `WiFiClient` is enough (Lab 12 swaps this for an encrypted one).
+A plain TCP connection: the "tube" MQTT will travel through. Plain, because port 1883 is unencrypted. (Lab 13 swaps this one line for `WiFiClientSecure`.)
 
 ```cpp
 PubSubClient mqtt(net);
 ```
 
-The MQTT client. We hand it `net`, and it sends all its MQTT bytes through that connection. PubSubClient doesn't know or care how the bytes travel; that's why Lab 12 can add encryption by changing only `net`.
+The MQTT client, told to use `net` for its connection.
 
-```cpp
-unsigned long lastSend = 0;
-```
-
-Remembers **when** we last sent a reading, in milliseconds since power-on. `unsigned long` because `millis()` returns that type: a big, never-negative number.
-
-### The callback: `onMessage()`
-
-```cpp
-// Called when a message arrives on a subscribed topic
-void onMessage(char* topic, byte* payload, unsigned int length) {
-```
-
-This is a **callback**: we never call it ourselves. We give it to PubSubClient (with `setCallback`, below), and the library calls it every time a message arrives on a topic we subscribed to. PubSubClient requires exactly this shape:
-
-- `char* topic`: which topic the message came on (here always `ws/g01/led/set`).
-- `byte* payload`: where the message bytes are in memory.
-- `unsigned int length`: how many bytes the message has.
-
-```cpp
-  String msg = "";
-  for (int i = 0; i < length; i++) msg += (char)payload[i];
-```
-
-MQTT messages are raw bytes, not text. The payload is **not guaranteed to end with a 0 byte** (the marker C text needs to know where it ends), so we can't just treat `payload` as a string: we might read extra junk after the message. Instead we start with an empty `String` and add the bytes one by one, exactly `length` of them. `(char)` says "treat this byte as a character".
-
-```cpp
-  Serial.println("Received " + msg);
-```
-
-Shows the command on the Serial Monitor, e.g. `Received ON`.
-
-```cpp
-  if (msg == "ON") digitalWrite(LED_PIN, HIGH);
-  if (msg == "OFF") digitalWrite(LED_PIN, LOW);
-```
-
-Switch the LED. Anything other than exactly `ON` or `OFF` (for example `on` in lowercase) is ignored.
-
-```cpp
-  mqtt.publish(TOPIC_STATE, msg.c_str(), true);   // retained: last state is kept
-}
-```
-
-Report back on `led/state` so the dashboard switch shows the real state. Three arguments:
-
-- the topic,
-- the payload as C text (`.c_str()` converts the `String`),
-- `true` = **retained**. The broker keeps this last message on that topic. Anyone who subscribes later (a dashboard opened five minutes from now, Node-RED after a restart) gets `ON` or `OFF` immediately instead of waiting for the next change.
-
-### Connecting to the broker: `connectMqtt()`
+### `connectMqtt()`: connect, and keep trying
 
 ```cpp
 void connectMqtt() {
   while (!mqtt.connected()) {
 ```
 
-Keep trying until we are connected. If we are already connected, the loop body is skipped and the function returns at once, so it is cheap to call every loop.
+Our own helper function. `!` means "not": **while we are not connected**, keep trying. If we are already connected, the loop body never runs and the function returns immediately. That makes it safe to call at the start of every `loop()`.
 
 ```cpp
     Serial.print("MQTT connecting... ");
+```
+
+Progress message.
+
+```cpp
     String clientId = "esp32-" + String(random(100000));
 ```
 
-Every MQTT client needs a **client ID**, and the broker kicks out an older client when a new one uses the same ID. On a public broker with hundreds of boards, a random ID like `esp32-48213` avoids fights.
+Every client connected to a broker needs a **unique client ID**. If two clients use the same ID, the broker kicks the older one off, and the two boards end up kicking each other off in a loop. Hundreds of people use this public broker, so we make a random one, like `esp32-48213`. `random(100000)` gives a number from 0 to 99999 (on the ESP32 it comes from the hardware random generator).
 
 ```cpp
     if (mqtt.connect(clientId.c_str())) {
       Serial.println("connected");
 ```
 
-Connect with that ID. `connect` returns `true` on success.
+Tries to connect and returns `true` on success.
 
-```cpp
-      mqtt.subscribe(TOPIC_SET);
-```
-
-Tell the broker "send me every message on `ws/g01/led/set`". It's done **here, right after connecting**, on purpose: if Wi-Fi drops and we reconnect, the broker has forgotten our subscriptions, so we must subscribe again. Putting it inside the connect step means it happens after every reconnect automatically.
+`.c_str()` turns the Arduino `String` into a plain C string (`const char*`), which is what PubSubClient wants. Many libraries only accept that form.
 
 ```cpp
     } else {
@@ -267,18 +184,30 @@ Tell the broker "send me every message on `ws/g01/led/set`". It's done **here, r
 }
 ```
 
-If connecting failed, print the reason code and wait 2 s before trying again. Common codes: `-2` = couldn't reach the broker (Wi-Fi or address problem), `-4` = no answer in time.
+If it failed, print the reason code from `mqtt.state()`, wait 2 s and go round the `while` again:
+
+| State | Name in the library | Usually means |
+|---|---|---|
+| `-4` | `MQTT_CONNECTION_TIMEOUT` | The broker stopped answering. |
+| `-3` | `MQTT_CONNECTION_LOST` | The connection broke. |
+| `-2` | `MQTT_CONNECT_FAILED` | Couldn't reach the broker at all: wrong address/port, no internet, a firewall blocking 1883, or (Lab 13) TLS failure. |
+| `-1` | `MQTT_DISCONNECTED` | Not connected yet. |
+| `0` | `MQTT_CONNECTED` | All good. |
+| `1` | `MQTT_CONNECT_BAD_PROTOCOL` | Broker doesn't speak this MQTT version. |
+| `2` | `MQTT_CONNECT_BAD_CLIENT_ID` | Client ID rejected. |
+| `3` | `MQTT_CONNECT_UNAVAILABLE` | Broker is busy or down. |
+| `4` | `MQTT_CONNECT_BAD_CREDENTIALS` | Wrong username/password (Lab 13). |
+| `5` | `MQTT_CONNECT_UNAUTHORIZED` | User not allowed (Lab 13). |
 
 ### `setup()`
 
 ```cpp
 void setup() {
   Serial.begin(115200);
-  pinMode(LED_PIN, OUTPUT);
   dht.begin();
 ```
 
-Start the Serial Monitor, make GPIO 2 an output, start the sensor.
+Serial Monitor and sensor.
 
 ```cpp
   WiFi.begin(WIFI_SSID, WIFI_PASS);
@@ -289,20 +218,14 @@ Start the Serial Monitor, make GPIO 2 an output, start the sensor.
   Serial.println(" Wi-Fi connected");
 ```
 
-Join the Wi-Fi and print a dot every half second until connected (same as Lab 5).
+Join the Wi-Fi and wait. See [Lab 6](lab06.md).
 
 ```cpp
   mqtt.setServer("broker.emqx.io", 1883);
-```
-
-Which broker to use: EMQX's free public broker, port **1883** = plain, unencrypted MQTT. This only stores the address; the actual connection happens in `connectMqtt()`.
-
-```cpp
-  mqtt.setCallback(onMessage);
 }
 ```
 
-Register our callback: "when a message arrives, call `onMessage`".
+Which broker to use: host name and port. **1883** is the standard port for unencrypted MQTT (8883 is the encrypted one). This only stores the setting; the connection happens in `connectMqtt()`.
 
 ### `loop()`
 
@@ -311,44 +234,43 @@ void loop() {
   connectMqtt();
 ```
 
-Make sure we're connected (reconnects if the connection dropped).
+Make sure we're connected. Normally returns at once; after a Wi-Fi hiccup or broker restart, it reconnects.
 
 ```cpp
-  mqtt.loop();      // must run often: this is where messages arrive
+  mqtt.loop();
 ```
 
-The most important line for receiving. `mqtt.loop()` checks for incoming bytes and, if a full message arrived, calls `onMessage`. It also sends small "I'm still here" pings so the broker doesn't drop us. If `loop()` were stuck in a long `delay(5000)` like Lab 10, a dashboard click could wait up to 5 seconds. That is why this lab has **no `delay`** in `loop()`: `mqtt.loop()` runs thousands of times a second and commands arrive instantly.
+Gives PubSubClient its turn: send the keep-alive "ping" that tells the broker we're still here (every 15 s by default), and read anything incoming. This lab only publishes, but without regular `mqtt.loop()` calls the broker would eventually drop us. (Lab 12 needs it far more, to receive messages.)
 
 ```cpp
-  if (millis() - lastSend > 5000) {
-    lastSend = millis();
+  float t = dht.readTemperature();
+  float h = dht.readHumidity();
+  if (!isnan(t) && !isnan(h)) {
 ```
 
-But we still want to send readings only every 5 s. `millis()` is the time since power-on. "Now minus the last send time is more than 5000 ms" means 5 seconds have passed: remember the new time and send. Otherwise skip this block and go straight back to `mqtt.loop()`. This is the standard way to do something every N ms without blocking.
+Read the sensor and only continue if both values are real numbers ([Lab 8](lab08.md) explains `isnan`).
 
 ```cpp
-    float t = dht.readTemperature();
-    float h = dht.readHumidity();
-    if (!isnan(t) && !isnan(h)) {
+    String json = "{\"temperature\":" + String(t) + ",\"humidity\":" + String(h) + "}";
 ```
 
-Read the sensor. If a read fails the library returns `NaN` ("not a number"); `isnan` checks for that. We only send when both values are real numbers.
+The same JSON as Labs 8 and 10. MQTT doesn't care what the message contains; we use JSON so Node-RED can read it easily.
 
 ```cpp
-      String json = "{\"temperature\":" + String(t) + ",\"humidity\":" + String(h) + "}";
+    mqtt.publish(TOPIC, json.c_str());
 ```
 
-Build a JSON text such as `{"temperature":28.40,"humidity":61.00}`. `\"` is a quote character inside a C++ string.
+Sends the message to the topic. Again `.c_str()` because PubSubClient wants a plain C string. PubSubClient's default maximum packet size is 256 bytes, plenty for this short message.
 
 ```cpp
-      mqtt.publish(TOPIC_DATA, json.c_str());
-      Serial.println("Published " + json);
-    }
+    Serial.println("Published " + json);
   }
+
+  delay(5000);
 }
 ```
 
-Publish it to `ws/g01/sensors` (not retained: an old reading isn't useful later) and print it.
+Print it, then wait 5 s. A `delay` is acceptable here because we only send. In Lab 12 we also receive, so it switches to the `millis()` timer from [Lab 10](lab10.md).
 
 ## On the Serial Monitor (115200 baud)
 
@@ -356,23 +278,20 @@ Publish it to `ws/g01/sensors` (not retained: an old reading isn't useful later)
 ....... Wi-Fi connected
 MQTT connecting... connected
 Published {"temperature":28.40,"humidity":61.00}
-Received ON
-Published {"temperature":28.50,"humidity":61.00}
-Received OFF
+Published {"temperature":28.40,"humidity":60.00}
 ```
 
 ## Try this
 
-- Open a second MQTT client (MQTTX, or the live MQTT slide) and publish `ON` to `ws/g01/led/set` yourself. The LED and the dashboard switch both react.
-- Subscribe to `ws/g01/led/state` in that client *after* switching the LED: you get the last state immediately. That's the retained flag.
-- Add a third command, `BLINK`, that blinks the LED 3 times in `onMessage`.
+- Open an MQTT client on your phone or the live MQTT slide, connect to `broker.emqx.io`, subscribe to `ws/g01/sensors` (your group): your readings appear.
+- Subscribe to `ws/#` (`#` = everything below `ws/`): you see **every group's** data. Nothing stopped you. That's the problem Lab 13 solves.
+- Add a second topic: `mqtt.publish("ws/g01/uptime", String(millis() / 1000).c_str());`
 
 ## If it doesn't work
 
 | What you see | Why |
 |---|---|
-| `failed, state -2` over and over | No internet, or the broker address is mistyped. |
-| Readings arrive but the LED never reacts | The topic in Node-RED doesn't match `TOPIC_SET` exactly (check the group number and `led/set`). |
-| LED reacts but the dashboard switch doesn't move | Node-RED isn't subscribed to `led/state`, or the group number differs. |
-| `Received on` but nothing happens | Commands are case-sensitive: send `ON` / `OFF`. |
-| Connects, then disconnects every few seconds | Another board uses the same client ID, or `mqtt.loop()` isn't running often (a long `delay` crept into `loop()`). |
+| `failed, state -2` over and over | Can't reach the broker: no internet on this Wi-Fi, or the network blocks port 1883 (some college networks do). Try a phone hotspot. |
+| Connected, but Node-RED shows nothing | Topic mismatch: check `g01` is your group, the same in the sketch and in Node-RED. Topics are case-sensitive. |
+| Another group's numbers on your dashboard | Both groups use the same topic. |
+| Connects, drops, connects again | Another board is using the same client ID (unlikely with the random one), or Wi-Fi signal is weak. |
