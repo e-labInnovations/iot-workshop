@@ -67,3 +67,7 @@ Each lab's nodes also come as a small flow of their own, saved **next to the ske
 | 14 | [node-red/ai/nodered-flow.json](https://github.com/e-labInnovations/iot-workshop/blob/main/node-red/ai/nodered-flow.json) |
 
 Importing a second lab reuses the same dashboard and broker settings: when Node-RED says some nodes already exist, choose to keep the existing ones. The files are generated from the starter flow by `node-red/build_lab_flows.py`.
+
+## About the drawings
+
+The flow pictures on these pages are drawn live in your browser from the flow JSON, as SVG, by [flowviewer.js](https://github.com/gorenje/node-red-flowviewer-js) by gorenje, the same renderer flows.nodered.org uses (its "don't do evil" licence is kept at the top of [`assets/js/flowviewer.js`](https://github.com/e-labInnovations/iot-workshop/blob/main/assets/js/flowviewer.js)). If the script can't load, you see a screenshot of the real editor instead. Some nodes can look a little different from the editor, but the nodes and wires are exactly the ones in the file.
