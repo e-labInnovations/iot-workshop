@@ -10,6 +10,8 @@ The flow follows the workshop's three stages. The dashboard is the same in all t
 | 2. MQTT | `broker.emqx.io:1883`, no TLS, no login | Nothing (the flow's default broker) |
 | 3. MQTT + TLS | Your own EMQX Serverless on `8883` | The **MQTT broker** config node only |
 
+Every node explained, with flow views: [Node-RED flows](https://utils.elabins.com/iot-workshop/docs/code/nodered) and the *The Node-RED side* section of each lab page.
+
 ## Import
 
 1. ☰ → **Import** → select `starter-flow.json` → **Import**.

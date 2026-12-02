@@ -21,9 +21,11 @@ You don't need to know C++. Start with **[How an Arduino sketch works](#how-an-a
 | 11 | [lab11_mqtt_publish](lab11.md) | Publishes readings to an MQTT broker | MQTT client, topics, publish |
 | 12 | [lab12_mqtt_pubsub](lab12.md) | Also receives LED commands over MQTT | Subscribe, callback, retained messages |
 | 13 | [lab13_mqtt_tls](lab13.md) | Lab 12 with encryption and a login | TLS, certificates, username/password |
-| 14 | (no new sketch) | AI chat in Node-RED switches the LED | Uses Lab 12 or 13 unchanged |
+| 14 | [AI tab](lab14.md) (no new sketch) | AI chat in Node-RED switches the LED | Groq API, tool calling, `ui-template`; ESP32 runs Lab 12 or 13 unchanged |
 | 15 | [lab15_tinyml_collect + model](lab15.md) | Streams light readings, then runs your trained model | Analog input, a neural network in C |
 | demo | [ai_cam_stream](ai-cam.md) | ESP32-CAM sends live video to Node-RED | Camera, binary WebSocket frames |
+
+**Node-RED:** [Node-RED flows](nodered.md): the starter flow explained, with flow views. Each lab from 8 on has a *The Node-RED side* section.
 
 **Next steps:** [Libraries and examples](libraries.md): authors, GitHub links, and the ready-made examples in **File → Examples** worth trying after each lab.
 

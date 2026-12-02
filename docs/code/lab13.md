@@ -1,6 +1,6 @@
 # Lab 13 code: Secure it (MQTT over TLS + login)
 
-[← All sketches](./) · [Lab 13 steps](../lab-guide.md#lab-13-secure-it-tls-and-a-login-30-min) · [Source: `firmware/lab13_mqtt_tls`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab13_mqtt_tls/lab13_mqtt_tls.ino) · [Next: Lab 15 →](lab15.md)
+[← All sketches](./) · [Lab 13 steps](../lab-guide.md#lab-13-secure-it-tls-and-a-login-30-min) · [Source: `firmware/lab13_mqtt_tls`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab13_mqtt_tls/lab13_mqtt_tls.ino) · [Next: Lab 14 →](lab14.md)
 
 **What it does:** exactly what [Lab 12](lab12.md) does (sensors up, LED commands down, LED state back), but now:
 
@@ -350,6 +350,39 @@ void loop() {
 ```
 
 Identical to Lab 12: stay connected, let `mqtt.loop()` deliver messages, and every 5 s publish a reading. The encryption happens underneath, inside `net`; `loop()` doesn't need to know.
+
+## The Node-RED side
+
+No new nodes. Every MQTT node in the flow shares one config node, **MQTT broker**, so you change only that one and the whole flow moves to your own secure broker. The flow looks exactly like Lab 12's:
+
+![Node-RED flow for Lab 13 (same nodes as Lab 12)](img/nodered-lab12.png)
+
+### Switch the MQTT broker config node
+
+In the starter flow, **MQTT broker** is `broker.emqx.io`, port `1883`, no TLS (Labs 11 and 12). Change it like this ([node-red/README.md](https://github.com/e-labInnovations/iot-workshop/blob/main/node-red/README.md#stage-3-switch-to-your-own-broker)):
+
+1. Double-click any MQTT node (for example **sensors**), then click the **pencil** next to *Server: MQTT broker*.
+2. **Connection** tab:
+   - **Server**: your deployment address from the EMQX Overview page, like `xxxxxxxx.ala.asia-southeast1.emqxsl.com` (no `mqtts://`).
+   - **Port**: `8883`.
+   - Tick **Use TLS**. In *TLS Configuration* choose **System CAs** (a `tls-config` node already in the flow).
+3. **Security** tab: **Username** `nodered`, **Password**: the one you created for it in EMQX **Access Control → Authentication** ([group setup](../student-setup.md)).
+4. **Update**, **Done**, **Deploy**.
+
+Every MQTT node (on the **IoT Workshop** and **AI** tabs) reconnects through the new broker. Under each one the status should turn back to a green **connected**.
+
+| Setting | Labs 11, 12 | Lab 13 | Why |
+|---|---|---|---|
+| Server | `broker.emqx.io` | your `...emqxsl.com` | your own private broker |
+| Port | `1883` | `8883` | the standard port for MQTT over TLS |
+| Use TLS | off | on, **System CAs** | encrypted; Node-RED checks the broker's certificate against Node.js's built-in trusted roots (which include the same DigiCert root the ESP32 has in `ca_cert.h`) |
+| Username / password | none | `nodered` / yours | EMQX Serverless refuses anonymous clients |
+
+The **System CAs** node (`tls-config`) has no files of its own and **Verify server certificate** ticked: it uses the list of trusted root certificates built into Node.js, which includes DigiCert Global Root G2, so nothing needs uploading.
+
+Use a different username for Node-RED (`nodered`) and the ESP32 (`esp32`). Then EMQX's client list shows who is connected, and you can block one without breaking the other.
+
+If the status stays at *connecting*: check the address has no `mqtts://` or port in it, that TLS is ticked, and the password. If your laptop's network blocks 8883, Node-RED on Render still works: it runs in the cloud, not on your laptop.
 
 ## On the Serial Monitor (115200 baud)
 

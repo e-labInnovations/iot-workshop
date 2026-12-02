@@ -279,6 +279,555 @@ The same JSON text as Lab 8, with `\"` for the quotes inside.
 
 Send the JSON as a text message on the open line (no new connection, no headers: much lighter than an HTTP POST), and print it.
 
+## The Node-RED side
+
+![Node-RED flow for Lab 10](img/nodered-lab10.png)
+
+These nodes are on the **IoT Workshop** tab of the starter flow. Faded nodes belong to other labs.
+
+### The message's journey
+
+**Up (readings):**
+
+1. The ESP32 opens `wss://<your-app>.onrender.com/ws/esp32` and keeps it open. Every 5 s it sends `{"temperature":28.40,"humidity":61.00}`.
+2. **/ws/esp32** (websocket in) receives each message as text in `msg.payload`. A copy goes to the **WebSocket in** debug.
+3. **readings or LED echo** (function) decides what it is: JSON readings go out of output 1 to **split readings** (gauges and chart); `ON`/`OFF` go out of output 2 to the **LED** switch.
+
+**Down (LED commands):**
+
+4. You flip the **LED** switch. It sends `ON` or `OFF` to **to ESP32** (websocket out).
+5. **to ESP32** sends it down the same open connection, instantly. The ESP32 switches its LED and sends the same word back.
+6. That echo comes in through steps 2 and 3, and the switch shows the board's real state.
+
+### The nodes
+
+| Node | Type (palette) | What it does | Key settings |
+|---|---|---|---|
+| /ws/esp32 | websocket in | Receives messages from the ESP32 | *Listen on* path `/ws/esp32`, send/receive *payload* |
+| WebSocket in | debug | Shows each message in the Debug sidebar | Output `msg.payload` |
+| readings or LED echo | function | Readings or LED state? | 2 outputs: readings, LED the board reports |
+| split readings | function | One message per reading | 4 outputs: temperature, humidity, light, rssi |
+| Temperature, Humidity, Light, history, Wi-Fi RSSI (dBm) | ui-gauge, ui-chart, ui-text | The dashboard | Same as Lab 8 |
+| LED | ui-switch | The dashboard switch | ON = `ON`, OFF = `OFF` |
+| to ESP32 | websocket out | Sends to every ESP32 connected to `/ws/esp32` | Same listener: path `/ws/esp32` |
+
+Both WebSocket nodes share one **websocket-listener** config node with the path `/ws/esp32`. That's what makes them two ends of the same connection: whatever the board sends arrives at *websocket in*, and whatever reaches *websocket out* goes to the board. On Render the path is served over `wss://` automatically.
+
+### Function: `readings or LED echo`
+
+```javascript
+const text = String(msg.payload);
+if (text === "ON" || text === "OFF") return [null, { payload: text }];
+let d;
+try { d = JSON.parse(text); } catch (e) { return null; }
+flow.set("last", { ...d, at: new Date().toISOString() });
+return [{ payload: d }, null];
+```
+
+- `const text = String(msg.payload);` the message as text.
+- `if (text === "ON" || text === "OFF") return [null, { payload: text }];` the board is reporting its LED (the echo from its `sendTXT`): nothing on output 1, the word on output 2 to the switch.
+- `let d; try { d = JSON.parse(text); } catch (e) { return null; }` otherwise it should be JSON readings. If it isn't, `return null` drops the message (nothing on any output).
+- `flow.set("last", { ...d, at: new Date().toISOString() });` remember the latest reading with its time, exactly like Lab 8's *check + remember*, so the AI tab and `GET /api/sensors` see it too.
+- `return [{ payload: d }, null];` the reading object out of output 1 to *split readings*, nothing on output 2.
+
+### Function: `split readings`
+
+Shared by Labs 8, 10 and 11: whatever brought the reading in (HTTP, WebSocket or MQTT), it ends up here.
+
+```javascript
+const d = msg.payload;
+// one output per reading; null means the sensor failed (e.g. DHT not wired)
+const out = (v, topic) => (v === null || v === undefined) ? null : { payload: v, topic };
+return [
+    out(d.temperature, "Temperature"),
+    out(d.humidity, "Humidity"),
+    out(d.light, "Light"),
+    out(d.rssi, "RSSI")
+];
+```
+
+- `const d = msg.payload;` the reading object, e.g. `{temperature: 28.4, humidity: 61}`.
+- `const out = (v, topic) => ...` a tiny helper: if the value is missing (`null` or `undefined`) it returns `null`, otherwise a new message `{ payload: v, topic }`. The `topic` names the line on the chart.
+- `return [ ... ];` this node has **4 outputs** (set on its *Setup* tab). Returning an array sends element 0 out of output 1, element 1 out of output 2, and so on. A `null` element means "send nothing on that output", so a missing light reading simply doesn't move the Light gauge.
+- Output 1 (temperature) goes to the *Temperature* gauge and the *history* chart, output 2 (humidity) to the *Humidity* gauge and the chart, output 3 to *Light*, output 4 to the *Wi-Fi RSSI* text. Lab 8's sketch sends only temperature and humidity, so Light and RSSI stay empty.
+
+<details markdown="1"><summary>Flow JSON for just this lab</summary>
+
+These nodes are already inside `node-red/starter-flow.json`, so you don't need this if you imported the starter flow. Import it only into an empty Node-RED (☰ → Import → paste → Import). It includes the dashboard config nodes it needs, and it needs `@flowfuse/node-red-dashboard` installed (☰ → Manage palette). Raw file: [docs/code/flows/lab10.json](https://github.com/e-labInnovations/iot-workshop/blob/main/docs/code/flows/lab10.json).
+
+{% raw %}
+```json
+[
+  {
+    "id": "ws_fn_split",
+    "type": "function",
+    "name": "split readings",
+    "func": "const d = msg.payload;\n// one output per reading; null means the sensor failed (e.g. DHT not wired)\nconst out = (v, topic) => (v === null || v === undefined) ? null : { payload: v, topic };\nreturn [\n    out(d.temperature, \"Temperature\"),\n    out(d.humidity, \"Humidity\"),\n    out(d.light, \"Light\"),\n    out(d.rssi, \"RSSI\")\n];",
+    "outputs": 4,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      "temperature",
+      "humidity",
+      "light",
+      "rssi"
+    ],
+    "x": 370,
+    "y": 620,
+    "wires": [
+      [
+        "ws_g_temp",
+        "ws_chart"
+      ],
+      [
+        "ws_g_hum",
+        "ws_chart"
+      ],
+      [
+        "ws_g_light"
+      ],
+      [
+        "ws_t_rssi"
+      ]
+    ]
+  },
+  {
+    "id": "ws_g_temp",
+    "type": "ui-gauge",
+    "name": "Temperature",
+    "group": "ws_grp_live",
+    "order": 1,
+    "width": 2,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Temperature",
+    "units": "°C",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#3b82f6"
+      },
+      {
+        "from": "20",
+        "color": "#22c55e"
+      },
+      {
+        "from": "32",
+        "color": "#f59e0b"
+      },
+      {
+        "from": "40",
+        "color": "#ef4444"
+      }
+    ],
+    "min": 0,
+    "max": 50,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 620,
+    "y": 560,
+    "wires": []
+  },
+  {
+    "id": "ws_g_hum",
+    "type": "ui-gauge",
+    "name": "Humidity",
+    "group": "ws_grp_live",
+    "order": 2,
+    "width": 2,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Humidity",
+    "units": "%",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#f59e0b"
+      },
+      {
+        "from": "30",
+        "color": "#22c55e"
+      },
+      {
+        "from": "70",
+        "color": "#3b82f6"
+      }
+    ],
+    "min": 0,
+    "max": 100,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 620,
+    "y": 600,
+    "wires": []
+  },
+  {
+    "id": "ws_g_light",
+    "type": "ui-gauge",
+    "name": "Light",
+    "group": "ws_grp_live",
+    "order": 3,
+    "width": 2,
+    "height": 3,
+    "gtype": "gauge-34",
+    "gstyle": "needle",
+    "title": "Light",
+    "units": "%",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#334155"
+      },
+      {
+        "from": "30",
+        "color": "#a3a3a3"
+      },
+      {
+        "from": "70",
+        "color": "#facc15"
+      }
+    ],
+    "min": 0,
+    "max": 100,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 610,
+    "y": 640,
+    "wires": []
+  },
+  {
+    "id": "ws_chart",
+    "type": "ui-chart",
+    "group": "ws_grp_hist",
+    "name": "history",
+    "label": "Temperature & humidity",
+    "order": 1,
+    "chartType": "line",
+    "category": "topic",
+    "categoryType": "msg",
+    "xAxisLabel": "",
+    "xAxisProperty": "",
+    "xAxisPropertyType": "timestamp",
+    "xAxisType": "time",
+    "xAxisFormat": "",
+    "xAxisFormatType": "auto",
+    "xmin": "",
+    "xmax": "",
+    "yAxisLabel": "",
+    "yAxisProperty": "payload",
+    "yAxisPropertyType": "msg",
+    "ymin": "",
+    "ymax": "",
+    "bins": 10,
+    "action": "append",
+    "stackSeries": false,
+    "pointShape": "circle",
+    "pointRadius": 3,
+    "showLegend": true,
+    "removeOlder": 1,
+    "removeOlderUnit": "3600",
+    "removeOlderPoints": "",
+    "colors": [
+      "#ef4444",
+      "#3b82f6",
+      "#22c55e",
+      "#f59e0b",
+      "#a855f7",
+      "#14b8a6",
+      "#ec4899",
+      "#64748b",
+      "#0ea5e9"
+    ],
+    "textColor": [
+      "#666666"
+    ],
+    "textColorDefault": true,
+    "gridColor": [
+      "#e5e5e5"
+    ],
+    "gridColorDefault": true,
+    "width": 9,
+    "height": 5,
+    "className": "",
+    "interpolation": "linear",
+    "x": 610,
+    "y": 680,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "ws_t_rssi",
+    "type": "ui-text",
+    "group": "ws_grp_ctrl",
+    "order": 3,
+    "width": 0,
+    "height": 0,
+    "name": "Wi-Fi RSSI (dBm)",
+    "label": "Wi-Fi RSSI (dBm)",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": false,
+    "className": "",
+    "x": 620,
+    "y": 720,
+    "wires": []
+  },
+  {
+    "id": "ws_sw_led",
+    "type": "ui-switch",
+    "name": "LED",
+    "label": "LED",
+    "group": "ws_grp_ctrl",
+    "order": 2,
+    "width": 0,
+    "height": 0,
+    "passthru": false,
+    "decouple": true,
+    "topic": "topic",
+    "topicType": "msg",
+    "style": "",
+    "className": "",
+    "layout": "row-spread",
+    "clickableArea": "switch",
+    "onvalue": "ON",
+    "onvalueType": "str",
+    "onicon": "",
+    "oncolor": "",
+    "offvalue": "OFF",
+    "offvalueType": "str",
+    "officon": "",
+    "offcolor": "",
+    "x": 350,
+    "y": 880,
+    "wires": [
+      [
+        "ws_w_out"
+      ]
+    ]
+  },
+  {
+    "id": "ws_w_in",
+    "type": "websocket in",
+    "name": "/ws/esp32",
+    "server": "ws_wsl",
+    "client": "",
+    "x": 130,
+    "y": 380,
+    "wires": [
+      [
+        "ws_w_parse",
+        "ws_w_dbg"
+      ]
+    ]
+  },
+  {
+    "id": "ws_w_parse",
+    "type": "function",
+    "name": "readings or LED echo",
+    "func": "const text = String(msg.payload);\nif (text === \"ON\" || text === \"OFF\") return [null, { payload: text }];\nlet d;\ntry { d = JSON.parse(text); } catch (e) { return null; }\nflow.set(\"last\", { ...d, at: new Date().toISOString() });\nreturn [{ payload: d }, null];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      "readings",
+      "LED the board reports"
+    ],
+    "x": 360,
+    "y": 380,
+    "wires": [
+      [
+        "ws_fn_split"
+      ],
+      [
+        "ws_sw_led"
+      ]
+    ]
+  },
+  {
+    "id": "ws_w_dbg",
+    "type": "debug",
+    "name": "WebSocket in",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 350,
+    "y": 340,
+    "wires": []
+  },
+  {
+    "id": "ws_w_out",
+    "type": "websocket out",
+    "name": "to ESP32",
+    "server": "ws_wsl",
+    "client": "",
+    "x": 760,
+    "y": 880,
+    "wires": []
+  },
+  {
+    "id": "ws_grp_ctrl",
+    "type": "ui-group",
+    "name": "Control",
+    "page": "ws_ui_page",
+    "width": "3",
+    "height": "1",
+    "order": 2,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_grp_hist",
+    "type": "ui-group",
+    "name": "History (last hour)",
+    "page": "ws_ui_page",
+    "width": "9",
+    "height": "1",
+    "order": 3,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_grp_live",
+    "type": "ui-group",
+    "name": "Live sensors",
+    "page": "ws_ui_page",
+    "width": "6",
+    "height": "1",
+    "order": 1,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_ui_base",
+    "type": "ui-base",
+    "name": "IoT Workshop",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default"
+  },
+  {
+    "id": "ws_ui_page",
+    "type": "ui-page",
+    "name": "My IoT Device",
+    "ui": "ws_ui_base",
+    "path": "/home",
+    "icon": "chip",
+    "layout": "grid",
+    "theme": "ws_ui_theme",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": "0",
+        "cols": "3"
+      },
+      {
+        "name": "Tablet",
+        "px": "576",
+        "cols": "6"
+      },
+      {
+        "name": "Small Desktop",
+        "px": "768",
+        "cols": "9"
+      },
+      {
+        "name": "Desktop",
+        "px": "1024",
+        "cols": "12"
+      }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  },
+  {
+    "id": "ws_ui_theme",
+    "type": "ui-theme",
+    "name": "Workshop",
+    "colors": {
+      "surface": "#0f766e",
+      "primary": "#0f766e",
+      "bgPage": "#f1f5f9",
+      "groupBg": "#ffffff",
+      "groupOutline": "#e2e8f0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "ws_wsl",
+    "type": "websocket-listener",
+    "path": "/ws/esp32",
+    "wholemsg": "false"
+  }
+]
+```
+{% endraw %}
+
+</details>
+
 ## On the Serial Monitor (115200 baud)
 
 ```

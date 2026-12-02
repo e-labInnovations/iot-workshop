@@ -1,0 +1,511 @@
+[
+  {
+    "id": "ws_fn_split",
+    "type": "function",
+    "name": "split readings",
+    "func": "const d = msg.payload;\n// one output per reading; null means the sensor failed (e.g. DHT not wired)\nconst out = (v, topic) => (v === null || v === undefined) ? null : { payload: v, topic };\nreturn [\n    out(d.temperature, \"Temperature\"),\n    out(d.humidity, \"Humidity\"),\n    out(d.light, \"Light\"),\n    out(d.rssi, \"RSSI\")\n];",
+    "outputs": 4,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      "temperature",
+      "humidity",
+      "light",
+      "rssi"
+    ],
+    "x": 370,
+    "y": 620,
+    "wires": [
+      [
+        "ws_g_temp",
+        "ws_chart"
+      ],
+      [
+        "ws_g_hum",
+        "ws_chart"
+      ],
+      [
+        "ws_g_light"
+      ],
+      [
+        "ws_t_rssi"
+      ]
+    ]
+  },
+  {
+    "id": "ws_g_temp",
+    "type": "ui-gauge",
+    "name": "Temperature",
+    "group": "ws_grp_live",
+    "order": 1,
+    "width": 2,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Temperature",
+    "units": "°C",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#3b82f6"
+      },
+      {
+        "from": "20",
+        "color": "#22c55e"
+      },
+      {
+        "from": "32",
+        "color": "#f59e0b"
+      },
+      {
+        "from": "40",
+        "color": "#ef4444"
+      }
+    ],
+    "min": 0,
+    "max": 50,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 620,
+    "y": 560,
+    "wires": []
+  },
+  {
+    "id": "ws_g_hum",
+    "type": "ui-gauge",
+    "name": "Humidity",
+    "group": "ws_grp_live",
+    "order": 2,
+    "width": 2,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Humidity",
+    "units": "%",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#f59e0b"
+      },
+      {
+        "from": "30",
+        "color": "#22c55e"
+      },
+      {
+        "from": "70",
+        "color": "#3b82f6"
+      }
+    ],
+    "min": 0,
+    "max": 100,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 620,
+    "y": 600,
+    "wires": []
+  },
+  {
+    "id": "ws_g_light",
+    "type": "ui-gauge",
+    "name": "Light",
+    "group": "ws_grp_live",
+    "order": 3,
+    "width": 2,
+    "height": 3,
+    "gtype": "gauge-34",
+    "gstyle": "needle",
+    "title": "Light",
+    "units": "%",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#334155"
+      },
+      {
+        "from": "30",
+        "color": "#a3a3a3"
+      },
+      {
+        "from": "70",
+        "color": "#facc15"
+      }
+    ],
+    "min": 0,
+    "max": 100,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 610,
+    "y": 640,
+    "wires": []
+  },
+  {
+    "id": "ws_chart",
+    "type": "ui-chart",
+    "group": "ws_grp_hist",
+    "name": "history",
+    "label": "Temperature & humidity",
+    "order": 1,
+    "chartType": "line",
+    "category": "topic",
+    "categoryType": "msg",
+    "xAxisLabel": "",
+    "xAxisProperty": "",
+    "xAxisPropertyType": "timestamp",
+    "xAxisType": "time",
+    "xAxisFormat": "",
+    "xAxisFormatType": "auto",
+    "xmin": "",
+    "xmax": "",
+    "yAxisLabel": "",
+    "yAxisProperty": "payload",
+    "yAxisPropertyType": "msg",
+    "ymin": "",
+    "ymax": "",
+    "bins": 10,
+    "action": "append",
+    "stackSeries": false,
+    "pointShape": "circle",
+    "pointRadius": 3,
+    "showLegend": true,
+    "removeOlder": 1,
+    "removeOlderUnit": "3600",
+    "removeOlderPoints": "",
+    "colors": [
+      "#ef4444",
+      "#3b82f6",
+      "#22c55e",
+      "#f59e0b",
+      "#a855f7",
+      "#14b8a6",
+      "#ec4899",
+      "#64748b",
+      "#0ea5e9"
+    ],
+    "textColor": [
+      "#666666"
+    ],
+    "textColorDefault": true,
+    "gridColor": [
+      "#e5e5e5"
+    ],
+    "gridColorDefault": true,
+    "width": 9,
+    "height": 5,
+    "className": "",
+    "interpolation": "linear",
+    "x": 610,
+    "y": 680,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "ws_t_status",
+    "type": "ui-text",
+    "group": "ws_grp_ctrl",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "name": "Device",
+    "label": "Device",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": false,
+    "className": "",
+    "x": 360,
+    "y": 820,
+    "wires": []
+  },
+  {
+    "id": "ws_t_rssi",
+    "type": "ui-text",
+    "group": "ws_grp_ctrl",
+    "order": 3,
+    "width": 0,
+    "height": 0,
+    "name": "Wi-Fi RSSI (dBm)",
+    "label": "Wi-Fi RSSI (dBm)",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": false,
+    "className": "",
+    "x": 620,
+    "y": 720,
+    "wires": []
+  },
+  {
+    "id": "ws_sw_led",
+    "type": "ui-switch",
+    "name": "LED",
+    "label": "LED",
+    "group": "ws_grp_ctrl",
+    "order": 2,
+    "width": 0,
+    "height": 0,
+    "passthru": false,
+    "decouple": true,
+    "topic": "topic",
+    "topicType": "msg",
+    "style": "",
+    "className": "",
+    "layout": "row-spread",
+    "clickableArea": "switch",
+    "onvalue": "ON",
+    "onvalueType": "str",
+    "onicon": "",
+    "oncolor": "",
+    "offvalue": "OFF",
+    "offvalueType": "str",
+    "officon": "",
+    "offcolor": "",
+    "x": 350,
+    "y": 880,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "ws_h_post",
+    "type": "http in",
+    "name": "POST /api/sensors",
+    "url": "/api/sensors",
+    "method": "post",
+    "upload": false,
+    "skipBodyParsing": false,
+    "swaggerDoc": "",
+    "x": 140,
+    "y": 100,
+    "wires": [
+      [
+        "ws_h_body"
+      ]
+    ]
+  },
+  {
+    "id": "ws_h_body",
+    "type": "function",
+    "name": "check + remember",
+    "func": "let d = msg.payload;\nif (typeof d === \"string\") { try { d = JSON.parse(d); } catch (e) { d = null; } }\nif (!d || typeof d !== \"object\") {\n    msg.statusCode = 400;\n    msg.payload = { ok: false, error: \"send JSON with Content-Type: application/json\" };\n    return [null, null, msg];\n}\nflow.set(\"last\", { ...d, at: new Date().toISOString() });\n// reply on the same request: tell the ESP32 what the dashboard wants\nmsg.statusCode = 200;\nconst readings = { payload: d };\nconst reported = (d.led === undefined) ? null : { payload: d.led ? \"ON\" : \"OFF\" };\nmsg.payload = { ok: true, led: flow.get(\"led_cmd\") || \"OFF\" };\nreturn [readings, reported, msg];",
+    "outputs": 3,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      "readings",
+      "LED the board reports",
+      "HTTP reply"
+    ],
+    "x": 360,
+    "y": 100,
+    "wires": [
+      [
+        "ws_fn_split",
+        "ws_h_dbg",
+        "ws_h_alive"
+      ],
+      [
+        "ws_sw_led"
+      ],
+      [
+        "ws_h_resp"
+      ]
+    ]
+  },
+  {
+    "id": "ws_h_dbg",
+    "type": "debug",
+    "name": "HTTP body",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 610,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "ws_h_alive",
+    "type": "trigger",
+    "name": "online until 30 s of silence",
+    "op1": "online (HTTP)",
+    "op2": "offline: no POST for 30 s",
+    "op1type": "str",
+    "op2type": "str",
+    "duration": "30",
+    "extend": true,
+    "overrideDelay": false,
+    "units": "s",
+    "reset": "",
+    "bytopic": "all",
+    "topic": "topic",
+    "outputs": 1,
+    "x": 650,
+    "y": 140,
+    "wires": [
+      [
+        "ws_t_status"
+      ]
+    ]
+  },
+  {
+    "id": "ws_h_resp",
+    "type": "http response",
+    "name": "reply",
+    "statusCode": "",
+    "headers": {},
+    "x": 870,
+    "y": 200,
+    "wires": []
+  },
+  {
+    "id": "ws_grp_ctrl",
+    "type": "ui-group",
+    "name": "Control",
+    "page": "ws_ui_page",
+    "width": "3",
+    "height": "1",
+    "order": 2,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_grp_hist",
+    "type": "ui-group",
+    "name": "History (last hour)",
+    "page": "ws_ui_page",
+    "width": "9",
+    "height": "1",
+    "order": 3,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_grp_live",
+    "type": "ui-group",
+    "name": "Live sensors",
+    "page": "ws_ui_page",
+    "width": "6",
+    "height": "1",
+    "order": 1,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_ui_base",
+    "type": "ui-base",
+    "name": "IoT Workshop",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default"
+  },
+  {
+    "id": "ws_ui_page",
+    "type": "ui-page",
+    "name": "My IoT Device",
+    "ui": "ws_ui_base",
+    "path": "/home",
+    "icon": "chip",
+    "layout": "grid",
+    "theme": "ws_ui_theme",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": "0",
+        "cols": "3"
+      },
+      {
+        "name": "Tablet",
+        "px": "576",
+        "cols": "6"
+      },
+      {
+        "name": "Small Desktop",
+        "px": "768",
+        "cols": "9"
+      },
+      {
+        "name": "Desktop",
+        "px": "1024",
+        "cols": "12"
+      }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  },
+  {
+    "id": "ws_ui_theme",
+    "type": "ui-theme",
+    "name": "Workshop",
+    "colors": {
+      "surface": "#0f766e",
+      "primary": "#0f766e",
+      "bgPage": "#f1f5f9",
+      "groupBg": "#ffffff",
+      "groupOutline": "#e2e8f0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
+  }
+]

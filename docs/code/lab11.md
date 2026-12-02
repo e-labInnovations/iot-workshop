@@ -1,3 +1,4 @@
+{% raw %}
 # Lab 11 code: Publish over MQTT
 
 [← All sketches](./) · [Lab 11 steps](../lab-guide.md#lab-11-publish-over-mqtt-25-min) · [Source: `firmware/lab11_mqtt_publish`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab11_mqtt_publish/lab11_mqtt_publish.ino) · [Next: Lab 12 →](lab12.md)
@@ -272,6 +273,544 @@ Sends the message to the topic. Again `.c_str()` because PubSubClient wants a pl
 
 Print it, then wait 5 s. A `delay` is acceptable here because we only send. In Lab 12 we also receive, so it switches to the `millis()` timer from [Lab 10](lab10.md).
 
+## The Node-RED side
+
+The sketch publishes; the **IoT Workshop** tab of the starter flow subscribes and draws the dashboard. The bright nodes are the ones this lab uses; the faded ones belong to other labs.
+
+![Node-RED flow for Lab 11](img/nodered-lab11.png)
+
+### The journey of one reading
+
+1. The ESP32 publishes `{"temperature":28.40,"humidity":61.00}` to `ws/g01/sensors` on `broker.emqx.io:1883`.
+2. The broker passes it to everyone subscribed to that topic. Node-RED's **sensors** node is one of them (and so is the slides' live client, and anyone else on the internet).
+3. **sensors** parses the text into a JavaScript object and sends it to **raw sensor JSON** (the debug sidebar) and **split readings**.
+4. **split readings** sends the temperature to output 1 and the humidity to output 2.
+5. The **Temperature** and **Humidity** gauges move, and the **history** chart adds one point to each line.
+
+Nothing in Node-RED knows the ESP32's address, and the ESP32 doesn't know Node-RED's. They only share the broker and a topic name: that's publish/subscribe.
+
+### Node by node
+
+| Node | Palette type | What it does | Settings |
+|---|---|---|---|
+| **sensors** | `mqtt in` (network) | Subscribes to the sensor topic | Topic `ws/g01/sensors`, QoS 1, output *a parsed JSON object*, broker **MQTT broker** |
+| **MQTT broker** | `mqtt-broker` (config node, no box on the canvas) | The connection every MQTT node shares | Server `broker.emqx.io`, port `1883`, no TLS, MQTT 3.1.1, keepalive 60 s, clean session |
+| **raw sensor JSON** | `debug` | Shows each message in the debug sidebar (the bug icon, right side) | Output `msg.payload`, to the sidebar |
+| **split readings** | `function` | One reading in, up to four messages out | 4 outputs: temperature, humidity, light, rssi |
+| **Temperature** | `ui-gauge` (dashboard 2) | Half gauge with a needle | 0 to 50 °C; blue from 0, green from 20, amber from 32, red from 40 |
+| **Humidity** | `ui-gauge` | Half gauge | 0 to 100 %; amber from 0, green from 30, blue from 70 |
+| **Light** | `ui-gauge` | Three-quarter gauge (empty in this lab: the sketch sends no light value) | 0 to 100 % |
+| **history** | `ui-chart` | Line chart "Temperature & humidity", one line per `msg.topic` | X axis = time, keeps the last 1 hour |
+| **Wi-Fi RSSI (dBm)** | `ui-text` | Shows the signal strength, if the device sends `rssi` | |
+| **status** → **Device** | `mqtt in` → `ui-text` | Shows whatever arrives on `ws/g01/status` | QoS 1, output text. Our sketches don't publish a status, so it stays blank here |
+
+QoS 1 on the subscription means "the broker must deliver at least once". The ESP32 publishes with PubSubClient's default QoS 0, and a message is delivered with the lower of the two, so in practice it's QoS 0 end to end.
+
+### The function node: split readings
+
+```javascript
+const d = msg.payload;
+// one output per reading; null means the sensor failed (e.g. DHT not wired)
+const out = (v, topic) => (v === null || v === undefined) ? null : { payload: v, topic };
+return [
+    out(d.temperature, "Temperature"),
+    out(d.humidity, "Humidity"),
+    out(d.light, "Light"),
+    out(d.rssi, "RSSI")
+];
+```
+
+| Line | What it does |
+|---|---|
+| `const d = msg.payload;` | The **sensors** node already turned the JSON text into an object (output: *parsed JSON object*), so `d.temperature` is a number. |
+| `const out = (v, topic) => ...` | A tiny helper: if the value is missing it returns `null`, otherwise a new message `{ payload: v, topic }`. The `topic` becomes the line's name in the **history** chart. |
+| `return [ ... ];` | A function node with **4 outputs** returns an array of 4 messages, one per output: temperature → output 1, humidity → 2, light → 3, rssi → 4. |
+| `out(d.light, "Light")`, `out(d.rssi, "RSSI")` | Our sketch only sends temperature and humidity, so these are `undefined` and the helper returns `null`. In Node-RED, `null` on an output means "send nothing", so the Light gauge and RSSI text simply stay empty. (The Simulator tab sends all four.) |
+
+**Change `g01` to your group.** Every MQTT node in the flow has a topic like `ws/g01/sensors`. Double-click each MQTT node (the purple ones, on the **IoT Workshop** and **AI** tabs) and change `g01` to your group id, the same as in your sketch, then **Deploy**. Ctrl+F `g01` in the editor finds them all ([node-red/README.md](https://github.com/e-labInnovations/iot-workshop/blob/main/node-red/README.md#import)).
+
+<details markdown="1"><summary>Flow JSON for just this lab</summary>
+
+These nodes are already in `node-red/starter-flow.json`, so you don't need this if you imported that. Import it only into an empty Node-RED (☰ → Import → paste): it includes the MQTT broker and dashboard config nodes, and needs **@flowfuse/node-red-dashboard** installed from the palette.
+
+```json
+[
+  {
+    "id": "ws_in_sensors",
+    "type": "mqtt in",
+    "name": "sensors",
+    "topic": "ws/g01/sensors",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 130,
+    "y": 580,
+    "wires": [
+      [
+        "ws_fn_split",
+        "ws_dbg_sensors"
+      ]
+    ]
+  },
+  {
+    "id": "ws_dbg_sensors",
+    "type": "debug",
+    "name": "raw sensor JSON",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 380,
+    "y": 540,
+    "wires": []
+  },
+  {
+    "id": "ws_fn_split",
+    "type": "function",
+    "name": "split readings",
+    "func": "const d = msg.payload;\n// one output per reading; null means the sensor failed (e.g. DHT not wired)\nconst out = (v, topic) => (v === null || v === undefined) ? null : { payload: v, topic };\nreturn [\n    out(d.temperature, \"Temperature\"),\n    out(d.humidity, \"Humidity\"),\n    out(d.light, \"Light\"),\n    out(d.rssi, \"RSSI\")\n];",
+    "outputs": 4,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      "temperature",
+      "humidity",
+      "light",
+      "rssi"
+    ],
+    "x": 370,
+    "y": 620,
+    "wires": [
+      [
+        "ws_g_temp",
+        "ws_chart"
+      ],
+      [
+        "ws_g_hum",
+        "ws_chart"
+      ],
+      [
+        "ws_g_light"
+      ],
+      [
+        "ws_t_rssi"
+      ]
+    ]
+  },
+  {
+    "id": "ws_g_temp",
+    "type": "ui-gauge",
+    "name": "Temperature",
+    "group": "ws_grp_live",
+    "order": 1,
+    "width": 2,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Temperature",
+    "units": "°C",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#3b82f6"
+      },
+      {
+        "from": "20",
+        "color": "#22c55e"
+      },
+      {
+        "from": "32",
+        "color": "#f59e0b"
+      },
+      {
+        "from": "40",
+        "color": "#ef4444"
+      }
+    ],
+    "min": 0,
+    "max": 50,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 620,
+    "y": 560,
+    "wires": []
+  },
+  {
+    "id": "ws_g_hum",
+    "type": "ui-gauge",
+    "name": "Humidity",
+    "group": "ws_grp_live",
+    "order": 2,
+    "width": 2,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Humidity",
+    "units": "%",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#f59e0b"
+      },
+      {
+        "from": "30",
+        "color": "#22c55e"
+      },
+      {
+        "from": "70",
+        "color": "#3b82f6"
+      }
+    ],
+    "min": 0,
+    "max": 100,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 620,
+    "y": 600,
+    "wires": []
+  },
+  {
+    "id": "ws_g_light",
+    "type": "ui-gauge",
+    "name": "Light",
+    "group": "ws_grp_live",
+    "order": 3,
+    "width": 2,
+    "height": 3,
+    "gtype": "gauge-34",
+    "gstyle": "needle",
+    "title": "Light",
+    "units": "%",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#334155"
+      },
+      {
+        "from": "30",
+        "color": "#a3a3a3"
+      },
+      {
+        "from": "70",
+        "color": "#facc15"
+      }
+    ],
+    "min": 0,
+    "max": 100,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 610,
+    "y": 640,
+    "wires": []
+  },
+  {
+    "id": "ws_chart",
+    "type": "ui-chart",
+    "group": "ws_grp_hist",
+    "name": "history",
+    "label": "Temperature & humidity",
+    "order": 1,
+    "chartType": "line",
+    "category": "topic",
+    "categoryType": "msg",
+    "xAxisLabel": "",
+    "xAxisProperty": "",
+    "xAxisPropertyType": "timestamp",
+    "xAxisType": "time",
+    "xAxisFormat": "",
+    "xAxisFormatType": "auto",
+    "xmin": "",
+    "xmax": "",
+    "yAxisLabel": "",
+    "yAxisProperty": "payload",
+    "yAxisPropertyType": "msg",
+    "ymin": "",
+    "ymax": "",
+    "bins": 10,
+    "action": "append",
+    "stackSeries": false,
+    "pointShape": "circle",
+    "pointRadius": 3,
+    "showLegend": true,
+    "removeOlder": 1,
+    "removeOlderUnit": "3600",
+    "removeOlderPoints": "",
+    "colors": [
+      "#ef4444",
+      "#3b82f6",
+      "#22c55e",
+      "#f59e0b",
+      "#a855f7",
+      "#14b8a6",
+      "#ec4899",
+      "#64748b",
+      "#0ea5e9"
+    ],
+    "textColor": [
+      "#666666"
+    ],
+    "textColorDefault": true,
+    "gridColor": [
+      "#e5e5e5"
+    ],
+    "gridColorDefault": true,
+    "width": 9,
+    "height": 5,
+    "className": "",
+    "interpolation": "linear",
+    "x": 610,
+    "y": 680,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "ws_in_status",
+    "type": "mqtt in",
+    "name": "status",
+    "topic": "ws/g01/status",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 130,
+    "y": 820,
+    "wires": [
+      [
+        "ws_t_status"
+      ]
+    ]
+  },
+  {
+    "id": "ws_t_status",
+    "type": "ui-text",
+    "group": "ws_grp_ctrl",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "name": "Device",
+    "label": "Device",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": false,
+    "className": "",
+    "x": 360,
+    "y": 820,
+    "wires": []
+  },
+  {
+    "id": "ws_t_rssi",
+    "type": "ui-text",
+    "group": "ws_grp_ctrl",
+    "order": 3,
+    "width": 0,
+    "height": 0,
+    "name": "Wi-Fi RSSI (dBm)",
+    "label": "Wi-Fi RSSI (dBm)",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": false,
+    "className": "",
+    "x": 620,
+    "y": 720,
+    "wires": []
+  },
+  {
+    "id": "ws_broker",
+    "type": "mqtt-broker",
+    "name": "MQTT broker",
+    "broker": "broker.emqx.io",
+    "port": "1883",
+    "tls": "",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "ws_grp_ctrl",
+    "type": "ui-group",
+    "name": "Control",
+    "page": "ws_ui_page",
+    "width": "3",
+    "height": "1",
+    "order": 2,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_grp_hist",
+    "type": "ui-group",
+    "name": "History (last hour)",
+    "page": "ws_ui_page",
+    "width": "9",
+    "height": "1",
+    "order": 3,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_grp_live",
+    "type": "ui-group",
+    "name": "Live sensors",
+    "page": "ws_ui_page",
+    "width": "6",
+    "height": "1",
+    "order": 1,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_ui_base",
+    "type": "ui-base",
+    "name": "IoT Workshop",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default"
+  },
+  {
+    "id": "ws_ui_page",
+    "type": "ui-page",
+    "name": "My IoT Device",
+    "ui": "ws_ui_base",
+    "path": "/home",
+    "icon": "chip",
+    "layout": "grid",
+    "theme": "ws_ui_theme",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": "0",
+        "cols": "3"
+      },
+      {
+        "name": "Tablet",
+        "px": "576",
+        "cols": "6"
+      },
+      {
+        "name": "Small Desktop",
+        "px": "768",
+        "cols": "9"
+      },
+      {
+        "name": "Desktop",
+        "px": "1024",
+        "cols": "12"
+      }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  },
+  {
+    "id": "ws_ui_theme",
+    "type": "ui-theme",
+    "name": "Workshop",
+    "colors": {
+      "surface": "#0f766e",
+      "primary": "#0f766e",
+      "bgPage": "#f1f5f9",
+      "groupBg": "#ffffff",
+      "groupOutline": "#e2e8f0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
+  }
+]
+```
+
+</details>
+
+Also on GitHub: [docs/code/flows/lab11.json](https://github.com/e-labInnovations/iot-workshop/blob/main/docs/code/flows/lab11.json)
+
+
 ## On the Serial Monitor (115200 baud)
 
 ```
@@ -295,3 +834,4 @@ Published {"temperature":28.40,"humidity":60.00}
 | Connected, but Node-RED shows nothing | Topic mismatch: check `g01` is your group, the same in the sketch and in Node-RED. Topics are case-sensitive. |
 | Another group's numbers on your dashboard | Both groups use the same topic. |
 | Connects, drops, connects again | Another board is using the same client ID (unlikely with the random one), or Wi-Fi signal is weak. |
+{% endraw %}

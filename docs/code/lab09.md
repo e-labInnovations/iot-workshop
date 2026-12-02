@@ -188,6 +188,257 @@ A one-line `if` doesn't need `{ }`: the single statement after it is what runs.
 
 Wait 5 s, then ask again. That 5 s is the worst-case delay you see when you flip the switch. Smaller is faster but sends many more requests.
 
+## The Node-RED side
+
+![Node-RED flow for Lab 9](img/nodered-lab09.png)
+
+These nodes are on the **IoT Workshop** tab of the starter flow. Faded nodes belong to other labs.
+
+### The message's journey
+
+Two separate paths meet in **flow context**:
+
+1. **You flip the switch.** The **LED** switch (ui-switch) sends `ON` or `OFF`. **remember wanted LED** (change) saves it as `flow.led_cmd`. Nothing is sent to the ESP32: Node-RED can't reach it.
+2. **The ESP32 asks**, every 5 s: `GET /api/led`. **GET /api/led** (http in) receives the request.
+3. **wanted LED** (function) reads `flow.led_cmd` and sends it out of two outputs: to **reply**, and back to the **LED** switch.
+4. **reply** (http response) sends the plain text `ON` or `OFF` to the ESP32, which switches its LED.
+
+That's why the LED lags behind your click by up to 5 seconds: the command waits in `flow.led_cmd` until the next poll.
+
+### The nodes
+
+| Node | Type (palette) | What it does | Key settings |
+|---|---|---|---|
+| LED | ui-switch | The dashboard switch | ON = `ON`, OFF = `OFF`, *decouple* on (it shows what it's told, not just what you clicked) |
+| remember wanted LED | change | Saves the switch's value | Set `flow.led_cmd` to `msg.payload` |
+| GET /api/led | http in | Waits for the ESP32's question | Method `GET`, URL `/api/led` |
+| wanted LED | function | Reads the wanted state, answers | 2 outputs: HTTP reply, what the board got |
+| reply | http response | Sends the answer back | |
+
+The same switch also feeds **led/set** (MQTT, Labs 12 and 13) and **to ESP32** (WebSocket, Lab 10). Whichever method your board uses, it gets the command.
+
+### Function: `wanted LED`
+
+```javascript
+// the ESP32 polls this: Node-RED cannot call the board, it sits behind the router
+msg.payload = flow.get("led_cmd") || "OFF";
+msg.headers = { "Content-Type": "text/plain", "Cache-Control": "no-store" };
+// the switch shows what the board has just fetched: watch it lag behind your click
+return [msg, { payload: msg.payload }];
+```
+
+- `msg.payload = flow.get("led_cmd") || "OFF";` read what the switch last asked for (saved by *remember wanted LED*); `OFF` if nobody has touched it yet. This becomes the body of the reply.
+- `msg.headers = { "Content-Type": "text/plain", "Cache-Control": "no-store" };` reply headers: it's plain text (so the ESP32's `http.getString()` gets exactly `ON`), and no one should cache it (a cached answer would be out of date).
+- `return [msg, { payload: msg.payload }];` output 1: the reply (it must be `msg`, which carries the request the **reply** node answers). Output 2: a new message to the **LED** switch, so the switch shows what the board has actually just fetched. Click the switch and watch it jump back until the next poll catches up.
+
+<details markdown="1"><summary>Flow JSON for just this lab</summary>
+
+These nodes are already inside `node-red/starter-flow.json`, so you don't need this if you imported the starter flow. Import it only into an empty Node-RED (☰ → Import → paste → Import). It includes the dashboard config nodes it needs, and it needs `@flowfuse/node-red-dashboard` installed (☰ → Manage palette). Raw file: [docs/code/flows/lab09.json](https://github.com/e-labInnovations/iot-workshop/blob/main/docs/code/flows/lab09.json).
+
+{% raw %}
+```json
+[
+  {
+    "id": "ws_sw_led",
+    "type": "ui-switch",
+    "name": "LED",
+    "label": "LED",
+    "group": "ws_grp_ctrl",
+    "order": 2,
+    "width": 0,
+    "height": 0,
+    "passthru": false,
+    "decouple": true,
+    "topic": "topic",
+    "topicType": "msg",
+    "style": "",
+    "className": "",
+    "layout": "row-spread",
+    "clickableArea": "switch",
+    "onvalue": "ON",
+    "onvalueType": "str",
+    "onicon": "",
+    "oncolor": "",
+    "offvalue": "OFF",
+    "offvalueType": "str",
+    "officon": "",
+    "offcolor": "",
+    "x": 350,
+    "y": 880,
+    "wires": [
+      [
+        "ws_h_ledcmd"
+      ]
+    ]
+  },
+  {
+    "id": "ws_h_resp",
+    "type": "http response",
+    "name": "reply",
+    "statusCode": "",
+    "headers": {},
+    "x": 870,
+    "y": 200,
+    "wires": []
+  },
+  {
+    "id": "ws_h_get_led",
+    "type": "http in",
+    "name": "GET /api/led",
+    "url": "/api/led",
+    "method": "get",
+    "upload": false,
+    "skipBodyParsing": false,
+    "swaggerDoc": "",
+    "x": 130,
+    "y": 200,
+    "wires": [
+      [
+        "ws_h_led"
+      ]
+    ]
+  },
+  {
+    "id": "ws_h_led",
+    "type": "function",
+    "name": "wanted LED",
+    "func": "// the ESP32 polls this: Node-RED cannot call the board, it sits behind the router\nmsg.payload = flow.get(\"led_cmd\") || \"OFF\";\nmsg.headers = { \"Content-Type\": \"text/plain\", \"Cache-Control\": \"no-store\" };\n// the switch shows what the board has just fetched: watch it lag behind your click\nreturn [msg, { payload: msg.payload }];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      "HTTP reply",
+      "what the board got"
+    ],
+    "x": 360,
+    "y": 200,
+    "wires": [
+      [
+        "ws_h_resp"
+      ],
+      [
+        "ws_sw_led"
+      ]
+    ]
+  },
+  {
+    "id": "ws_h_ledcmd",
+    "type": "change",
+    "name": "remember wanted LED",
+    "rules": [
+      {
+        "t": "set",
+        "p": "led_cmd",
+        "pt": "flow",
+        "to": "payload",
+        "tot": "msg"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 790,
+    "y": 930,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "ws_grp_ctrl",
+    "type": "ui-group",
+    "name": "Control",
+    "page": "ws_ui_page",
+    "width": "3",
+    "height": "1",
+    "order": 2,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_ui_base",
+    "type": "ui-base",
+    "name": "IoT Workshop",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default"
+  },
+  {
+    "id": "ws_ui_page",
+    "type": "ui-page",
+    "name": "My IoT Device",
+    "ui": "ws_ui_base",
+    "path": "/home",
+    "icon": "chip",
+    "layout": "grid",
+    "theme": "ws_ui_theme",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": "0",
+        "cols": "3"
+      },
+      {
+        "name": "Tablet",
+        "px": "576",
+        "cols": "6"
+      },
+      {
+        "name": "Small Desktop",
+        "px": "768",
+        "cols": "9"
+      },
+      {
+        "name": "Desktop",
+        "px": "1024",
+        "cols": "12"
+      }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  },
+  {
+    "id": "ws_ui_theme",
+    "type": "ui-theme",
+    "name": "Workshop",
+    "colors": {
+      "surface": "#0f766e",
+      "primary": "#0f766e",
+      "bgPage": "#f1f5f9",
+      "groupBg": "#ffffff",
+      "groupOutline": "#e2e8f0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
+  }
+]
+```
+{% endraw %}
+
+</details>
+
 ## On the Serial Monitor (115200 baud)
 
 ```

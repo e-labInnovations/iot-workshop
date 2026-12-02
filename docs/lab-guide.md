@@ -267,6 +267,8 @@ AI can run in the cloud (a big model reached over HTTP), in the browser, or on t
 
 ## Lab 14: Ask your device (30 min)
 
+📖 [Code explained, line by line](code/lab14.md)
+
 A chat box on your dashboard. Each question goes to an AI model (Groq) together with your latest reading and the LED state. The AI can answer in words, or call the tool `set_led`, which Node-RED turns into `led/set` for your ESP32.
 
 1. Get a free API key at <https://console.groq.com/keys> (sign in with Google, **Create API key**, copy it).

@@ -259,6 +259,613 @@ Closes the connection and frees its memory. Forgetting this leaks memory and the
 
 Waits 5 seconds before the next reading.
 
+## The Node-RED side
+
+![Node-RED flow for Lab 8](img/nodered-lab08.png)
+
+These nodes are on the **IoT Workshop** tab of the starter flow. Faded nodes belong to other labs.
+
+### The message's journey
+
+1. The ESP32 sends `POST /api/sensors` with the body `{"temperature":28.40,"humidity":61.00}`.
+2. **POST /api/sensors** (http in) receives it. Because the request says `Content-Type: application/json`, Node-RED turns the body into an object in `msg.payload`.
+3. **check + remember** (function) checks it's JSON, saves it as `flow.last`, and sends three things out of three outputs:
+   - the reading, to **split readings**, the **HTTP body** debug and the **online until 30 s of silence** trigger;
+   - the LED state the board reports (only if the body contains `led`; Lab 8's sketch doesn't send it), to the **LED** switch;
+   - the answer for the ESP32, to **reply**.
+4. **split readings** splits the reading into one message per value; the **Temperature** and **Humidity** gauges and the **history** chart update.
+5. **online until 30 s of silence** shows "online (HTTP)" in the **Device** text, and changes it to "offline" if no POST arrives for 30 s.
+6. **reply** (http response) sends `200` and `{"ok":true,"led":"OFF"}` back to the ESP32, which prints `HTTP 200`.
+
+### The nodes
+
+| Node | Type (palette) | What it does | Key settings |
+|---|---|---|---|
+| POST /api/sensors | http in | Waits for HTTP requests from the ESP32 | Method `POST`, URL `/api/sensors` |
+| check + remember | function | Checks the JSON, remembers it, prepares the reply | 3 outputs: readings, LED the board reports, HTTP reply |
+| HTTP body | debug | Shows each reading in the Debug sidebar (🐞) | Output `msg.payload` |
+| online until 30 s of silence | trigger | Sends "online (HTTP)", then "offline: no POST for 30 s" after 30 s of silence | Duration 30 s, *extend delay if new message arrives* on |
+| split readings | function | One message per reading | 4 outputs: temperature, humidity, light, rssi |
+| Temperature, Humidity, Light | ui-gauge | Dashboard gauges | 0 to 50 °C; 0 to 100 %; 0 to 100 % |
+| history | ui-chart | Line chart of temperature and humidity | Line chart, series by `msg.topic` |
+| Wi-Fi RSSI (dBm), Device | ui-text | Text rows on the dashboard | |
+| LED | ui-switch | The dashboard switch (shows what the board reports) | ON = `ON`, OFF = `OFF` |
+| reply | http response | Sends the answer back to the waiting ESP32 | Status code from `msg.statusCode` |
+
+An **http in** node must always be followed, somewhere, by an **http response** node. Otherwise the ESP32 waits for an answer that never comes and times out.
+
+### Function: `check + remember`
+
+```javascript
+let d = msg.payload;
+if (typeof d === "string") { try { d = JSON.parse(d); } catch (e) { d = null; } }
+if (!d || typeof d !== "object") {
+    msg.statusCode = 400;
+    msg.payload = { ok: false, error: "send JSON with Content-Type: application/json" };
+    return [null, null, msg];
+}
+flow.set("last", { ...d, at: new Date().toISOString() });
+// reply on the same request: tell the ESP32 what the dashboard wants
+msg.statusCode = 200;
+const readings = { payload: d };
+const reported = (d.led === undefined) ? null : { payload: d.led ? "ON" : "OFF" };
+msg.payload = { ok: true, led: flow.get("led_cmd") || "OFF" };
+return [readings, reported, msg];
+```
+
+- `let d = msg.payload;` the body the ESP32 sent. With `Content-Type: application/json` the http in node has already turned it into an object.
+- `if (typeof d === "string") { try { d = JSON.parse(d); } catch (e) { d = null; } }` if the header was missing, the body arrives as plain text: try to read it as JSON anyway, or give up (`null`).
+- `if (!d || typeof d !== "object") { ... }` not JSON: set `msg.statusCode = 400` ("bad request"), put an error message in the reply, and `return [null, null, msg];` send nothing on outputs 1 and 2, only the error reply on output 3.
+- `flow.set("last", { ...d, at: new Date().toISOString() });` saves the reading in **flow context** (memory shared by every node on this tab), plus the time it arrived. `GET /api/sensors` (last reading) and the AI tab read it back. `...d` copies all the fields of `d`.
+- `msg.statusCode = 200;` the reply will be "200 OK".
+- `const readings = { payload: d };` a new, separate message for the dashboard.
+- `const reported = (d.led === undefined) ? null : { payload: d.led ? "ON" : "OFF" };` if the board included an `led` field, turn it into "ON"/"OFF" for the switch; otherwise `null` (send nothing).
+- `msg.payload = { ok: true, led: flow.get("led_cmd") || "OFF" };` the answer to the ESP32: OK, and what the dashboard switch wants the LED to be (saved by Lab 9's *remember wanted LED*). `|| "OFF"` is the default before anyone touches the switch.
+- `return [readings, reported, msg];` three outputs, three messages. We reuse `msg` for the reply because it carries the hidden `msg.res` object that the **reply** node needs to answer the right request.
+
+### Function: `split readings`
+
+Shared by Labs 8, 10 and 11: whatever brought the reading in (HTTP, WebSocket or MQTT), it ends up here.
+
+```javascript
+const d = msg.payload;
+// one output per reading; null means the sensor failed (e.g. DHT not wired)
+const out = (v, topic) => (v === null || v === undefined) ? null : { payload: v, topic };
+return [
+    out(d.temperature, "Temperature"),
+    out(d.humidity, "Humidity"),
+    out(d.light, "Light"),
+    out(d.rssi, "RSSI")
+];
+```
+
+- `const d = msg.payload;` the reading object, e.g. `{temperature: 28.4, humidity: 61}`.
+- `const out = (v, topic) => ...` a tiny helper: if the value is missing (`null` or `undefined`) it returns `null`, otherwise a new message `{ payload: v, topic }`. The `topic` names the line on the chart.
+- `return [ ... ];` this node has **4 outputs** (set on its *Setup* tab). Returning an array sends element 0 out of output 1, element 1 out of output 2, and so on. A `null` element means "send nothing on that output", so a missing light reading simply doesn't move the Light gauge.
+- Output 1 (temperature) goes to the *Temperature* gauge and the *history* chart, output 2 (humidity) to the *Humidity* gauge and the chart, output 3 to *Light*, output 4 to the *Wi-Fi RSSI* text. Lab 8's sketch sends only temperature and humidity, so Light and RSSI stay empty.
+
+<details markdown="1"><summary>Flow JSON for just this lab</summary>
+
+These nodes are already inside `node-red/starter-flow.json`, so you don't need this if you imported the starter flow. Import it only into an empty Node-RED (☰ → Import → paste → Import). It includes the dashboard config nodes it needs, and it needs `@flowfuse/node-red-dashboard` installed (☰ → Manage palette). Raw file: [docs/code/flows/lab08.json](https://github.com/e-labInnovations/iot-workshop/blob/main/docs/code/flows/lab08.json).
+
+{% raw %}
+```json
+[
+  {
+    "id": "ws_fn_split",
+    "type": "function",
+    "name": "split readings",
+    "func": "const d = msg.payload;\n// one output per reading; null means the sensor failed (e.g. DHT not wired)\nconst out = (v, topic) => (v === null || v === undefined) ? null : { payload: v, topic };\nreturn [\n    out(d.temperature, \"Temperature\"),\n    out(d.humidity, \"Humidity\"),\n    out(d.light, \"Light\"),\n    out(d.rssi, \"RSSI\")\n];",
+    "outputs": 4,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      "temperature",
+      "humidity",
+      "light",
+      "rssi"
+    ],
+    "x": 370,
+    "y": 620,
+    "wires": [
+      [
+        "ws_g_temp",
+        "ws_chart"
+      ],
+      [
+        "ws_g_hum",
+        "ws_chart"
+      ],
+      [
+        "ws_g_light"
+      ],
+      [
+        "ws_t_rssi"
+      ]
+    ]
+  },
+  {
+    "id": "ws_g_temp",
+    "type": "ui-gauge",
+    "name": "Temperature",
+    "group": "ws_grp_live",
+    "order": 1,
+    "width": 2,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Temperature",
+    "units": "°C",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#3b82f6"
+      },
+      {
+        "from": "20",
+        "color": "#22c55e"
+      },
+      {
+        "from": "32",
+        "color": "#f59e0b"
+      },
+      {
+        "from": "40",
+        "color": "#ef4444"
+      }
+    ],
+    "min": 0,
+    "max": 50,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 620,
+    "y": 560,
+    "wires": []
+  },
+  {
+    "id": "ws_g_hum",
+    "type": "ui-gauge",
+    "name": "Humidity",
+    "group": "ws_grp_live",
+    "order": 2,
+    "width": 2,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Humidity",
+    "units": "%",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#f59e0b"
+      },
+      {
+        "from": "30",
+        "color": "#22c55e"
+      },
+      {
+        "from": "70",
+        "color": "#3b82f6"
+      }
+    ],
+    "min": 0,
+    "max": 100,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 620,
+    "y": 600,
+    "wires": []
+  },
+  {
+    "id": "ws_g_light",
+    "type": "ui-gauge",
+    "name": "Light",
+    "group": "ws_grp_live",
+    "order": 3,
+    "width": 2,
+    "height": 3,
+    "gtype": "gauge-34",
+    "gstyle": "needle",
+    "title": "Light",
+    "units": "%",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#334155"
+      },
+      {
+        "from": "30",
+        "color": "#a3a3a3"
+      },
+      {
+        "from": "70",
+        "color": "#facc15"
+      }
+    ],
+    "min": 0,
+    "max": 100,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 610,
+    "y": 640,
+    "wires": []
+  },
+  {
+    "id": "ws_chart",
+    "type": "ui-chart",
+    "group": "ws_grp_hist",
+    "name": "history",
+    "label": "Temperature & humidity",
+    "order": 1,
+    "chartType": "line",
+    "category": "topic",
+    "categoryType": "msg",
+    "xAxisLabel": "",
+    "xAxisProperty": "",
+    "xAxisPropertyType": "timestamp",
+    "xAxisType": "time",
+    "xAxisFormat": "",
+    "xAxisFormatType": "auto",
+    "xmin": "",
+    "xmax": "",
+    "yAxisLabel": "",
+    "yAxisProperty": "payload",
+    "yAxisPropertyType": "msg",
+    "ymin": "",
+    "ymax": "",
+    "bins": 10,
+    "action": "append",
+    "stackSeries": false,
+    "pointShape": "circle",
+    "pointRadius": 3,
+    "showLegend": true,
+    "removeOlder": 1,
+    "removeOlderUnit": "3600",
+    "removeOlderPoints": "",
+    "colors": [
+      "#ef4444",
+      "#3b82f6",
+      "#22c55e",
+      "#f59e0b",
+      "#a855f7",
+      "#14b8a6",
+      "#ec4899",
+      "#64748b",
+      "#0ea5e9"
+    ],
+    "textColor": [
+      "#666666"
+    ],
+    "textColorDefault": true,
+    "gridColor": [
+      "#e5e5e5"
+    ],
+    "gridColorDefault": true,
+    "width": 9,
+    "height": 5,
+    "className": "",
+    "interpolation": "linear",
+    "x": 610,
+    "y": 680,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "ws_t_status",
+    "type": "ui-text",
+    "group": "ws_grp_ctrl",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "name": "Device",
+    "label": "Device",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": false,
+    "className": "",
+    "x": 360,
+    "y": 820,
+    "wires": []
+  },
+  {
+    "id": "ws_t_rssi",
+    "type": "ui-text",
+    "group": "ws_grp_ctrl",
+    "order": 3,
+    "width": 0,
+    "height": 0,
+    "name": "Wi-Fi RSSI (dBm)",
+    "label": "Wi-Fi RSSI (dBm)",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": false,
+    "className": "",
+    "x": 620,
+    "y": 720,
+    "wires": []
+  },
+  {
+    "id": "ws_sw_led",
+    "type": "ui-switch",
+    "name": "LED",
+    "label": "LED",
+    "group": "ws_grp_ctrl",
+    "order": 2,
+    "width": 0,
+    "height": 0,
+    "passthru": false,
+    "decouple": true,
+    "topic": "topic",
+    "topicType": "msg",
+    "style": "",
+    "className": "",
+    "layout": "row-spread",
+    "clickableArea": "switch",
+    "onvalue": "ON",
+    "onvalueType": "str",
+    "onicon": "",
+    "oncolor": "",
+    "offvalue": "OFF",
+    "offvalueType": "str",
+    "officon": "",
+    "offcolor": "",
+    "x": 350,
+    "y": 880,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "ws_h_post",
+    "type": "http in",
+    "name": "POST /api/sensors",
+    "url": "/api/sensors",
+    "method": "post",
+    "upload": false,
+    "skipBodyParsing": false,
+    "swaggerDoc": "",
+    "x": 140,
+    "y": 100,
+    "wires": [
+      [
+        "ws_h_body"
+      ]
+    ]
+  },
+  {
+    "id": "ws_h_body",
+    "type": "function",
+    "name": "check + remember",
+    "func": "let d = msg.payload;\nif (typeof d === \"string\") { try { d = JSON.parse(d); } catch (e) { d = null; } }\nif (!d || typeof d !== \"object\") {\n    msg.statusCode = 400;\n    msg.payload = { ok: false, error: \"send JSON with Content-Type: application/json\" };\n    return [null, null, msg];\n}\nflow.set(\"last\", { ...d, at: new Date().toISOString() });\n// reply on the same request: tell the ESP32 what the dashboard wants\nmsg.statusCode = 200;\nconst readings = { payload: d };\nconst reported = (d.led === undefined) ? null : { payload: d.led ? \"ON\" : \"OFF\" };\nmsg.payload = { ok: true, led: flow.get(\"led_cmd\") || \"OFF\" };\nreturn [readings, reported, msg];",
+    "outputs": 3,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      "readings",
+      "LED the board reports",
+      "HTTP reply"
+    ],
+    "x": 360,
+    "y": 100,
+    "wires": [
+      [
+        "ws_fn_split",
+        "ws_h_dbg",
+        "ws_h_alive"
+      ],
+      [
+        "ws_sw_led"
+      ],
+      [
+        "ws_h_resp"
+      ]
+    ]
+  },
+  {
+    "id": "ws_h_dbg",
+    "type": "debug",
+    "name": "HTTP body",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 610,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "ws_h_alive",
+    "type": "trigger",
+    "name": "online until 30 s of silence",
+    "op1": "online (HTTP)",
+    "op2": "offline: no POST for 30 s",
+    "op1type": "str",
+    "op2type": "str",
+    "duration": "30",
+    "extend": true,
+    "overrideDelay": false,
+    "units": "s",
+    "reset": "",
+    "bytopic": "all",
+    "topic": "topic",
+    "outputs": 1,
+    "x": 650,
+    "y": 140,
+    "wires": [
+      [
+        "ws_t_status"
+      ]
+    ]
+  },
+  {
+    "id": "ws_h_resp",
+    "type": "http response",
+    "name": "reply",
+    "statusCode": "",
+    "headers": {},
+    "x": 870,
+    "y": 200,
+    "wires": []
+  },
+  {
+    "id": "ws_grp_ctrl",
+    "type": "ui-group",
+    "name": "Control",
+    "page": "ws_ui_page",
+    "width": "3",
+    "height": "1",
+    "order": 2,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_grp_hist",
+    "type": "ui-group",
+    "name": "History (last hour)",
+    "page": "ws_ui_page",
+    "width": "9",
+    "height": "1",
+    "order": 3,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_grp_live",
+    "type": "ui-group",
+    "name": "Live sensors",
+    "page": "ws_ui_page",
+    "width": "6",
+    "height": "1",
+    "order": 1,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_ui_base",
+    "type": "ui-base",
+    "name": "IoT Workshop",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default"
+  },
+  {
+    "id": "ws_ui_page",
+    "type": "ui-page",
+    "name": "My IoT Device",
+    "ui": "ws_ui_base",
+    "path": "/home",
+    "icon": "chip",
+    "layout": "grid",
+    "theme": "ws_ui_theme",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": "0",
+        "cols": "3"
+      },
+      {
+        "name": "Tablet",
+        "px": "576",
+        "cols": "6"
+      },
+      {
+        "name": "Small Desktop",
+        "px": "768",
+        "cols": "9"
+      },
+      {
+        "name": "Desktop",
+        "px": "1024",
+        "cols": "12"
+      }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  },
+  {
+    "id": "ws_ui_theme",
+    "type": "ui-theme",
+    "name": "Workshop",
+    "colors": {
+      "surface": "#0f766e",
+      "primary": "#0f766e",
+      "bgPage": "#f1f5f9",
+      "groupBg": "#ffffff",
+      "groupOutline": "#e2e8f0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
+  }
+]
+```
+{% endraw %}
+
+</details>
+
 ## On the Serial Monitor (115200 baud)
 
 ```
