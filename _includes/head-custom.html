@@ -135,7 +135,14 @@
   .flow-svg { background: #fff; border: 1px solid #dce6f0; border-radius: 6px; padding: 8px; overflow-x: auto; margin: 0 0 .4rem; }
   .flow-svg svg { display: block; width: 100%; height: auto; }
   .flow-svg-note { font-size: .8rem; color: #819198; margin: 0 0 1rem; }
-  [data-theme="dark"] .flow-svg { border-color: #2a3642; }
+  /* dark flow: dark canvas and grid, light wires, white nodes (comments) turn dark; coloured nodes keep their colour */
+  [data-theme="dark"] .flow-svg { background: #1b2026; border-color: #2a3642; }
+  [data-theme="dark"] .flow-svg .grid-line { stroke: #262d35; }
+  [data-theme="dark"] .flow-svg .link { stroke: #8a939c; }
+  [data-theme="dark"] .flow-svg rect.node[fill="#ffffff"] { fill: #2b323a; stroke: #59626c; }
+  [data-theme="dark"] .flow-svg rect.node[fill="#ffffff"] ~ g text,
+  [data-theme="dark"] .flow-svg rect.node[fill="#ffffff"] ~ text { fill: #d5dce3; }
+  [data-theme="dark"] .flow-svg rect.input-deco, [data-theme="dark"] .flow-svg rect.output-deco { stroke: #8a939c; }
   .node-text-label, .group-text-label { font-family: "Helvetica Neue", Arial, Helvetica, sans-serif; font-size: 14px; dominant-baseline: middle; }
   .subflow-node-text-label { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 10px; text-anchor: middle; dominant-baseline: middle; }
   .flow-svg .node { fill-opacity: 1; stroke-width: 1px; }
