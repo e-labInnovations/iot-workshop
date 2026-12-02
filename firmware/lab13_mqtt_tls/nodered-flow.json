@@ -1,7 +1,26 @@
 [
   {
-    "id": "ws_in_sensors",
+    "id": "lab13_tab",
+    "type": "tab",
+    "label": "Lab 13: MQTT over TLS",
+    "disabled": false,
+    "info": "Lab 12's flow, with the broker switched to your EMQX Serverless (8883, TLS, login). Double-click any MQTT node, edit the broker: Server, then Security tab: username and password.",
+    "env": []
+  },
+  {
+    "id": "lab13_ws_c1",
+    "type": "comment",
+    "z": "lab13_tab",
+    "name": "Stage 2 + 3) MQTT sensors: ESP32 -> broker -> here",
+    "info": "Subscribes to ws/g01/sensors (JSON). The function splits it into one message per reading, with msg.topic as the series name for the chart. Stage 1 (HTTP) feeds the same function, so the dashboard works in every stage.",
+    "x": 230,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "lab13_ws_in_sensors",
     "type": "mqtt in",
+    "z": "lab13_tab",
     "name": "sensors",
     "topic": "ws/g01/sensors",
     "qos": "1",
@@ -12,17 +31,18 @@
     "rh": 0,
     "inputs": 0,
     "x": 130,
-    "y": 580,
+    "y": 100,
     "wires": [
       [
-        "ws_fn_split",
-        "ws_dbg_sensors"
+        "lab13_ws_fn_split",
+        "lab13_ws_dbg_sensors"
       ]
     ]
   },
   {
-    "id": "ws_dbg_sensors",
+    "id": "lab13_ws_dbg_sensors",
     "type": "debug",
+    "z": "lab13_tab",
     "name": "raw sensor JSON",
     "active": true,
     "tosidebar": true,
@@ -33,12 +53,13 @@
     "statusVal": "",
     "statusType": "auto",
     "x": 380,
-    "y": 540,
+    "y": 60,
     "wires": []
   },
   {
-    "id": "ws_fn_split",
+    "id": "lab13_ws_fn_split",
     "type": "function",
+    "z": "lab13_tab",
     "name": "split readings",
     "func": "const d = msg.payload;\n// one output per reading; null means the sensor failed (e.g. DHT not wired)\nconst out = (v, topic) => (v === null || v === undefined) ? null : { payload: v, topic };\nreturn [\n    out(d.temperature, \"Temperature\"),\n    out(d.humidity, \"Humidity\"),\n    out(d.light, \"Light\"),\n    out(d.rssi, \"RSSI\")\n];",
     "outputs": 4,
@@ -54,27 +75,28 @@
       "rssi"
     ],
     "x": 370,
-    "y": 620,
+    "y": 140,
     "wires": [
       [
-        "ws_g_temp",
-        "ws_chart"
+        "lab13_ws_g_temp",
+        "lab13_ws_chart"
       ],
       [
-        "ws_g_hum",
-        "ws_chart"
+        "lab13_ws_g_hum",
+        "lab13_ws_chart"
       ],
       [
-        "ws_g_light"
+        "lab13_ws_g_light"
       ],
       [
-        "ws_t_rssi"
+        "lab13_ws_t_rssi"
       ]
     ]
   },
   {
-    "id": "ws_g_temp",
+    "id": "lab13_ws_g_temp",
     "type": "ui-gauge",
+    "z": "lab13_tab",
     "name": "Temperature",
     "group": "ws_grp_live",
     "order": 1,
@@ -114,12 +136,13 @@
     "styleGlow": false,
     "className": "",
     "x": 620,
-    "y": 560,
+    "y": 80,
     "wires": []
   },
   {
-    "id": "ws_g_hum",
+    "id": "lab13_ws_g_hum",
     "type": "ui-gauge",
+    "z": "lab13_tab",
     "name": "Humidity",
     "group": "ws_grp_live",
     "order": 2,
@@ -155,12 +178,13 @@
     "styleGlow": false,
     "className": "",
     "x": 620,
-    "y": 600,
+    "y": 120,
     "wires": []
   },
   {
-    "id": "ws_g_light",
+    "id": "lab13_ws_g_light",
     "type": "ui-gauge",
+    "z": "lab13_tab",
     "name": "Light",
     "group": "ws_grp_live",
     "order": 3,
@@ -196,12 +220,13 @@
     "styleGlow": false,
     "className": "",
     "x": 610,
-    "y": 640,
+    "y": 160,
     "wires": []
   },
   {
-    "id": "ws_chart",
+    "id": "lab13_ws_chart",
     "type": "ui-chart",
+    "z": "lab13_tab",
     "group": "ws_grp_hist",
     "name": "history",
     "label": "Temperature & humidity",
@@ -255,14 +280,25 @@
     "className": "",
     "interpolation": "linear",
     "x": 610,
-    "y": 680,
+    "y": 200,
     "wires": [
       []
     ]
   },
   {
-    "id": "ws_in_status",
+    "id": "lab13_ws_c2",
+    "type": "comment",
+    "z": "lab13_tab",
+    "name": "MQTT device status + control (two-way)",
+    "info": "The switch is 'decoupled': it shows the state the ESP32 REPORTS on led/state, not just what you clicked. Clicking it publishes ON/OFF to led/set.",
+    "x": 210,
+    "y": 280,
+    "wires": []
+  },
+  {
+    "id": "lab13_ws_in_status",
     "type": "mqtt in",
+    "z": "lab13_tab",
     "name": "status",
     "topic": "ws/g01/status",
     "qos": "1",
@@ -273,16 +309,17 @@
     "rh": 0,
     "inputs": 0,
     "x": 130,
-    "y": 820,
+    "y": 340,
     "wires": [
       [
-        "ws_t_status"
+        "lab13_ws_t_status"
       ]
     ]
   },
   {
-    "id": "ws_t_status",
+    "id": "lab13_ws_t_status",
     "type": "ui-text",
+    "z": "lab13_tab",
     "group": "ws_grp_ctrl",
     "order": 1,
     "width": 0,
@@ -298,12 +335,13 @@
     "wrapText": false,
     "className": "",
     "x": 360,
-    "y": 820,
+    "y": 340,
     "wires": []
   },
   {
-    "id": "ws_t_rssi",
+    "id": "lab13_ws_t_rssi",
     "type": "ui-text",
+    "z": "lab13_tab",
     "group": "ws_grp_ctrl",
     "order": 3,
     "width": 0,
@@ -319,12 +357,13 @@
     "wrapText": false,
     "className": "",
     "x": 620,
-    "y": 720,
+    "y": 240,
     "wires": []
   },
   {
-    "id": "ws_in_ledstate",
+    "id": "lab13_ws_in_ledstate",
     "type": "mqtt in",
+    "z": "lab13_tab",
     "name": "led/state",
     "topic": "ws/g01/led/state",
     "qos": "1",
@@ -335,16 +374,17 @@
     "rh": 0,
     "inputs": 0,
     "x": 140,
-    "y": 880,
+    "y": 400,
     "wires": [
       [
-        "ws_sw_led"
+        "lab13_ws_sw_led"
       ]
     ]
   },
   {
-    "id": "ws_sw_led",
+    "id": "lab13_ws_sw_led",
     "type": "ui-switch",
+    "z": "lab13_tab",
     "name": "LED",
     "label": "LED",
     "group": "ws_grp_ctrl",
@@ -368,16 +408,17 @@
     "officon": "",
     "offcolor": "",
     "x": 350,
-    "y": 880,
+    "y": 400,
     "wires": [
       [
-        "ws_out_ledset"
+        "lab13_ws_out_ledset"
       ]
     ]
   },
   {
-    "id": "ws_out_ledset",
+    "id": "lab13_ws_out_ledset",
     "type": "mqtt out",
+    "z": "lab13_tab",
     "name": "led/set",
     "topic": "ws/g01/led/set",
     "qos": "1",
@@ -389,19 +430,19 @@
     "expiry": "",
     "broker": "ws_broker",
     "x": 540,
-    "y": 880,
+    "y": 400,
     "wires": []
   },
   {
     "id": "ws_broker",
     "type": "mqtt-broker",
     "name": "MQTT broker",
-    "broker": "broker.emqx.io",
-    "port": "1883",
-    "tls": "",
+    "broker": "xxxxxxxx.ala.asia-southeast1.emqxsl.com",
+    "port": "8883",
+    "tls": "ws_tls",
     "clientid": "",
     "autoConnect": true,
-    "usetls": false,
+    "usetls": true,
     "protocolVersion": "4",
     "keepalive": "60",
     "cleansession": true,
@@ -536,5 +577,19 @@
       "groupBorderRadius": "8px",
       "widgetGap": "12px"
     }
+  },
+  {
+    "id": "ws_tls",
+    "type": "tls-config",
+    "name": "System CAs",
+    "cert": "",
+    "key": "",
+    "ca": "",
+    "certname": "",
+    "keyname": "",
+    "caname": "",
+    "servername": "",
+    "verifyservercert": true,
+    "alpnprotocol": ""
   }
 ]

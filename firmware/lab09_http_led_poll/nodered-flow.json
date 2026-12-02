@@ -1,7 +1,16 @@
 [
   {
-    "id": "ws_sw_led",
+    "id": "lab09_tab",
+    "type": "tab",
+    "label": "Lab 9: HTTP polling",
+    "disabled": false,
+    "info": "The dashboard switch stores the wanted LED state; the ESP32 asks GET /api/led every 5 s.",
+    "env": []
+  },
+  {
+    "id": "lab09_ws_sw_led",
     "type": "ui-switch",
+    "z": "lab09_tab",
     "name": "LED",
     "label": "LED",
     "group": "ws_grp_ctrl",
@@ -25,26 +34,28 @@
     "officon": "",
     "offcolor": "",
     "x": 350,
-    "y": 880,
+    "y": 200,
     "wires": [
       [
-        "ws_h_ledcmd"
+        "lab09_ws_h_ledcmd"
       ]
     ]
   },
   {
-    "id": "ws_h_resp",
+    "id": "lab09_ws_h_resp",
     "type": "http response",
+    "z": "lab09_tab",
     "name": "reply",
     "statusCode": "",
     "headers": {},
     "x": 870,
-    "y": 200,
+    "y": 40,
     "wires": []
   },
   {
-    "id": "ws_h_get_led",
+    "id": "lab09_ws_h_get_led",
     "type": "http in",
+    "z": "lab09_tab",
     "name": "GET /api/led",
     "url": "/api/led",
     "method": "get",
@@ -52,16 +63,17 @@
     "skipBodyParsing": false,
     "swaggerDoc": "",
     "x": 130,
-    "y": 200,
+    "y": 40,
     "wires": [
       [
-        "ws_h_led"
+        "lab09_ws_h_led"
       ]
     ]
   },
   {
-    "id": "ws_h_led",
+    "id": "lab09_ws_h_led",
     "type": "function",
+    "z": "lab09_tab",
     "name": "wanted LED",
     "func": "// the ESP32 polls this: Node-RED cannot call the board, it sits behind the router\nmsg.payload = flow.get(\"led_cmd\") || \"OFF\";\nmsg.headers = { \"Content-Type\": \"text/plain\", \"Cache-Control\": \"no-store\" };\n// the switch shows what the board has just fetched: watch it lag behind your click\nreturn [msg, { payload: msg.payload }];",
     "outputs": 2,
@@ -75,19 +87,20 @@
       "what the board got"
     ],
     "x": 360,
-    "y": 200,
+    "y": 40,
     "wires": [
       [
-        "ws_h_resp"
+        "lab09_ws_h_resp"
       ],
       [
-        "ws_sw_led"
+        "lab09_ws_sw_led"
       ]
     ]
   },
   {
-    "id": "ws_h_ledcmd",
+    "id": "lab09_ws_h_ledcmd",
     "type": "change",
+    "z": "lab09_tab",
     "name": "remember wanted LED",
     "rules": [
       {
@@ -104,10 +117,20 @@
     "to": "",
     "reg": false,
     "x": 790,
-    "y": 930,
+    "y": 250,
     "wires": [
       []
     ]
+  },
+  {
+    "id": "lab09_ws_hc2",
+    "type": "comment",
+    "z": "lab09_tab",
+    "name": "The LED switch below feeds HTTP, WebSocket and MQTT",
+    "info": "Clicking the dashboard switch stores ON/OFF in flow.led_cmd (GET /api/led, Lab 9), sends it down the WebSocket (Lab 10) and publishes it to led/set (Labs 12, 13).",
+    "x": 240,
+    "y": 120,
+    "wires": []
   },
   {
     "id": "ws_grp_ctrl",

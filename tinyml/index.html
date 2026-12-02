@@ -67,6 +67,37 @@
   footer { margin-top: 18px; font-size: 14px; color: var(--ink-2); text-align: center; }
   footer a { color: inherit; }
 </style>
+<!-- Light / dark theme (same switch and saved choice as the rest of the site) -->
+<script>
+  (function () {
+    var s = null; try { s = localStorage.getItem('iotws-theme'); } catch (e) {}
+    var dark = s ? s === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    document.addEventListener('DOMContentLoaded', function () {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'theme-toggle';
+      function label() { var d = document.documentElement.getAttribute('data-theme') === 'dark'; b.textContent = d ? '☀' : '☾'; b.title = d ? 'Switch to light mode' : 'Switch to dark mode'; }
+      b.onclick = function () {
+        var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', t); try { localStorage.setItem('iotws-theme', t); } catch (e) {}
+        label(); if (window.onThemeChange) window.onThemeChange(t);
+      };
+      label(); document.body.appendChild(b);
+    });
+  })();
+</script>
+<style>
+  .theme-toggle { position: fixed; top: 12px; right: 12px; z-index: 50; width: 40px; height: 40px; border-radius: 50%;
+    border: 1.5px solid var(--ink); background: var(--sheet); color: var(--ink); font: 20px/1 sans-serif; cursor: pointer; }
+  [data-theme="dark"] { color-scheme: dark;
+    --paper: #0f1419; --sheet: #161e27; --ink: #e6edf3; --ink-2: #a9b4bf; --ink-3: #7d8a97; --grid: #26313c;
+    --mask: #2fb583; --mask-2: #4fd1a5; --mask-soft: #123a2d; --signal-soft: #3a3010; --fault-soft: #3d1717;
+    --sky: #6cb6ff; --sky-soft: #13283f; }
+  [data-theme="dark"] .card h2 .n, [data-theme="dark"] .btn[aria-pressed="true"],
+  [data-theme="dark"] .seg input:checked + label { color: #0f1419; }
+  [data-theme="dark"] .btn.primary { color: #0f1419; }
+  [data-theme="dark"] input, [data-theme="dark"] textarea, [data-theme="dark"] select { background: var(--sheet); color: var(--ink); }
+  [data-theme="dark"] pre { background: #0b1016; border: 1px solid var(--grid); }
+</style>
 </head>
 <body>
 <main>

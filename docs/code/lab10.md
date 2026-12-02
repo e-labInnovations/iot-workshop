@@ -351,16 +351,25 @@ return [
 - `return [ ... ];` this node has **4 outputs** (set on its *Setup* tab). Returning an array sends element 0 out of output 1, element 1 out of output 2, and so on. A `null` element means "send nothing on that output", so a missing light reading simply doesn't move the Light gauge.
 - Output 1 (temperature) goes to the *Temperature* gauge and the *history* chart, output 2 (humidity) to the *Humidity* gauge and the chart, output 3 to *Light*, output 4 to the *Wi-Fi RSSI* text. Lab 8's sketch sends only temperature and humidity, so Light and RSSI stay empty.
 
-<details markdown="1"><summary>Flow JSON for just this lab</summary>
+<details markdown="1"><summary>Node-RED flow for just this lab</summary>
 
-These nodes are already inside `node-red/starter-flow.json`, so you don't need this if you imported the starter flow. Import it only into an empty Node-RED (☰ → Import → paste → Import). It includes the dashboard config nodes it needs, and it needs `@flowfuse/node-red-dashboard` installed (☰ → Manage palette). Raw file: [docs/code/flows/lab10.json](https://github.com/e-labInnovations/iot-workshop/blob/main/docs/code/flows/lab10.json).
+Saved next to the sketch: [`firmware/lab10_nodered_websocket/nodered-flow.json`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab10_nodered_websocket/nodered-flow.json). It opens on its own tab, **Lab 10: WebSocket**, with the dashboard settings it needs. Import it (☰ → **Import** → select the file or paste it → **Import** → **Deploy**) **instead of** the starter flow, not as well: both use the same URLs and topics. Needs `@flowfuse/node-red-dashboard`.
 
 {% raw %}
 ```json
 [
   {
-    "id": "ws_fn_split",
+    "id": "lab10_tab",
+    "type": "tab",
+    "label": "Lab 10: WebSocket",
+    "disabled": false,
+    "info": "One open WebSocket at /ws/esp32: readings come up, LED commands go down.",
+    "env": []
+  },
+  {
+    "id": "lab10_ws_fn_split",
     "type": "function",
+    "z": "lab10_tab",
     "name": "split readings",
     "func": "const d = msg.payload;\n// one output per reading; null means the sensor failed (e.g. DHT not wired)\nconst out = (v, topic) => (v === null || v === undefined) ? null : { payload: v, topic };\nreturn [\n    out(d.temperature, \"Temperature\"),\n    out(d.humidity, \"Humidity\"),\n    out(d.light, \"Light\"),\n    out(d.rssi, \"RSSI\")\n];",
     "outputs": 4,
@@ -376,27 +385,28 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
       "rssi"
     ],
     "x": 370,
-    "y": 620,
+    "y": 240,
     "wires": [
       [
-        "ws_g_temp",
-        "ws_chart"
+        "lab10_ws_g_temp",
+        "lab10_ws_chart"
       ],
       [
-        "ws_g_hum",
-        "ws_chart"
+        "lab10_ws_g_hum",
+        "lab10_ws_chart"
       ],
       [
-        "ws_g_light"
+        "lab10_ws_g_light"
       ],
       [
-        "ws_t_rssi"
+        "lab10_ws_t_rssi"
       ]
     ]
   },
   {
-    "id": "ws_g_temp",
+    "id": "lab10_ws_g_temp",
     "type": "ui-gauge",
+    "z": "lab10_tab",
     "name": "Temperature",
     "group": "ws_grp_live",
     "order": 1,
@@ -436,12 +446,13 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
     "styleGlow": false,
     "className": "",
     "x": 620,
-    "y": 560,
+    "y": 180,
     "wires": []
   },
   {
-    "id": "ws_g_hum",
+    "id": "lab10_ws_g_hum",
     "type": "ui-gauge",
+    "z": "lab10_tab",
     "name": "Humidity",
     "group": "ws_grp_live",
     "order": 2,
@@ -477,12 +488,13 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
     "styleGlow": false,
     "className": "",
     "x": 620,
-    "y": 600,
+    "y": 220,
     "wires": []
   },
   {
-    "id": "ws_g_light",
+    "id": "lab10_ws_g_light",
     "type": "ui-gauge",
+    "z": "lab10_tab",
     "name": "Light",
     "group": "ws_grp_live",
     "order": 3,
@@ -518,12 +530,13 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
     "styleGlow": false,
     "className": "",
     "x": 610,
-    "y": 640,
+    "y": 260,
     "wires": []
   },
   {
-    "id": "ws_chart",
+    "id": "lab10_ws_chart",
     "type": "ui-chart",
+    "z": "lab10_tab",
     "group": "ws_grp_hist",
     "name": "history",
     "label": "Temperature & humidity",
@@ -577,14 +590,15 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
     "className": "",
     "interpolation": "linear",
     "x": 610,
-    "y": 680,
+    "y": 300,
     "wires": [
       []
     ]
   },
   {
-    "id": "ws_t_rssi",
+    "id": "lab10_ws_t_rssi",
     "type": "ui-text",
+    "z": "lab10_tab",
     "group": "ws_grp_ctrl",
     "order": 3,
     "width": 0,
@@ -600,12 +614,13 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
     "wrapText": false,
     "className": "",
     "x": 620,
-    "y": 720,
+    "y": 340,
     "wires": []
   },
   {
-    "id": "ws_sw_led",
+    "id": "lab10_ws_sw_led",
     "type": "ui-switch",
+    "z": "lab10_tab",
     "name": "LED",
     "label": "LED",
     "group": "ws_grp_ctrl",
@@ -629,31 +644,43 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
     "officon": "",
     "offcolor": "",
     "x": 350,
-    "y": 880,
+    "y": 420,
     "wires": [
       [
-        "ws_w_out"
+        "lab10_ws_w_out"
       ]
     ]
   },
   {
-    "id": "ws_w_in",
+    "id": "lab10_ws_wc1",
+    "type": "comment",
+    "z": "lab10_tab",
+    "name": "Lab 10) WebSocket: wss://<app>/ws/esp32",
+    "info": "The ESP32 (lab10_nodered_websocket) keeps one WebSocket open. It sends sensor JSON every 5 s and gets ON/OFF the moment you flip the switch. It echoes ON/OFF back, which moves the (decoupled) switch.",
+    "x": 220,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "lab10_ws_w_in",
     "type": "websocket in",
+    "z": "lab10_tab",
     "name": "/ws/esp32",
     "server": "ws_wsl",
     "client": "",
     "x": 130,
-    "y": 380,
+    "y": 100,
     "wires": [
       [
-        "ws_w_parse",
-        "ws_w_dbg"
+        "lab10_ws_w_parse",
+        "lab10_ws_w_dbg"
       ]
     ]
   },
   {
-    "id": "ws_w_parse",
+    "id": "lab10_ws_w_parse",
     "type": "function",
+    "z": "lab10_tab",
     "name": "readings or LED echo",
     "func": "const text = String(msg.payload);\nif (text === \"ON\" || text === \"OFF\") return [null, { payload: text }];\nlet d;\ntry { d = JSON.parse(text); } catch (e) { return null; }\nflow.set(\"last\", { ...d, at: new Date().toISOString() });\nreturn [{ payload: d }, null];",
     "outputs": 2,
@@ -667,19 +694,20 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
       "LED the board reports"
     ],
     "x": 360,
-    "y": 380,
+    "y": 100,
     "wires": [
       [
-        "ws_fn_split"
+        "lab10_ws_fn_split"
       ],
       [
-        "ws_sw_led"
+        "lab10_ws_sw_led"
       ]
     ]
   },
   {
-    "id": "ws_w_dbg",
+    "id": "lab10_ws_w_dbg",
     "type": "debug",
+    "z": "lab10_tab",
     "name": "WebSocket in",
     "active": true,
     "tosidebar": true,
@@ -690,17 +718,18 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
     "statusVal": "",
     "statusType": "auto",
     "x": 350,
-    "y": 340,
+    "y": 60,
     "wires": []
   },
   {
-    "id": "ws_w_out",
+    "id": "lab10_ws_w_out",
     "type": "websocket out",
+    "z": "lab10_tab",
     "name": "to ESP32",
     "server": "ws_wsl",
     "client": "",
     "x": 760,
-    "y": 880,
+    "y": 420,
     "wires": []
   },
   {

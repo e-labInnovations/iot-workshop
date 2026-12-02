@@ -52,8 +52,18 @@ A chat card on the dashboard. Your question goes to an AI on Groq together with 
 
 A fake ESP32 for when your board isn't ready. Press **use MQTT** or **use HTTP**: every 5 s it sends made-up readings exactly like the firmware does, and it answers LED commands. The dashboard can't tell the difference. Turn it off (**Disable** the tab, Deploy) once your real board is running, or both will fight over the gauges.
 
-## Flow JSON per lab
+## One flow per lab
 
-Each lab's nodes on their own, for reading or for importing into an **empty** Node-RED (they're all already in the starter flow):
+Each lab's nodes also come as a small flow of their own, saved **next to the sketch** as `nodered-flow.json`. Each one opens on its own tab (*Lab 8: HTTP POST*, *Lab 9: HTTP polling*...). Use them to build up lab by lab **instead of** importing the whole starter flow; don't load both, because they use the same URLs and topics.
 
-[Lab 8](flows/lab08.json) · [Lab 9](flows/lab09.json) · [Lab 10](flows/lab10.json) · [Lab 11](flows/lab11.json) · [Lab 12](flows/lab12.json) · [Lab 14](flows/lab14.json)
+| Lab | Flow file |
+|---|---|
+| 8 | [firmware/lab08_http_post/nodered-flow.json](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab08_http_post/nodered-flow.json) |
+| 9 | [firmware/lab09_http_led_poll/nodered-flow.json](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab09_http_led_poll/nodered-flow.json) |
+| 10 | [firmware/lab10_nodered_websocket/nodered-flow.json](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab10_nodered_websocket/nodered-flow.json) |
+| 11 | [firmware/lab11_mqtt_publish/nodered-flow.json](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab11_mqtt_publish/nodered-flow.json) |
+| 12 | [firmware/lab12_mqtt_pubsub/nodered-flow.json](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab12_mqtt_pubsub/nodered-flow.json) |
+| 13 | [firmware/lab13_mqtt_tls/nodered-flow.json](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab13_mqtt_tls/nodered-flow.json) (broker already set to TLS on 8883: fill in your address and login) |
+| 14 | [node-red/ai/nodered-flow.json](https://github.com/e-labInnovations/iot-workshop/blob/main/node-red/ai/nodered-flow.json) |
+
+Importing a second lab reuses the same dashboard and broker settings: when Node-RED says some nodes already exist, choose to keep the existing ones. The files are generated from the starter flow by `node-red/build_lab_flows.py`.

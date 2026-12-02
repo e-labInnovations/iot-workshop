@@ -231,16 +231,25 @@ return [msg, { payload: msg.payload }];
 - `msg.headers = { "Content-Type": "text/plain", "Cache-Control": "no-store" };` reply headers: it's plain text (so the ESP32's `http.getString()` gets exactly `ON`), and no one should cache it (a cached answer would be out of date).
 - `return [msg, { payload: msg.payload }];` output 1: the reply (it must be `msg`, which carries the request the **reply** node answers). Output 2: a new message to the **LED** switch, so the switch shows what the board has actually just fetched. Click the switch and watch it jump back until the next poll catches up.
 
-<details markdown="1"><summary>Flow JSON for just this lab</summary>
+<details markdown="1"><summary>Node-RED flow for just this lab</summary>
 
-These nodes are already inside `node-red/starter-flow.json`, so you don't need this if you imported the starter flow. Import it only into an empty Node-RED (☰ → Import → paste → Import). It includes the dashboard config nodes it needs, and it needs `@flowfuse/node-red-dashboard` installed (☰ → Manage palette). Raw file: [docs/code/flows/lab09.json](https://github.com/e-labInnovations/iot-workshop/blob/main/docs/code/flows/lab09.json).
+Saved next to the sketch: [`firmware/lab09_http_led_poll/nodered-flow.json`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab09_http_led_poll/nodered-flow.json). It opens on its own tab, **Lab 9: HTTP polling**, with the dashboard settings it needs. Import it (☰ → **Import** → select the file or paste it → **Import** → **Deploy**) **instead of** the starter flow, not as well: both use the same URLs and topics. Needs `@flowfuse/node-red-dashboard`.
 
 {% raw %}
 ```json
 [
   {
-    "id": "ws_sw_led",
+    "id": "lab09_tab",
+    "type": "tab",
+    "label": "Lab 9: HTTP polling",
+    "disabled": false,
+    "info": "The dashboard switch stores the wanted LED state; the ESP32 asks GET /api/led every 5 s.",
+    "env": []
+  },
+  {
+    "id": "lab09_ws_sw_led",
     "type": "ui-switch",
+    "z": "lab09_tab",
     "name": "LED",
     "label": "LED",
     "group": "ws_grp_ctrl",
@@ -264,26 +273,28 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
     "officon": "",
     "offcolor": "",
     "x": 350,
-    "y": 880,
+    "y": 200,
     "wires": [
       [
-        "ws_h_ledcmd"
+        "lab09_ws_h_ledcmd"
       ]
     ]
   },
   {
-    "id": "ws_h_resp",
+    "id": "lab09_ws_h_resp",
     "type": "http response",
+    "z": "lab09_tab",
     "name": "reply",
     "statusCode": "",
     "headers": {},
     "x": 870,
-    "y": 200,
+    "y": 40,
     "wires": []
   },
   {
-    "id": "ws_h_get_led",
+    "id": "lab09_ws_h_get_led",
     "type": "http in",
+    "z": "lab09_tab",
     "name": "GET /api/led",
     "url": "/api/led",
     "method": "get",
@@ -291,16 +302,17 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
     "skipBodyParsing": false,
     "swaggerDoc": "",
     "x": 130,
-    "y": 200,
+    "y": 40,
     "wires": [
       [
-        "ws_h_led"
+        "lab09_ws_h_led"
       ]
     ]
   },
   {
-    "id": "ws_h_led",
+    "id": "lab09_ws_h_led",
     "type": "function",
+    "z": "lab09_tab",
     "name": "wanted LED",
     "func": "// the ESP32 polls this: Node-RED cannot call the board, it sits behind the router\nmsg.payload = flow.get(\"led_cmd\") || \"OFF\";\nmsg.headers = { \"Content-Type\": \"text/plain\", \"Cache-Control\": \"no-store\" };\n// the switch shows what the board has just fetched: watch it lag behind your click\nreturn [msg, { payload: msg.payload }];",
     "outputs": 2,
@@ -314,19 +326,20 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
       "what the board got"
     ],
     "x": 360,
-    "y": 200,
+    "y": 40,
     "wires": [
       [
-        "ws_h_resp"
+        "lab09_ws_h_resp"
       ],
       [
-        "ws_sw_led"
+        "lab09_ws_sw_led"
       ]
     ]
   },
   {
-    "id": "ws_h_ledcmd",
+    "id": "lab09_ws_h_ledcmd",
     "type": "change",
+    "z": "lab09_tab",
     "name": "remember wanted LED",
     "rules": [
       {
@@ -343,10 +356,20 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
     "to": "",
     "reg": false,
     "x": 790,
-    "y": 930,
+    "y": 250,
     "wires": [
       []
     ]
+  },
+  {
+    "id": "lab09_ws_hc2",
+    "type": "comment",
+    "z": "lab09_tab",
+    "name": "The LED switch below feeds HTTP, WebSocket and MQTT",
+    "info": "Clicking the dashboard switch stores ON/OFF in flow.led_cmd (GET /api/led, Lab 9), sends it down the WebSocket (Lab 10) and publishes it to led/set (Labs 12, 13).",
+    "x": 240,
+    "y": 120,
+    "wires": []
   },
   {
     "id": "ws_grp_ctrl",

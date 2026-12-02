@@ -344,16 +344,25 @@ return [
 - `return [ ... ];` this node has **4 outputs** (set on its *Setup* tab). Returning an array sends element 0 out of output 1, element 1 out of output 2, and so on. A `null` element means "send nothing on that output", so a missing light reading simply doesn't move the Light gauge.
 - Output 1 (temperature) goes to the *Temperature* gauge and the *history* chart, output 2 (humidity) to the *Humidity* gauge and the chart, output 3 to *Light*, output 4 to the *Wi-Fi RSSI* text. Lab 8's sketch sends only temperature and humidity, so Light and RSSI stay empty.
 
-<details markdown="1"><summary>Flow JSON for just this lab</summary>
+<details markdown="1"><summary>Node-RED flow for just this lab</summary>
 
-These nodes are already inside `node-red/starter-flow.json`, so you don't need this if you imported the starter flow. Import it only into an empty Node-RED (☰ → Import → paste → Import). It includes the dashboard config nodes it needs, and it needs `@flowfuse/node-red-dashboard` installed (☰ → Manage palette). Raw file: [docs/code/flows/lab08.json](https://github.com/e-labInnovations/iot-workshop/blob/main/docs/code/flows/lab08.json).
+Saved next to the sketch: [`firmware/lab08_http_post/nodered-flow.json`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab08_http_post/nodered-flow.json). It opens on its own tab, **Lab 8: HTTP POST**, with the dashboard settings it needs. Import it (☰ → **Import** → select the file or paste it → **Import** → **Deploy**) **instead of** the starter flow, not as well: both use the same URLs and topics. Needs `@flowfuse/node-red-dashboard`.
 
 {% raw %}
 ```json
 [
   {
-    "id": "ws_fn_split",
+    "id": "lab08_tab",
+    "type": "tab",
+    "label": "Lab 8: HTTP POST",
+    "disabled": false,
+    "info": "The ESP32 POSTs its readings to /api/sensors; the dashboard shows them.",
+    "env": []
+  },
+  {
+    "id": "lab08_ws_fn_split",
     "type": "function",
+    "z": "lab08_tab",
     "name": "split readings",
     "func": "const d = msg.payload;\n// one output per reading; null means the sensor failed (e.g. DHT not wired)\nconst out = (v, topic) => (v === null || v === undefined) ? null : { payload: v, topic };\nreturn [\n    out(d.temperature, \"Temperature\"),\n    out(d.humidity, \"Humidity\"),\n    out(d.light, \"Light\"),\n    out(d.rssi, \"RSSI\")\n];",
     "outputs": 4,
@@ -369,27 +378,28 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
       "rssi"
     ],
     "x": 370,
-    "y": 620,
+    "y": 340,
     "wires": [
       [
-        "ws_g_temp",
-        "ws_chart"
+        "lab08_ws_g_temp",
+        "lab08_ws_chart"
       ],
       [
-        "ws_g_hum",
-        "ws_chart"
+        "lab08_ws_g_hum",
+        "lab08_ws_chart"
       ],
       [
-        "ws_g_light"
+        "lab08_ws_g_light"
       ],
       [
-        "ws_t_rssi"
+        "lab08_ws_t_rssi"
       ]
     ]
   },
   {
-    "id": "ws_g_temp",
+    "id": "lab08_ws_g_temp",
     "type": "ui-gauge",
+    "z": "lab08_tab",
     "name": "Temperature",
     "group": "ws_grp_live",
     "order": 1,
@@ -429,12 +439,13 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
     "styleGlow": false,
     "className": "",
     "x": 620,
-    "y": 560,
+    "y": 280,
     "wires": []
   },
   {
-    "id": "ws_g_hum",
+    "id": "lab08_ws_g_hum",
     "type": "ui-gauge",
+    "z": "lab08_tab",
     "name": "Humidity",
     "group": "ws_grp_live",
     "order": 2,
@@ -470,12 +481,13 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
     "styleGlow": false,
     "className": "",
     "x": 620,
-    "y": 600,
+    "y": 320,
     "wires": []
   },
   {
-    "id": "ws_g_light",
+    "id": "lab08_ws_g_light",
     "type": "ui-gauge",
+    "z": "lab08_tab",
     "name": "Light",
     "group": "ws_grp_live",
     "order": 3,
@@ -511,12 +523,13 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
     "styleGlow": false,
     "className": "",
     "x": 610,
-    "y": 640,
+    "y": 360,
     "wires": []
   },
   {
-    "id": "ws_chart",
+    "id": "lab08_ws_chart",
     "type": "ui-chart",
+    "z": "lab08_tab",
     "group": "ws_grp_hist",
     "name": "history",
     "label": "Temperature & humidity",
@@ -570,14 +583,15 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
     "className": "",
     "interpolation": "linear",
     "x": 610,
-    "y": 680,
+    "y": 400,
     "wires": [
       []
     ]
   },
   {
-    "id": "ws_t_status",
+    "id": "lab08_ws_t_status",
     "type": "ui-text",
+    "z": "lab08_tab",
     "group": "ws_grp_ctrl",
     "order": 1,
     "width": 0,
@@ -593,12 +607,13 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
     "wrapText": false,
     "className": "",
     "x": 360,
-    "y": 820,
+    "y": 520,
     "wires": []
   },
   {
-    "id": "ws_t_rssi",
+    "id": "lab08_ws_t_rssi",
     "type": "ui-text",
+    "z": "lab08_tab",
     "group": "ws_grp_ctrl",
     "order": 3,
     "width": 0,
@@ -614,12 +629,13 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
     "wrapText": false,
     "className": "",
     "x": 620,
-    "y": 720,
+    "y": 440,
     "wires": []
   },
   {
-    "id": "ws_sw_led",
+    "id": "lab08_ws_sw_led",
     "type": "ui-switch",
+    "z": "lab08_tab",
     "name": "LED",
     "label": "LED",
     "group": "ws_grp_ctrl",
@@ -643,14 +659,25 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
     "officon": "",
     "offcolor": "",
     "x": 350,
-    "y": 880,
+    "y": 580,
     "wires": [
       []
     ]
   },
   {
-    "id": "ws_h_post",
+    "id": "lab08_ws_hc1",
+    "type": "comment",
+    "z": "lab08_tab",
+    "name": "Stage 1) HTTP: ESP32 POSTs JSON to /api/sensors",
+    "info": "The ESP32 sends the same JSON it would publish on MQTT:\n\n    POST /api/sensors  {\"temperature\":27.5,\"humidity\":61,\"light\":40,\"led\":false,...}\n\nThe reply carries the LED the dashboard wants: {\"ok\":true,\"led\":\"ON\"}.\n\nNote: these endpoints have no login. Anyone who knows the URL can post fake readings. MQTT with a username and password (stage 3) fixes that.",
+    "x": 230,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "lab08_ws_h_post",
     "type": "http in",
+    "z": "lab08_tab",
     "name": "POST /api/sensors",
     "url": "/api/sensors",
     "method": "post",
@@ -661,13 +688,14 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
     "y": 100,
     "wires": [
       [
-        "ws_h_body"
+        "lab08_ws_h_body"
       ]
     ]
   },
   {
-    "id": "ws_h_body",
+    "id": "lab08_ws_h_body",
     "type": "function",
+    "z": "lab08_tab",
     "name": "check + remember",
     "func": "let d = msg.payload;\nif (typeof d === \"string\") { try { d = JSON.parse(d); } catch (e) { d = null; } }\nif (!d || typeof d !== \"object\") {\n    msg.statusCode = 400;\n    msg.payload = { ok: false, error: \"send JSON with Content-Type: application/json\" };\n    return [null, null, msg];\n}\nflow.set(\"last\", { ...d, at: new Date().toISOString() });\n// reply on the same request: tell the ESP32 what the dashboard wants\nmsg.statusCode = 200;\nconst readings = { payload: d };\nconst reported = (d.led === undefined) ? null : { payload: d.led ? \"ON\" : \"OFF\" };\nmsg.payload = { ok: true, led: flow.get(\"led_cmd\") || \"OFF\" };\nreturn [readings, reported, msg];",
     "outputs": 3,
@@ -685,21 +713,22 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
     "y": 100,
     "wires": [
       [
-        "ws_fn_split",
-        "ws_h_dbg",
-        "ws_h_alive"
+        "lab08_ws_fn_split",
+        "lab08_ws_h_dbg",
+        "lab08_ws_h_alive"
       ],
       [
-        "ws_sw_led"
+        "lab08_ws_sw_led"
       ],
       [
-        "ws_h_resp"
+        "lab08_ws_h_resp"
       ]
     ]
   },
   {
-    "id": "ws_h_dbg",
+    "id": "lab08_ws_h_dbg",
     "type": "debug",
+    "z": "lab08_tab",
     "name": "HTTP body",
     "active": true,
     "tosidebar": true,
@@ -714,8 +743,9 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
     "wires": []
   },
   {
-    "id": "ws_h_alive",
+    "id": "lab08_ws_h_alive",
     "type": "trigger",
+    "z": "lab08_tab",
     "name": "online until 30 s of silence",
     "op1": "online (HTTP)",
     "op2": "offline: no POST for 30 s",
@@ -733,13 +763,14 @@ These nodes are already inside `node-red/starter-flow.json`, so you don't need t
     "y": 140,
     "wires": [
       [
-        "ws_t_status"
+        "lab08_ws_t_status"
       ]
     ]
   },
   {
-    "id": "ws_h_resp",
+    "id": "lab08_ws_h_resp",
     "type": "http response",
+    "z": "lab08_tab",
     "name": "reply",
     "statusCode": "",
     "headers": {},

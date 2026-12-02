@@ -437,16 +437,16 @@ It's only 12 % light in here, so I've switched the LED on.
 
 In the Node-RED debug sidebar, **AI switched the LED** shows `"ON"`, and on the ESP32's Serial Monitor (Lab 12 or 13): `Received ON`.
 
-<details markdown="1"><summary>Flow JSON for just this lab</summary>
+<details markdown="1"><summary>Node-RED flow for just this lab</summary>
 
-This is the whole **AI** tab, already in `node-red/starter-flow.json`. Import it only into a Node-RED that doesn't have it (☰ → Import → paste). It includes the **MQTT broker** and dashboard config nodes and needs **@flowfuse/node-red-dashboard**. After importing, set `GROQ_API_KEY` on the **AI** tab (the export never contains your key, and you should never share it).
+Saved next to the code: [`node-red/ai/nodered-flow.json`](https://github.com/e-labInnovations/iot-workshop/blob/main/node-red/ai/nodered-flow.json). It opens on its own tab, **Lab 14: AI chat**, with the dashboard and broker settings it needs. Import it (☰ → **Import** → select the file or paste it → **Import** → **Deploy**) **instead of** the starter flow, not as well: both use the same URLs and topics. Needs `@flowfuse/node-red-dashboard`. After importing, set your Groq key: double-click the tab, **Environment variables**, `GROQ_API_KEY`. Never share the key.
 
 ```json
 [
   {
     "id": "ws_ai_tab",
     "type": "tab",
-    "label": "AI",
+    "label": "Lab 14: AI chat",
     "disabled": false,
     "info": "**Ask your device.** Type in the chat on the dashboard. Node-RED sends your question, the latest sensor reading and the LED state to an AI model (Groq). The AI answers, and can switch the LED by itself.\n\n**Setup:** get a free key at https://console.groq.com/keys, then double-click this tab, *Environment variables*, set `GROQ_API_KEY` (type: credential), Done, Deploy.\n\nOptional: `GROQ_MODEL` (default `openai/gpt-oss-20b`).",
     "env": [
@@ -853,7 +853,6 @@ This is the whole **AI** tab, already in `node-red/starter-flow.json`. Import it
 
 </details>
 
-Also on GitHub: [docs/code/flows/lab14.json](https://github.com/e-labInnovations/iot-workshop/blob/main/docs/code/flows/lab14.json)
 
 ## Try this
 

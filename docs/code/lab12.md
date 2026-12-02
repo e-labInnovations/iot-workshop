@@ -385,15 +385,34 @@ There are no function nodes in this part: the switch and the two MQTT nodes do e
 
 **Change `g01` to your group.** Every MQTT node in the flow has a topic like `ws/g01/sensors`. Double-click each MQTT node (the purple ones, on the **IoT Workshop** and **AI** tabs) and change `g01` to your group id, the same as in your sketch, then **Deploy**. Ctrl+F `g01` in the editor finds them all ([node-red/README.md](https://github.com/e-labInnovations/iot-workshop/blob/main/node-red/README.md#import)).
 
-<details markdown="1"><summary>Flow JSON for just this lab</summary>
+<details markdown="1"><summary>Node-RED flow for just this lab</summary>
 
-These nodes are already in `node-red/starter-flow.json`, so you don't need this if you imported that. Import it only into an empty Node-RED (☰ → Import → paste): it includes the MQTT broker and dashboard config nodes, and needs **@flowfuse/node-red-dashboard** installed from the palette.
+Saved next to the sketch: [`firmware/lab12_mqtt_pubsub/nodered-flow.json`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab12_mqtt_pubsub/nodered-flow.json). It opens on its own tab, **Lab 12: MQTT publish + subscribe**, with the dashboard and broker settings it needs. Import it (☰ → **Import** → select the file or paste it → **Import** → **Deploy**) **instead of** the starter flow, not as well: both use the same URLs and topics. Needs `@flowfuse/node-red-dashboard`.
 
 ```json
 [
   {
-    "id": "ws_in_sensors",
+    "id": "lab12_tab",
+    "type": "tab",
+    "label": "Lab 12: MQTT publish + subscribe",
+    "disabled": false,
+    "info": "Readings on ws/g01/sensors, LED commands on ws/g01/led/set, real state on ws/g01/led/state.",
+    "env": []
+  },
+  {
+    "id": "lab12_ws_c1",
+    "type": "comment",
+    "z": "lab12_tab",
+    "name": "Stage 2 + 3) MQTT sensors: ESP32 -> broker -> here",
+    "info": "Subscribes to ws/g01/sensors (JSON). The function splits it into one message per reading, with msg.topic as the series name for the chart. Stage 1 (HTTP) feeds the same function, so the dashboard works in every stage.",
+    "x": 230,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "lab12_ws_in_sensors",
     "type": "mqtt in",
+    "z": "lab12_tab",
     "name": "sensors",
     "topic": "ws/g01/sensors",
     "qos": "1",
@@ -404,17 +423,18 @@ These nodes are already in `node-red/starter-flow.json`, so you don't need this 
     "rh": 0,
     "inputs": 0,
     "x": 130,
-    "y": 580,
+    "y": 100,
     "wires": [
       [
-        "ws_fn_split",
-        "ws_dbg_sensors"
+        "lab12_ws_fn_split",
+        "lab12_ws_dbg_sensors"
       ]
     ]
   },
   {
-    "id": "ws_dbg_sensors",
+    "id": "lab12_ws_dbg_sensors",
     "type": "debug",
+    "z": "lab12_tab",
     "name": "raw sensor JSON",
     "active": true,
     "tosidebar": true,
@@ -425,12 +445,13 @@ These nodes are already in `node-red/starter-flow.json`, so you don't need this 
     "statusVal": "",
     "statusType": "auto",
     "x": 380,
-    "y": 540,
+    "y": 60,
     "wires": []
   },
   {
-    "id": "ws_fn_split",
+    "id": "lab12_ws_fn_split",
     "type": "function",
+    "z": "lab12_tab",
     "name": "split readings",
     "func": "const d = msg.payload;\n// one output per reading; null means the sensor failed (e.g. DHT not wired)\nconst out = (v, topic) => (v === null || v === undefined) ? null : { payload: v, topic };\nreturn [\n    out(d.temperature, \"Temperature\"),\n    out(d.humidity, \"Humidity\"),\n    out(d.light, \"Light\"),\n    out(d.rssi, \"RSSI\")\n];",
     "outputs": 4,
@@ -446,27 +467,28 @@ These nodes are already in `node-red/starter-flow.json`, so you don't need this 
       "rssi"
     ],
     "x": 370,
-    "y": 620,
+    "y": 140,
     "wires": [
       [
-        "ws_g_temp",
-        "ws_chart"
+        "lab12_ws_g_temp",
+        "lab12_ws_chart"
       ],
       [
-        "ws_g_hum",
-        "ws_chart"
+        "lab12_ws_g_hum",
+        "lab12_ws_chart"
       ],
       [
-        "ws_g_light"
+        "lab12_ws_g_light"
       ],
       [
-        "ws_t_rssi"
+        "lab12_ws_t_rssi"
       ]
     ]
   },
   {
-    "id": "ws_g_temp",
+    "id": "lab12_ws_g_temp",
     "type": "ui-gauge",
+    "z": "lab12_tab",
     "name": "Temperature",
     "group": "ws_grp_live",
     "order": 1,
@@ -506,12 +528,13 @@ These nodes are already in `node-red/starter-flow.json`, so you don't need this 
     "styleGlow": false,
     "className": "",
     "x": 620,
-    "y": 560,
+    "y": 80,
     "wires": []
   },
   {
-    "id": "ws_g_hum",
+    "id": "lab12_ws_g_hum",
     "type": "ui-gauge",
+    "z": "lab12_tab",
     "name": "Humidity",
     "group": "ws_grp_live",
     "order": 2,
@@ -547,12 +570,13 @@ These nodes are already in `node-red/starter-flow.json`, so you don't need this 
     "styleGlow": false,
     "className": "",
     "x": 620,
-    "y": 600,
+    "y": 120,
     "wires": []
   },
   {
-    "id": "ws_g_light",
+    "id": "lab12_ws_g_light",
     "type": "ui-gauge",
+    "z": "lab12_tab",
     "name": "Light",
     "group": "ws_grp_live",
     "order": 3,
@@ -588,12 +612,13 @@ These nodes are already in `node-red/starter-flow.json`, so you don't need this 
     "styleGlow": false,
     "className": "",
     "x": 610,
-    "y": 640,
+    "y": 160,
     "wires": []
   },
   {
-    "id": "ws_chart",
+    "id": "lab12_ws_chart",
     "type": "ui-chart",
+    "z": "lab12_tab",
     "group": "ws_grp_hist",
     "name": "history",
     "label": "Temperature & humidity",
@@ -647,14 +672,25 @@ These nodes are already in `node-red/starter-flow.json`, so you don't need this 
     "className": "",
     "interpolation": "linear",
     "x": 610,
-    "y": 680,
+    "y": 200,
     "wires": [
       []
     ]
   },
   {
-    "id": "ws_in_status",
+    "id": "lab12_ws_c2",
+    "type": "comment",
+    "z": "lab12_tab",
+    "name": "MQTT device status + control (two-way)",
+    "info": "The switch is 'decoupled': it shows the state the ESP32 REPORTS on led/state, not just what you clicked. Clicking it publishes ON/OFF to led/set.",
+    "x": 210,
+    "y": 280,
+    "wires": []
+  },
+  {
+    "id": "lab12_ws_in_status",
     "type": "mqtt in",
+    "z": "lab12_tab",
     "name": "status",
     "topic": "ws/g01/status",
     "qos": "1",
@@ -665,16 +701,17 @@ These nodes are already in `node-red/starter-flow.json`, so you don't need this 
     "rh": 0,
     "inputs": 0,
     "x": 130,
-    "y": 820,
+    "y": 340,
     "wires": [
       [
-        "ws_t_status"
+        "lab12_ws_t_status"
       ]
     ]
   },
   {
-    "id": "ws_t_status",
+    "id": "lab12_ws_t_status",
     "type": "ui-text",
+    "z": "lab12_tab",
     "group": "ws_grp_ctrl",
     "order": 1,
     "width": 0,
@@ -690,12 +727,13 @@ These nodes are already in `node-red/starter-flow.json`, so you don't need this 
     "wrapText": false,
     "className": "",
     "x": 360,
-    "y": 820,
+    "y": 340,
     "wires": []
   },
   {
-    "id": "ws_t_rssi",
+    "id": "lab12_ws_t_rssi",
     "type": "ui-text",
+    "z": "lab12_tab",
     "group": "ws_grp_ctrl",
     "order": 3,
     "width": 0,
@@ -711,12 +749,13 @@ These nodes are already in `node-red/starter-flow.json`, so you don't need this 
     "wrapText": false,
     "className": "",
     "x": 620,
-    "y": 720,
+    "y": 240,
     "wires": []
   },
   {
-    "id": "ws_in_ledstate",
+    "id": "lab12_ws_in_ledstate",
     "type": "mqtt in",
+    "z": "lab12_tab",
     "name": "led/state",
     "topic": "ws/g01/led/state",
     "qos": "1",
@@ -727,16 +766,17 @@ These nodes are already in `node-red/starter-flow.json`, so you don't need this 
     "rh": 0,
     "inputs": 0,
     "x": 140,
-    "y": 880,
+    "y": 400,
     "wires": [
       [
-        "ws_sw_led"
+        "lab12_ws_sw_led"
       ]
     ]
   },
   {
-    "id": "ws_sw_led",
+    "id": "lab12_ws_sw_led",
     "type": "ui-switch",
+    "z": "lab12_tab",
     "name": "LED",
     "label": "LED",
     "group": "ws_grp_ctrl",
@@ -760,16 +800,17 @@ These nodes are already in `node-red/starter-flow.json`, so you don't need this 
     "officon": "",
     "offcolor": "",
     "x": 350,
-    "y": 880,
+    "y": 400,
     "wires": [
       [
-        "ws_out_ledset"
+        "lab12_ws_out_ledset"
       ]
     ]
   },
   {
-    "id": "ws_out_ledset",
+    "id": "lab12_ws_out_ledset",
     "type": "mqtt out",
+    "z": "lab12_tab",
     "name": "led/set",
     "topic": "ws/g01/led/set",
     "qos": "1",
@@ -781,7 +822,7 @@ These nodes are already in `node-red/starter-flow.json`, so you don't need this 
     "expiry": "",
     "broker": "ws_broker",
     "x": 540,
-    "y": 880,
+    "y": 400,
     "wires": []
   },
   {
@@ -934,7 +975,6 @@ These nodes are already in `node-red/starter-flow.json`, so you don't need this 
 
 </details>
 
-Also on GitHub: [docs/code/flows/lab12.json](https://github.com/e-labInnovations/iot-workshop/blob/main/docs/code/flows/lab12.json)
 
 
 ## On the Serial Monitor (115200 baud)

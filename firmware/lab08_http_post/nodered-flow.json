@@ -1,7 +1,16 @@
 [
   {
-    "id": "ws_fn_split",
+    "id": "lab08_tab",
+    "type": "tab",
+    "label": "Lab 8: HTTP POST",
+    "disabled": false,
+    "info": "The ESP32 POSTs its readings to /api/sensors; the dashboard shows them.",
+    "env": []
+  },
+  {
+    "id": "lab08_ws_fn_split",
     "type": "function",
+    "z": "lab08_tab",
     "name": "split readings",
     "func": "const d = msg.payload;\n// one output per reading; null means the sensor failed (e.g. DHT not wired)\nconst out = (v, topic) => (v === null || v === undefined) ? null : { payload: v, topic };\nreturn [\n    out(d.temperature, \"Temperature\"),\n    out(d.humidity, \"Humidity\"),\n    out(d.light, \"Light\"),\n    out(d.rssi, \"RSSI\")\n];",
     "outputs": 4,
@@ -17,27 +26,28 @@
       "rssi"
     ],
     "x": 370,
-    "y": 620,
+    "y": 340,
     "wires": [
       [
-        "ws_g_temp",
-        "ws_chart"
+        "lab08_ws_g_temp",
+        "lab08_ws_chart"
       ],
       [
-        "ws_g_hum",
-        "ws_chart"
+        "lab08_ws_g_hum",
+        "lab08_ws_chart"
       ],
       [
-        "ws_g_light"
+        "lab08_ws_g_light"
       ],
       [
-        "ws_t_rssi"
+        "lab08_ws_t_rssi"
       ]
     ]
   },
   {
-    "id": "ws_g_temp",
+    "id": "lab08_ws_g_temp",
     "type": "ui-gauge",
+    "z": "lab08_tab",
     "name": "Temperature",
     "group": "ws_grp_live",
     "order": 1,
@@ -77,12 +87,13 @@
     "styleGlow": false,
     "className": "",
     "x": 620,
-    "y": 560,
+    "y": 280,
     "wires": []
   },
   {
-    "id": "ws_g_hum",
+    "id": "lab08_ws_g_hum",
     "type": "ui-gauge",
+    "z": "lab08_tab",
     "name": "Humidity",
     "group": "ws_grp_live",
     "order": 2,
@@ -118,12 +129,13 @@
     "styleGlow": false,
     "className": "",
     "x": 620,
-    "y": 600,
+    "y": 320,
     "wires": []
   },
   {
-    "id": "ws_g_light",
+    "id": "lab08_ws_g_light",
     "type": "ui-gauge",
+    "z": "lab08_tab",
     "name": "Light",
     "group": "ws_grp_live",
     "order": 3,
@@ -159,12 +171,13 @@
     "styleGlow": false,
     "className": "",
     "x": 610,
-    "y": 640,
+    "y": 360,
     "wires": []
   },
   {
-    "id": "ws_chart",
+    "id": "lab08_ws_chart",
     "type": "ui-chart",
+    "z": "lab08_tab",
     "group": "ws_grp_hist",
     "name": "history",
     "label": "Temperature & humidity",
@@ -218,14 +231,37 @@
     "className": "",
     "interpolation": "linear",
     "x": 610,
-    "y": 680,
+    "y": 400,
     "wires": [
       []
     ]
   },
   {
-    "id": "ws_t_rssi",
+    "id": "lab08_ws_t_status",
     "type": "ui-text",
+    "z": "lab08_tab",
+    "group": "ws_grp_ctrl",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "name": "Device",
+    "label": "Device",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": false,
+    "className": "",
+    "x": 360,
+    "y": 520,
+    "wires": []
+  },
+  {
+    "id": "lab08_ws_t_rssi",
+    "type": "ui-text",
+    "z": "lab08_tab",
     "group": "ws_grp_ctrl",
     "order": 3,
     "width": 0,
@@ -241,12 +277,13 @@
     "wrapText": false,
     "className": "",
     "x": 620,
-    "y": 720,
+    "y": 440,
     "wires": []
   },
   {
-    "id": "ws_sw_led",
+    "id": "lab08_ws_sw_led",
     "type": "ui-switch",
+    "z": "lab08_tab",
     "name": "LED",
     "label": "LED",
     "group": "ws_grp_ctrl",
@@ -270,34 +307,46 @@
     "officon": "",
     "offcolor": "",
     "x": 350,
-    "y": 880,
+    "y": 580,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "lab08_ws_hc1",
+    "type": "comment",
+    "z": "lab08_tab",
+    "name": "Stage 1) HTTP: ESP32 POSTs JSON to /api/sensors",
+    "info": "The ESP32 sends the same JSON it would publish on MQTT:\n\n    POST /api/sensors  {\"temperature\":27.5,\"humidity\":61,\"light\":40,\"led\":false,...}\n\nThe reply carries the LED the dashboard wants: {\"ok\":true,\"led\":\"ON\"}.\n\nNote: these endpoints have no login. Anyone who knows the URL can post fake readings. MQTT with a username and password (stage 3) fixes that.",
+    "x": 230,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "lab08_ws_h_post",
+    "type": "http in",
+    "z": "lab08_tab",
+    "name": "POST /api/sensors",
+    "url": "/api/sensors",
+    "method": "post",
+    "upload": false,
+    "skipBodyParsing": false,
+    "swaggerDoc": "",
+    "x": 140,
+    "y": 100,
     "wires": [
       [
-        "ws_w_out"
+        "lab08_ws_h_body"
       ]
     ]
   },
   {
-    "id": "ws_w_in",
-    "type": "websocket in",
-    "name": "/ws/esp32",
-    "server": "ws_wsl",
-    "client": "",
-    "x": 130,
-    "y": 380,
-    "wires": [
-      [
-        "ws_w_parse",
-        "ws_w_dbg"
-      ]
-    ]
-  },
-  {
-    "id": "ws_w_parse",
+    "id": "lab08_ws_h_body",
     "type": "function",
-    "name": "readings or LED echo",
-    "func": "const text = String(msg.payload);\nif (text === \"ON\" || text === \"OFF\") return [null, { payload: text }];\nlet d;\ntry { d = JSON.parse(text); } catch (e) { return null; }\nflow.set(\"last\", { ...d, at: new Date().toISOString() });\nreturn [{ payload: d }, null];",
-    "outputs": 2,
+    "z": "lab08_tab",
+    "name": "check + remember",
+    "func": "let d = msg.payload;\nif (typeof d === \"string\") { try { d = JSON.parse(d); } catch (e) { d = null; } }\nif (!d || typeof d !== \"object\") {\n    msg.statusCode = 400;\n    msg.payload = { ok: false, error: \"send JSON with Content-Type: application/json\" };\n    return [null, null, msg];\n}\nflow.set(\"last\", { ...d, at: new Date().toISOString() });\n// reply on the same request: tell the ESP32 what the dashboard wants\nmsg.statusCode = 200;\nconst readings = { payload: d };\nconst reported = (d.led === undefined) ? null : { payload: d.led ? \"ON\" : \"OFF\" };\nmsg.payload = { ok: true, led: flow.get(\"led_cmd\") || \"OFF\" };\nreturn [readings, reported, msg];",
+    "outputs": 3,
     "timeout": 0,
     "noerr": 0,
     "initialize": "",
@@ -305,23 +354,30 @@
     "libs": [],
     "outputLabels": [
       "readings",
-      "LED the board reports"
+      "LED the board reports",
+      "HTTP reply"
     ],
     "x": 360,
-    "y": 380,
+    "y": 100,
     "wires": [
       [
-        "ws_fn_split"
+        "lab08_ws_fn_split",
+        "lab08_ws_h_dbg",
+        "lab08_ws_h_alive"
       ],
       [
-        "ws_sw_led"
+        "lab08_ws_sw_led"
+      ],
+      [
+        "lab08_ws_h_resp"
       ]
     ]
   },
   {
-    "id": "ws_w_dbg",
+    "id": "lab08_ws_h_dbg",
     "type": "debug",
-    "name": "WebSocket in",
+    "z": "lab08_tab",
+    "name": "HTTP body",
     "active": true,
     "tosidebar": true,
     "console": false,
@@ -330,18 +386,44 @@
     "targetType": "msg",
     "statusVal": "",
     "statusType": "auto",
-    "x": 350,
-    "y": 340,
+    "x": 610,
+    "y": 60,
     "wires": []
   },
   {
-    "id": "ws_w_out",
-    "type": "websocket out",
-    "name": "to ESP32",
-    "server": "ws_wsl",
-    "client": "",
-    "x": 760,
-    "y": 880,
+    "id": "lab08_ws_h_alive",
+    "type": "trigger",
+    "z": "lab08_tab",
+    "name": "online until 30 s of silence",
+    "op1": "online (HTTP)",
+    "op2": "offline: no POST for 30 s",
+    "op1type": "str",
+    "op2type": "str",
+    "duration": "30",
+    "extend": true,
+    "overrideDelay": false,
+    "units": "s",
+    "reset": "",
+    "bytopic": "all",
+    "topic": "topic",
+    "outputs": 1,
+    "x": 650,
+    "y": 140,
+    "wires": [
+      [
+        "lab08_ws_t_status"
+      ]
+    ]
+  },
+  {
+    "id": "lab08_ws_h_resp",
+    "type": "http response",
+    "z": "lab08_tab",
+    "name": "reply",
+    "statusCode": "",
+    "headers": {},
+    "x": 870,
+    "y": 200,
     "wires": []
   },
   {
@@ -456,11 +538,5 @@
       "groupBorderRadius": "8px",
       "widgetGap": "12px"
     }
-  },
-  {
-    "id": "ws_wsl",
-    "type": "websocket-listener",
-    "path": "/ws/esp32",
-    "wholemsg": "false"
   }
 ]

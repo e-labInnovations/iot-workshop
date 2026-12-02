@@ -1,44 +1,16 @@
 [
   {
-    "id": "ws_in_sensors",
-    "type": "mqtt in",
-    "name": "sensors",
-    "topic": "ws/g01/sensors",
-    "qos": "1",
-    "datatype": "json",
-    "broker": "ws_broker",
-    "nl": false,
-    "rap": true,
-    "rh": 0,
-    "inputs": 0,
-    "x": 130,
-    "y": 580,
-    "wires": [
-      [
-        "ws_fn_split",
-        "ws_dbg_sensors"
-      ]
-    ]
+    "id": "lab10_tab",
+    "type": "tab",
+    "label": "Lab 10: WebSocket",
+    "disabled": false,
+    "info": "One open WebSocket at /ws/esp32: readings come up, LED commands go down.",
+    "env": []
   },
   {
-    "id": "ws_dbg_sensors",
-    "type": "debug",
-    "name": "raw sensor JSON",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "payload",
-    "targetType": "msg",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 380,
-    "y": 540,
-    "wires": []
-  },
-  {
-    "id": "ws_fn_split",
+    "id": "lab10_ws_fn_split",
     "type": "function",
+    "z": "lab10_tab",
     "name": "split readings",
     "func": "const d = msg.payload;\n// one output per reading; null means the sensor failed (e.g. DHT not wired)\nconst out = (v, topic) => (v === null || v === undefined) ? null : { payload: v, topic };\nreturn [\n    out(d.temperature, \"Temperature\"),\n    out(d.humidity, \"Humidity\"),\n    out(d.light, \"Light\"),\n    out(d.rssi, \"RSSI\")\n];",
     "outputs": 4,
@@ -54,27 +26,28 @@
       "rssi"
     ],
     "x": 370,
-    "y": 620,
+    "y": 240,
     "wires": [
       [
-        "ws_g_temp",
-        "ws_chart"
+        "lab10_ws_g_temp",
+        "lab10_ws_chart"
       ],
       [
-        "ws_g_hum",
-        "ws_chart"
+        "lab10_ws_g_hum",
+        "lab10_ws_chart"
       ],
       [
-        "ws_g_light"
+        "lab10_ws_g_light"
       ],
       [
-        "ws_t_rssi"
+        "lab10_ws_t_rssi"
       ]
     ]
   },
   {
-    "id": "ws_g_temp",
+    "id": "lab10_ws_g_temp",
     "type": "ui-gauge",
+    "z": "lab10_tab",
     "name": "Temperature",
     "group": "ws_grp_live",
     "order": 1,
@@ -114,12 +87,13 @@
     "styleGlow": false,
     "className": "",
     "x": 620,
-    "y": 560,
+    "y": 180,
     "wires": []
   },
   {
-    "id": "ws_g_hum",
+    "id": "lab10_ws_g_hum",
     "type": "ui-gauge",
+    "z": "lab10_tab",
     "name": "Humidity",
     "group": "ws_grp_live",
     "order": 2,
@@ -155,12 +129,13 @@
     "styleGlow": false,
     "className": "",
     "x": 620,
-    "y": 600,
+    "y": 220,
     "wires": []
   },
   {
-    "id": "ws_g_light",
+    "id": "lab10_ws_g_light",
     "type": "ui-gauge",
+    "z": "lab10_tab",
     "name": "Light",
     "group": "ws_grp_live",
     "order": 3,
@@ -196,12 +171,13 @@
     "styleGlow": false,
     "className": "",
     "x": 610,
-    "y": 640,
+    "y": 260,
     "wires": []
   },
   {
-    "id": "ws_chart",
+    "id": "lab10_ws_chart",
     "type": "ui-chart",
+    "z": "lab10_tab",
     "group": "ws_grp_hist",
     "name": "history",
     "label": "Temperature & humidity",
@@ -255,55 +231,15 @@
     "className": "",
     "interpolation": "linear",
     "x": 610,
-    "y": 680,
+    "y": 300,
     "wires": [
       []
     ]
   },
   {
-    "id": "ws_in_status",
-    "type": "mqtt in",
-    "name": "status",
-    "topic": "ws/g01/status",
-    "qos": "1",
-    "datatype": "utf8",
-    "broker": "ws_broker",
-    "nl": false,
-    "rap": true,
-    "rh": 0,
-    "inputs": 0,
-    "x": 130,
-    "y": 820,
-    "wires": [
-      [
-        "ws_t_status"
-      ]
-    ]
-  },
-  {
-    "id": "ws_t_status",
+    "id": "lab10_ws_t_rssi",
     "type": "ui-text",
-    "group": "ws_grp_ctrl",
-    "order": 1,
-    "width": 0,
-    "height": 0,
-    "name": "Device",
-    "label": "Device",
-    "format": "{{msg.payload}}",
-    "layout": "row-spread",
-    "style": false,
-    "font": "",
-    "fontSize": 16,
-    "color": "#334155",
-    "wrapText": false,
-    "className": "",
-    "x": 360,
-    "y": 820,
-    "wires": []
-  },
-  {
-    "id": "ws_t_rssi",
-    "type": "ui-text",
+    "z": "lab10_tab",
     "group": "ws_grp_ctrl",
     "order": 3,
     "width": 0,
@@ -319,40 +255,123 @@
     "wrapText": false,
     "className": "",
     "x": 620,
-    "y": 720,
+    "y": 340,
     "wires": []
   },
   {
-    "id": "ws_broker",
-    "type": "mqtt-broker",
-    "name": "MQTT broker",
-    "broker": "broker.emqx.io",
-    "port": "1883",
-    "tls": "",
-    "clientid": "",
-    "autoConnect": true,
-    "usetls": false,
-    "protocolVersion": "4",
-    "keepalive": "60",
-    "cleansession": true,
-    "autoUnsubscribe": true,
-    "birthTopic": "",
-    "birthQos": "0",
-    "birthRetain": "false",
-    "birthPayload": "",
-    "birthMsg": {},
-    "closeTopic": "",
-    "closeQos": "0",
-    "closeRetain": "false",
-    "closePayload": "",
-    "closeMsg": {},
-    "willTopic": "",
-    "willQos": "0",
-    "willRetain": "false",
-    "willPayload": "",
-    "willMsg": {},
-    "userProps": "",
-    "sessionExpiry": ""
+    "id": "lab10_ws_sw_led",
+    "type": "ui-switch",
+    "z": "lab10_tab",
+    "name": "LED",
+    "label": "LED",
+    "group": "ws_grp_ctrl",
+    "order": 2,
+    "width": 0,
+    "height": 0,
+    "passthru": false,
+    "decouple": true,
+    "topic": "topic",
+    "topicType": "msg",
+    "style": "",
+    "className": "",
+    "layout": "row-spread",
+    "clickableArea": "switch",
+    "onvalue": "ON",
+    "onvalueType": "str",
+    "onicon": "",
+    "oncolor": "",
+    "offvalue": "OFF",
+    "offvalueType": "str",
+    "officon": "",
+    "offcolor": "",
+    "x": 350,
+    "y": 420,
+    "wires": [
+      [
+        "lab10_ws_w_out"
+      ]
+    ]
+  },
+  {
+    "id": "lab10_ws_wc1",
+    "type": "comment",
+    "z": "lab10_tab",
+    "name": "Lab 10) WebSocket: wss://<app>/ws/esp32",
+    "info": "The ESP32 (lab10_nodered_websocket) keeps one WebSocket open. It sends sensor JSON every 5 s and gets ON/OFF the moment you flip the switch. It echoes ON/OFF back, which moves the (decoupled) switch.",
+    "x": 220,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "lab10_ws_w_in",
+    "type": "websocket in",
+    "z": "lab10_tab",
+    "name": "/ws/esp32",
+    "server": "ws_wsl",
+    "client": "",
+    "x": 130,
+    "y": 100,
+    "wires": [
+      [
+        "lab10_ws_w_parse",
+        "lab10_ws_w_dbg"
+      ]
+    ]
+  },
+  {
+    "id": "lab10_ws_w_parse",
+    "type": "function",
+    "z": "lab10_tab",
+    "name": "readings or LED echo",
+    "func": "const text = String(msg.payload);\nif (text === \"ON\" || text === \"OFF\") return [null, { payload: text }];\nlet d;\ntry { d = JSON.parse(text); } catch (e) { return null; }\nflow.set(\"last\", { ...d, at: new Date().toISOString() });\nreturn [{ payload: d }, null];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      "readings",
+      "LED the board reports"
+    ],
+    "x": 360,
+    "y": 100,
+    "wires": [
+      [
+        "lab10_ws_fn_split"
+      ],
+      [
+        "lab10_ws_sw_led"
+      ]
+    ]
+  },
+  {
+    "id": "lab10_ws_w_dbg",
+    "type": "debug",
+    "z": "lab10_tab",
+    "name": "WebSocket in",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 350,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "lab10_ws_w_out",
+    "type": "websocket out",
+    "z": "lab10_tab",
+    "name": "to ESP32",
+    "server": "ws_wsl",
+    "client": "",
+    "x": 760,
+    "y": 420,
+    "wires": []
   },
   {
     "id": "ws_grp_ctrl",
@@ -466,5 +485,11 @@
       "groupBorderRadius": "8px",
       "widgetGap": "12px"
     }
+  },
+  {
+    "id": "ws_wsl",
+    "type": "websocket-listener",
+    "path": "/ws/esp32",
+    "wholemsg": "false"
   }
 ]

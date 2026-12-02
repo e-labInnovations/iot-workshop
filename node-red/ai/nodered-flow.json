@@ -2,7 +2,7 @@
   {
     "id": "ws_ai_tab",
     "type": "tab",
-    "label": "AI",
+    "label": "Lab 14: AI chat",
     "disabled": false,
     "info": "**Ask your device.** Type in the chat on the dashboard. Node-RED sends your question, the latest sensor reading and the LED state to an AI model (Groq). The AI answers, and can switch the LED by itself.\n\n**Setup:** get a free key at https://console.groq.com/keys, then double-click this tab, *Environment variables*, set `GROQ_API_KEY` (type: credential), Done, Deploy.\n\nOptional: `GROQ_MODEL` (default `openai/gpt-oss-20b`).",
     "env": [
