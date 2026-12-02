@@ -1,0 +1,273 @@
+[
+  {
+    "id": "x01_tab",
+    "type": "tab",
+    "label": "Extra 1: Button notification",
+    "disabled": false,
+    "info": "Press the button on the ESP32 (GPIO 19) and a notification pops up on the dashboard. Topic ws/g01/button: change g01 to your group.",
+    "env": []
+  },
+  {
+    "id": "x01_c1",
+    "type": "comment",
+    "z": "x01_tab",
+    "name": "Extra 1) ESP32 button -> MQTT -> dashboard pop-up",
+    "info": "The ESP32 publishes \"pressed\" on ws/g01/button. The function counts presses and makes three messages: the pop-up text, the count and the time.",
+    "x": 240,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "x01_in",
+    "type": "mqtt in",
+    "z": "x01_tab",
+    "name": "button",
+    "topic": "ws/g01/button",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 120,
+    "y": 100,
+    "wires": [
+      [
+        "x01_fn",
+        "x01_dbg"
+      ]
+    ]
+  },
+  {
+    "id": "x01_fn",
+    "type": "function",
+    "z": "x01_tab",
+    "name": "count presses",
+    "func": "// count the presses (kept in flow context, so it survives until Node-RED restarts)\nconst count = (flow.get(\"presses\") || 0) + 1;\nflow.set(\"presses\", count);\nconst time = new Date().toLocaleTimeString();\n\nreturn [\n    { payload: \"Button pressed! (\" + count + \")\" },   // 1: the pop-up\n    { payload: count },                              // 2: \"Presses\" text\n    { payload: time }                                // 3: \"Last press\" text\n];",
+    "outputs": 3,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      "pop-up",
+      "count",
+      "time"
+    ],
+    "x": 320,
+    "y": 100,
+    "wires": [
+      [
+        "x01_toast"
+      ],
+      [
+        "x01_t_count"
+      ],
+      [
+        "x01_t_time"
+      ]
+    ]
+  },
+  {
+    "id": "x01_dbg",
+    "type": "debug",
+    "z": "x01_tab",
+    "name": "button",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 300,
+    "y": 160,
+    "wires": []
+  },
+  {
+    "id": "x01_toast",
+    "type": "ui-notification",
+    "z": "x01_tab",
+    "ui": "ws_ui_base",
+    "position": "top right",
+    "colorDefault": true,
+    "color": "#000000",
+    "displayTime": "3",
+    "showCountdown": true,
+    "outputs": 0,
+    "allowDismiss": true,
+    "dismissText": "Close",
+    "allowConfirm": false,
+    "confirmText": "Confirm",
+    "raw": false,
+    "className": "",
+    "name": "pop-up",
+    "x": 540,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "x01_t_count",
+    "type": "ui-text",
+    "z": "x01_tab",
+    "group": "x01_grp",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "name": "Presses",
+    "label": "Presses",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": false,
+    "className": "",
+    "x": 540,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "x01_t_time",
+    "type": "ui-text",
+    "z": "x01_tab",
+    "group": "x01_grp",
+    "order": 2,
+    "width": 0,
+    "height": 0,
+    "name": "Last press",
+    "label": "Last press",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": false,
+    "className": "",
+    "x": 550,
+    "y": 140,
+    "wires": []
+  },
+  {
+    "id": "x01_grp",
+    "type": "ui-group",
+    "name": "Extra 1: Button",
+    "page": "ws_ui_page",
+    "width": "3",
+    "height": "1",
+    "order": 11,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_broker",
+    "type": "mqtt-broker",
+    "name": "MQTT broker",
+    "broker": "broker.emqx.io",
+    "port": "1883",
+    "tls": "",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "ws_ui_base",
+    "type": "ui-base",
+    "name": "IoT Workshop",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default"
+  },
+  {
+    "id": "ws_ui_theme",
+    "type": "ui-theme",
+    "name": "Workshop",
+    "colors": {
+      "surface": "#0f766e",
+      "primary": "#0f766e",
+      "bgPage": "#f1f5f9",
+      "groupBg": "#ffffff",
+      "groupOutline": "#e2e8f0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "ws_ui_page",
+    "type": "ui-page",
+    "name": "My IoT Device",
+    "ui": "ws_ui_base",
+    "path": "/home",
+    "icon": "chip",
+    "layout": "grid",
+    "theme": "ws_ui_theme",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": "0",
+        "cols": "3"
+      },
+      {
+        "name": "Tablet",
+        "px": "576",
+        "cols": "6"
+      },
+      {
+        "name": "Small Desktop",
+        "px": "768",
+        "cols": "9"
+      },
+      {
+        "name": "Desktop",
+        "px": "1024",
+        "cols": "12"
+      }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  }
+]

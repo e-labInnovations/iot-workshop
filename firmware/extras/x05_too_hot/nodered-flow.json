@@ -1,0 +1,316 @@
+[
+  {
+    "id": "x05_tab",
+    "type": "tab",
+    "label": "Extra 5: Too-hot alert",
+    "disabled": false,
+    "info": "Readings from ws/g01/sensors are compared with the limit set on the dashboard. When the temperature crosses it, the flow publishes ON/OFF to ws/g01/alarm (the ESP32 blinks) and pops up a notification, once per crossing. Change g01 to your group.",
+    "env": []
+  },
+  {
+    "id": "x05_c1",
+    "type": "comment",
+    "z": "x05_tab",
+    "name": "Extra 5) Above the limit: alarm ON + pop-up, once per crossing",
+    "info": "",
+    "x": 280,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "x05_def",
+    "type": "inject",
+    "z": "x05_tab",
+    "name": "start at 32 °C",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "1",
+    "topic": "limit",
+    "payload": "32",
+    "payloadType": "num",
+    "x": 140,
+    "y": 100,
+    "wires": [
+      [
+        "x05_num",
+        "x05_fn"
+      ]
+    ]
+  },
+  {
+    "id": "x05_num",
+    "type": "ui-number-input",
+    "z": "x05_tab",
+    "group": "x05_grp",
+    "name": "alert above °C",
+    "label": "Alert above °C",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "topic": "limit",
+    "topicType": "str",
+    "min": 0,
+    "max": 60,
+    "step": 0.5,
+    "tooltip": "",
+    "delay": 300,
+    "passthru": false,
+    "sendOnDelay": false,
+    "sendOnBlur": true,
+    "sendOnEnter": true,
+    "className": "",
+    "clearable": false,
+    "icon": "",
+    "iconPosition": "left",
+    "iconInnerPosition": "inside",
+    "spinner": "default",
+    "x": 350,
+    "y": 100,
+    "wires": [
+      [
+        "x05_fn"
+      ]
+    ]
+  },
+  {
+    "id": "x05_in",
+    "type": "mqtt in",
+    "z": "x05_tab",
+    "name": "sensors",
+    "topic": "ws/g01/sensors",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 140,
+    "y": 160,
+    "wires": [
+      [
+        "x05_fn"
+      ]
+    ]
+  },
+  {
+    "id": "x05_fn",
+    "type": "function",
+    "z": "x05_tab",
+    "name": "too hot?",
+    "func": "// The number box sends topic \"limit\"; the ESP32's readings arrive as JSON objects.\nif (msg.topic === \"limit\") {\n    flow.set(\"limit\", Number(msg.payload));       // remember the new limit\n    return null;\n}\n\nconst t = Number(msg.payload.temperature);        // {\"temperature\":28.4,...} -> 28.4\nif (isNaN(t)) return null;                        // not a reading: ignore it\n\nconst limit = flow.get(\"limit\") ?? 32;            // 32 °C until you change it\nconst hot = t > limit;\nconst status = { payload: `${t.toFixed(1)} °C (alert above ${limit} °C)` };\n\nconst wasHot = flow.get(\"hot\") === true;\nif (hot === wasHot) return [null, null, status];  // no crossing: only update the text\nflow.set(\"hot\", hot);\n\nconst alarm = { payload: hot ? \"ON\" : \"OFF\" };    // to the ESP32: blink or stop\nconst toast = { payload: hot ? `Too hot: ${t.toFixed(1)} °C` : `Back to normal: ${t.toFixed(1)} °C` };\nreturn [alarm, toast, status];\n",
+    "outputs": 3,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      "ON/OFF to alarm",
+      "pop-up",
+      "status"
+    ],
+    "x": 570,
+    "y": 140,
+    "wires": [
+      [
+        "x05_out"
+      ],
+      [
+        "x05_toast"
+      ],
+      [
+        "x05_txt"
+      ]
+    ]
+  },
+  {
+    "id": "x05_out",
+    "type": "mqtt out",
+    "z": "x05_tab",
+    "name": "alarm",
+    "topic": "ws/g01/alarm",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "ws_broker",
+    "x": 790,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "x05_toast",
+    "type": "ui-notification",
+    "z": "x05_tab",
+    "ui": "ws_ui_base",
+    "position": "top right",
+    "colorDefault": true,
+    "color": "#000000",
+    "displayTime": "5",
+    "showCountdown": true,
+    "outputs": 0,
+    "allowDismiss": true,
+    "dismissText": "Close",
+    "allowConfirm": false,
+    "confirmText": "Confirm",
+    "raw": false,
+    "className": "",
+    "name": "pop-up",
+    "x": 790,
+    "y": 140,
+    "wires": []
+  },
+  {
+    "id": "x05_txt",
+    "type": "ui-text",
+    "z": "x05_tab",
+    "group": "x05_grp",
+    "order": 2,
+    "width": 0,
+    "height": 0,
+    "name": "Temperature",
+    "label": "Temperature",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": true,
+    "className": "",
+    "x": 800,
+    "y": 180,
+    "wires": []
+  },
+  {
+    "id": "x05_grp",
+    "type": "ui-group",
+    "name": "Extra 5: Too-hot alert",
+    "page": "ws_ui_page",
+    "width": "4",
+    "height": "1",
+    "order": 15,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_broker",
+    "type": "mqtt-broker",
+    "name": "MQTT broker",
+    "broker": "broker.emqx.io",
+    "port": "1883",
+    "tls": "",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "ws_ui_base",
+    "type": "ui-base",
+    "name": "IoT Workshop",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default"
+  },
+  {
+    "id": "ws_ui_theme",
+    "type": "ui-theme",
+    "name": "Workshop",
+    "colors": {
+      "surface": "#0f766e",
+      "primary": "#0f766e",
+      "bgPage": "#f1f5f9",
+      "groupBg": "#ffffff",
+      "groupOutline": "#e2e8f0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "ws_ui_page",
+    "type": "ui-page",
+    "name": "My IoT Device",
+    "ui": "ws_ui_base",
+    "path": "/home",
+    "icon": "chip",
+    "layout": "grid",
+    "theme": "ws_ui_theme",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": "0",
+        "cols": "3"
+      },
+      {
+        "name": "Tablet",
+        "px": "576",
+        "cols": "6"
+      },
+      {
+        "name": "Small Desktop",
+        "px": "768",
+        "cols": "9"
+      },
+      {
+        "name": "Desktop",
+        "px": "1024",
+        "cols": "12"
+      }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  }
+]

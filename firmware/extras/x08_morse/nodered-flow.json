@@ -1,0 +1,304 @@
+[
+  {
+    "id": "x08_tab",
+    "type": "tab",
+    "label": "Extra 8: Morse messenger",
+    "disabled": false,
+    "info": "Type a message on the dashboard; the ESP32 blinks it in Morse code. Topics ws/g01/morse and ws/g01/morse/done: change g01 to your group.",
+    "env": []
+  },
+  {
+    "id": "x08_c1",
+    "type": "comment",
+    "z": "x08_tab",
+    "name": "Extra 8) dashboard text -> ws/g01/morse -> LED blinks it",
+    "info": "The ESP32 publishes the text again on ws/g01/morse/done when it has finished.",
+    "x": 260,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "x08_txt",
+    "type": "ui-text-input",
+    "z": "x08_tab",
+    "group": "x08_grp",
+    "name": "Message to blink",
+    "label": "Message to blink",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "topic": "topic",
+    "topicType": "msg",
+    "mode": "text",
+    "tooltip": "Letters, digits and spaces, up to 20",
+    "delay": 300,
+    "passthru": false,
+    "sendOnDelay": false,
+    "sendOnBlur": false,
+    "sendOnEnter": true,
+    "className": "",
+    "clearable": true,
+    "sendOnClear": false,
+    "icon": "",
+    "iconPosition": "left",
+    "iconInnerPosition": "inside",
+    "x": 150,
+    "y": 100,
+    "wires": [
+      [
+        "x08_check"
+      ]
+    ]
+  },
+  {
+    "id": "x08_check",
+    "type": "function",
+    "z": "x08_tab",
+    "name": "check message",
+    "func": "// Only letters, digits and spaces can be blinked. Keep it short: a letter takes up to 3 s.\nconst text = String(msg.payload || \"\").toUpperCase().replace(/[^A-Z0-9 ]/g, \"\").trim().slice(0, 20);\nif (!text) return [null, { payload: \"Type letters, digits or spaces\" }, null];\n\n// show the dots and dashes on the dashboard too\nconst CODE = {\n    A: \".-\", B: \"-...\", C: \"-.-.\", D: \"-..\", E: \".\", F: \"..-.\", G: \"--.\", H: \"....\", I: \"..\",\n    J: \".---\", K: \"-.-\", L: \".-..\", M: \"--\", N: \"-.\", O: \"---\", P: \".--.\", Q: \"--.-\", R: \".-.\",\n    S: \"...\", T: \"-\", U: \"..-\", V: \"...-\", W: \".--\", X: \"-..-\", Y: \"-.--\", Z: \"--..\",\n    0: \"-----\", 1: \".----\", 2: \"..---\", 3: \"...--\", 4: \"....-\",\n    5: \".....\", 6: \"-....\", 7: \"--...\", 8: \"---..\", 9: \"----.\"\n};\nconst morse = text.split(\"\").map(c => c === \" \" ? \"/\" : CODE[c]).join(\" \");\n\nreturn [\n    { payload: text },                         // to the ESP32\n    { payload: \"Sending \" + text + \"...\" },    // status on the dashboard\n    { payload: morse }                         // the code itself\n];",
+    "outputs": 3,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 360,
+    "y": 100,
+    "wires": [
+      [
+        "x08_out"
+      ],
+      [
+        "x08_status"
+      ],
+      [
+        "x08_code"
+      ]
+    ],
+    "outputLabels": [
+      "to ESP32",
+      "status",
+      "morse code"
+    ]
+  },
+  {
+    "id": "x08_out",
+    "type": "mqtt out",
+    "z": "x08_tab",
+    "name": "morse",
+    "topic": "ws/g01/morse",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "ws_broker",
+    "x": 590,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "x08_status",
+    "type": "ui-text",
+    "z": "x08_tab",
+    "group": "x08_grp",
+    "order": 2,
+    "width": 0,
+    "height": 0,
+    "name": "Status",
+    "label": "Status",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": false,
+    "className": "",
+    "x": 590,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "x08_code",
+    "type": "ui-text",
+    "z": "x08_tab",
+    "group": "x08_grp",
+    "order": 3,
+    "width": 0,
+    "height": 0,
+    "name": "Morse code",
+    "label": "Morse code",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": false,
+    "className": "",
+    "x": 600,
+    "y": 140,
+    "wires": []
+  },
+  {
+    "id": "x08_done",
+    "type": "mqtt in",
+    "z": "x08_tab",
+    "name": "morse/done",
+    "topic": "ws/g01/morse/done",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 200,
+    "wires": [
+      [
+        "x08_fdone"
+      ]
+    ]
+  },
+  {
+    "id": "x08_fdone",
+    "type": "function",
+    "z": "x08_tab",
+    "name": "show done",
+    "func": "// The ESP32 sends the text back on morse/done when it has finished blinking\nmsg.payload = \"Done: \" + msg.payload;\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 370,
+    "y": 200,
+    "wires": [
+      [
+        "x08_status"
+      ]
+    ]
+  },
+  {
+    "id": "x08_grp",
+    "type": "ui-group",
+    "name": "Extra 8: Morse messenger",
+    "page": "ws_ui_page",
+    "width": "6",
+    "height": "1",
+    "order": 18,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_broker",
+    "type": "mqtt-broker",
+    "name": "MQTT broker",
+    "broker": "broker.emqx.io",
+    "port": "1883",
+    "tls": "",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "ws_ui_base",
+    "type": "ui-base",
+    "name": "IoT Workshop",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default"
+  },
+  {
+    "id": "ws_ui_theme",
+    "type": "ui-theme",
+    "name": "Workshop",
+    "colors": {
+      "surface": "#0f766e",
+      "primary": "#0f766e",
+      "bgPage": "#f1f5f9",
+      "groupBg": "#ffffff",
+      "groupOutline": "#e2e8f0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "ws_ui_page",
+    "type": "ui-page",
+    "name": "My IoT Device",
+    "ui": "ws_ui_base",
+    "path": "/home",
+    "icon": "chip",
+    "layout": "grid",
+    "theme": "ws_ui_theme",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": "0",
+        "cols": "3"
+      },
+      {
+        "name": "Tablet",
+        "px": "576",
+        "cols": "6"
+      },
+      {
+        "name": "Small Desktop",
+        "px": "768",
+        "cols": "9"
+      },
+      {
+        "name": "Desktop",
+        "px": "1024",
+        "cols": "12"
+      }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  }
+]

@@ -1,0 +1,382 @@
+[
+  {
+    "id": "x09_tab",
+    "type": "tab",
+    "label": "Extra 9: Friend's button",
+    "disabled": false,
+    "info": "Pair up with another group. 'Poke my friend' sends toggle to ws/<friend>/poke; your board reports on ws/g01/poke/seen. Change g01 to your group in the mqtt in node.",
+    "env": []
+  },
+  {
+    "id": "x09_c1",
+    "type": "comment",
+    "z": "x09_tab",
+    "name": "Extra 9) poke your friend's board, see when yours is poked",
+    "info": "The friend's group is typed on the dashboard and kept in flow context; the topic is built in 'address the poke'.",
+    "x": 270,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "x09_friend",
+    "type": "ui-text-input",
+    "z": "x09_tab",
+    "group": "x09_grp",
+    "name": "Friend's group",
+    "label": "Friend's group",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "topic": "topic",
+    "topicType": "msg",
+    "mode": "text",
+    "tooltip": "e.g. g02",
+    "delay": 300,
+    "passthru": false,
+    "sendOnDelay": false,
+    "sendOnBlur": false,
+    "sendOnEnter": true,
+    "className": "",
+    "clearable": true,
+    "sendOnClear": false,
+    "icon": "",
+    "iconPosition": "left",
+    "iconInnerPosition": "inside",
+    "x": 140,
+    "y": 100,
+    "wires": [
+      [
+        "x09_fsave"
+      ]
+    ]
+  },
+  {
+    "id": "x09_fsave",
+    "type": "function",
+    "z": "x09_tab",
+    "name": "remember friend",
+    "func": "// Remember which group is your friend, e.g. \"g02\"\nconst friend = String(msg.payload || \"\").trim().toLowerCase();\nif (!/^g\\d+$/.test(friend)) {\n    msg.payload = \"A group looks like g02\";\n    return msg;\n}\nflow.set(\"friend\", friend);\nmsg.payload = \"Friend: \" + friend;\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 350,
+    "y": 100,
+    "wires": [
+      [
+        "x09_t_last"
+      ]
+    ]
+  },
+  {
+    "id": "x09_btn",
+    "type": "ui-button",
+    "z": "x09_tab",
+    "group": "x09_grp",
+    "name": "Poke my friend",
+    "label": "Poke my friend",
+    "order": 2,
+    "width": 0,
+    "height": 0,
+    "emulateClick": false,
+    "tooltip": "",
+    "color": "",
+    "bgcolor": "",
+    "className": "",
+    "icon": "hand-pointing-up",
+    "iconPosition": "left",
+    "payload": "toggle",
+    "payloadType": "str",
+    "topic": "topic",
+    "topicType": "msg",
+    "buttonColor": "",
+    "textColor": "",
+    "iconColor": "",
+    "enableClick": true,
+    "enablePointerdown": false,
+    "pointerdownPayload": "",
+    "pointerdownPayloadType": "str",
+    "enablePointerup": false,
+    "pointerupPayload": "",
+    "pointerupPayloadType": "str",
+    "x": 140,
+    "y": 160,
+    "wires": [
+      [
+        "x09_poke"
+      ]
+    ]
+  },
+  {
+    "id": "x09_poke",
+    "type": "function",
+    "z": "x09_tab",
+    "name": "address the poke",
+    "func": "const friend = flow.get(\"friend\");\nif (!friend) return [null, { payload: \"Type your friend's group first, e.g. g02\" }];\n\n// mqtt out has no topic of its own, so it uses msg.topic\nmsg.topic = \"ws/\" + friend + \"/poke\";\nmsg.payload = \"toggle\";\nreturn [msg, { payload: \"Poked \" + friend + \"!\" }];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 350,
+    "y": 160,
+    "wires": [
+      [
+        "x09_out"
+      ],
+      [
+        "x09_t_last"
+      ]
+    ],
+    "outputLabels": [
+      "to the friend",
+      "status"
+    ]
+  },
+  {
+    "id": "x09_out",
+    "type": "mqtt out",
+    "z": "x09_tab",
+    "name": "friend's poke",
+    "topic": "",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "ws_broker",
+    "x": 590,
+    "y": 140,
+    "wires": []
+  },
+  {
+    "id": "x09_t_last",
+    "type": "ui-text",
+    "z": "x09_tab",
+    "group": "x09_grp",
+    "order": 3,
+    "width": 0,
+    "height": 0,
+    "name": "Last action",
+    "label": "Last action",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": false,
+    "className": "",
+    "x": 600,
+    "y": 180,
+    "wires": []
+  },
+  {
+    "id": "x09_seen",
+    "type": "mqtt in",
+    "z": "x09_tab",
+    "name": "poke/seen",
+    "topic": "ws/g01/poke/seen",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 140,
+    "y": 260,
+    "wires": [
+      [
+        "x09_t_led",
+        "x09_fpoked"
+      ]
+    ]
+  },
+  {
+    "id": "x09_t_led",
+    "type": "ui-text",
+    "z": "x09_tab",
+    "group": "x09_grp",
+    "order": 4,
+    "width": 0,
+    "height": 0,
+    "name": "My LED",
+    "label": "My LED",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": false,
+    "className": "",
+    "x": 350,
+    "y": 240,
+    "wires": []
+  },
+  {
+    "id": "x09_fpoked",
+    "type": "function",
+    "z": "x09_tab",
+    "name": "who poked?",
+    "func": "// Our own board was poked (by the friend's button or the friend's dashboard)\nmsg.payload = \"Your board was poked! Its LED is now \" + msg.payload;\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 360,
+    "y": 280,
+    "wires": [
+      [
+        "x09_toast"
+      ]
+    ]
+  },
+  {
+    "id": "x09_toast",
+    "type": "ui-notification",
+    "z": "x09_tab",
+    "ui": "ws_ui_base",
+    "position": "top right",
+    "colorDefault": true,
+    "color": "#000000",
+    "displayTime": "4",
+    "showCountdown": true,
+    "outputs": 0,
+    "allowDismiss": true,
+    "dismissText": "Close",
+    "allowConfirm": false,
+    "confirmText": "Confirm",
+    "raw": false,
+    "className": "",
+    "name": "poked toast",
+    "x": 560,
+    "y": 280,
+    "wires": []
+  },
+  {
+    "id": "x09_grp",
+    "type": "ui-group",
+    "name": "Extra 9: Friend's button",
+    "page": "ws_ui_page",
+    "width": "6",
+    "height": "1",
+    "order": 19,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_broker",
+    "type": "mqtt-broker",
+    "name": "MQTT broker",
+    "broker": "broker.emqx.io",
+    "port": "1883",
+    "tls": "",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "ws_ui_base",
+    "type": "ui-base",
+    "name": "IoT Workshop",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default"
+  },
+  {
+    "id": "ws_ui_theme",
+    "type": "ui-theme",
+    "name": "Workshop",
+    "colors": {
+      "surface": "#0f766e",
+      "primary": "#0f766e",
+      "bgPage": "#f1f5f9",
+      "groupBg": "#ffffff",
+      "groupOutline": "#e2e8f0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "ws_ui_page",
+    "type": "ui-page",
+    "name": "My IoT Device",
+    "ui": "ws_ui_base",
+    "path": "/home",
+    "icon": "chip",
+    "layout": "grid",
+    "theme": "ws_ui_theme",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": "0",
+        "cols": "3"
+      },
+      {
+        "name": "Tablet",
+        "px": "576",
+        "cols": "6"
+      },
+      {
+        "name": "Small Desktop",
+        "px": "768",
+        "cols": "9"
+      },
+      {
+        "name": "Desktop",
+        "px": "1024",
+        "cols": "12"
+      }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  }
+]

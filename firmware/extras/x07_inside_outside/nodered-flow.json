@@ -1,0 +1,485 @@
+[
+  {
+    "id": "x07_tab",
+    "type": "tab",
+    "label": "Extra 7: Inside vs outside",
+    "disabled": false,
+    "info": "Your DHT11 (ws/g01/sensors) next to the weather outside from Open-Meteo (free, no key). Change g01 to your group in the mqtt in node, and lat/lon in 'where am I?'.",
+    "env": []
+  },
+  {
+    "id": "x07_c1",
+    "type": "comment",
+    "z": "x07_tab",
+    "name": "Extra 7) inside (your DHT11) vs outside (Open-Meteo)",
+    "info": "Outside: every 10 minutes Node-RED asks api.open-meteo.com for the current weather. Inside: the ESP32 publishes every 5 s. 'compare' says which is warmer.",
+    "x": 260,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "x07_tick",
+    "type": "inject",
+    "z": "x07_tab",
+    "name": "every 10 min",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "600",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "2",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 140,
+    "y": 100,
+    "wires": [
+      [
+        "x07_url"
+      ]
+    ]
+  },
+  {
+    "id": "x07_url",
+    "type": "function",
+    "z": "x07_tab",
+    "name": "where am I?",
+    "func": "// Where are you? Vengara, Kerala. Find your own numbers on https://www.latlong.net\nconst lat = 11.05;\nconst lon = 75.98;\n\nmsg.url = \"https://api.open-meteo.com/v1/forecast\" +\n    \"?latitude=\" + lat + \"&longitude=\" + lon +\n    \"&current=temperature_2m,relative_humidity_2m\";\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 330,
+    "y": 100,
+    "wires": [
+      [
+        "x07_http"
+      ]
+    ]
+  },
+  {
+    "id": "x07_http",
+    "type": "http request",
+    "z": "x07_tab",
+    "name": "Open-Meteo",
+    "method": "GET",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": false,
+    "headers": [],
+    "x": 510,
+    "y": 100,
+    "wires": [
+      [
+        "x07_out",
+        "x07_dbg"
+      ]
+    ]
+  },
+  {
+    "id": "x07_dbg",
+    "type": "debug",
+    "z": "x07_tab",
+    "name": "weather JSON",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 700,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "x07_out",
+    "type": "function",
+    "z": "x07_tab",
+    "name": "read outside",
+    "func": "// Open-Meteo answers: {\"current\": {\"temperature_2m\": 24.9, \"relative_humidity_2m\": 91, ...}, ...}\nconst now = msg.payload && msg.payload.current;\nif (!now) {\n    node.status({ fill: \"red\", shape: \"ring\", text: \"no weather data\" });\n    return null;\n}\nflow.set(\"outside\", now.temperature_2m);\nnode.status({ fill: \"green\", shape: \"dot\", text: now.temperature_2m + \" °C outside\" });\nreturn [\n    { payload: now.temperature_2m },\n    { payload: now.relative_humidity_2m + \" %\" },\n    { payload: \"compare\" }\n];",
+    "outputs": 3,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 690,
+    "y": 140,
+    "wires": [
+      [
+        "x07_g_out"
+      ],
+      [
+        "x07_t_hout"
+      ],
+      [
+        "x07_cmp"
+      ]
+    ],
+    "outputLabels": [
+      "temperature",
+      "humidity",
+      "compare"
+    ]
+  },
+  {
+    "id": "x07_g_out",
+    "type": "ui-gauge",
+    "z": "x07_tab",
+    "name": "Outside",
+    "group": "x07_grp",
+    "order": 2,
+    "width": 3,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Outside",
+    "units": "°C",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#3b82f6"
+      },
+      {
+        "from": "20",
+        "color": "#22c55e"
+      },
+      {
+        "from": "32",
+        "color": "#f59e0b"
+      },
+      {
+        "from": "40",
+        "color": "#ef4444"
+      }
+    ],
+    "min": 0,
+    "max": 50,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 920,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "x07_t_hout",
+    "type": "ui-text",
+    "z": "x07_tab",
+    "group": "x07_grp",
+    "order": 4,
+    "width": 0,
+    "height": 0,
+    "name": "Humidity outside",
+    "label": "Humidity outside",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": false,
+    "className": "",
+    "x": 950,
+    "y": 140,
+    "wires": []
+  },
+  {
+    "id": "x07_in",
+    "type": "mqtt in",
+    "z": "x07_tab",
+    "name": "sensors",
+    "topic": "ws/g01/sensors",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 130,
+    "y": 240,
+    "wires": [
+      [
+        "x07_inr"
+      ]
+    ]
+  },
+  {
+    "id": "x07_inr",
+    "type": "function",
+    "z": "x07_tab",
+    "name": "read inside",
+    "func": "// The ESP32 sends: {\"temperature\": 28.4, \"humidity\": 61.0}\nconst t = msg.payload.temperature;\nconst h = msg.payload.humidity;\nif (typeof t !== \"number\") return null;\n\nflow.set(\"inside\", t);\nreturn [\n    { payload: t },\n    { payload: h + \" %\" },\n    { payload: \"compare\" }\n];",
+    "outputs": 3,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 330,
+    "y": 240,
+    "wires": [
+      [
+        "x07_g_in"
+      ],
+      [
+        "x07_t_hin"
+      ],
+      [
+        "x07_cmp"
+      ]
+    ],
+    "outputLabels": [
+      "temperature",
+      "humidity",
+      "compare"
+    ]
+  },
+  {
+    "id": "x07_g_in",
+    "type": "ui-gauge",
+    "z": "x07_tab",
+    "name": "Inside",
+    "group": "x07_grp",
+    "order": 1,
+    "width": 3,
+    "height": 3,
+    "gtype": "gauge-half",
+    "gstyle": "needle",
+    "title": "Inside",
+    "units": "°C",
+    "icon": "",
+    "prefix": "",
+    "suffix": "",
+    "segments": [
+      {
+        "from": "0",
+        "color": "#3b82f6"
+      },
+      {
+        "from": "20",
+        "color": "#22c55e"
+      },
+      {
+        "from": "32",
+        "color": "#f59e0b"
+      },
+      {
+        "from": "40",
+        "color": "#ef4444"
+      }
+    ],
+    "min": 0,
+    "max": 50,
+    "sizeThickness": 16,
+    "sizeGap": 4,
+    "sizeKeyThickness": 8,
+    "styleRounded": true,
+    "styleGlow": false,
+    "className": "",
+    "x": 560,
+    "y": 220,
+    "wires": []
+  },
+  {
+    "id": "x07_t_hin",
+    "type": "ui-text",
+    "z": "x07_tab",
+    "group": "x07_grp",
+    "order": 3,
+    "width": 0,
+    "height": 0,
+    "name": "Humidity inside",
+    "label": "Humidity inside",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": false,
+    "className": "",
+    "x": 580,
+    "y": 260,
+    "wires": []
+  },
+  {
+    "id": "x07_cmp",
+    "type": "function",
+    "z": "x07_tab",
+    "name": "compare",
+    "func": "const inside = flow.get(\"inside\");\nconst outside = flow.get(\"outside\");\nif (inside === undefined || outside === undefined) {\n    msg.payload = \"Waiting for both readings...\";\n    return msg;\n}\n\nconst diff = Math.round((inside - outside) * 10) / 10;   // one decimal place\nif (diff > 0) msg.payload = \"Inside is \" + diff + \" °C warmer\";\nelse if (diff < 0) msg.payload = \"Inside is \" + (-diff) + \" °C cooler\";\nelse msg.payload = \"Same temperature inside and outside\";\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 720,
+    "y": 320,
+    "wires": [
+      [
+        "x07_t_diff"
+      ]
+    ]
+  },
+  {
+    "id": "x07_t_diff",
+    "type": "ui-text",
+    "z": "x07_tab",
+    "group": "x07_grp",
+    "order": 5,
+    "width": 0,
+    "height": 0,
+    "name": "Difference",
+    "label": "Difference",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": false,
+    "className": "",
+    "x": 910,
+    "y": 320,
+    "wires": []
+  },
+  {
+    "id": "x07_grp",
+    "type": "ui-group",
+    "name": "Extra 7: Inside vs outside",
+    "page": "ws_ui_page",
+    "width": "6",
+    "height": "1",
+    "order": 17,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_broker",
+    "type": "mqtt-broker",
+    "name": "MQTT broker",
+    "broker": "broker.emqx.io",
+    "port": "1883",
+    "tls": "",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "ws_ui_base",
+    "type": "ui-base",
+    "name": "IoT Workshop",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default"
+  },
+  {
+    "id": "ws_ui_theme",
+    "type": "ui-theme",
+    "name": "Workshop",
+    "colors": {
+      "surface": "#0f766e",
+      "primary": "#0f766e",
+      "bgPage": "#f1f5f9",
+      "groupBg": "#ffffff",
+      "groupOutline": "#e2e8f0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "ws_ui_page",
+    "type": "ui-page",
+    "name": "My IoT Device",
+    "ui": "ws_ui_base",
+    "path": "/home",
+    "icon": "chip",
+    "layout": "grid",
+    "theme": "ws_ui_theme",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": "0",
+        "cols": "3"
+      },
+      {
+        "name": "Tablet",
+        "px": "576",
+        "cols": "6"
+      },
+      {
+        "name": "Small Desktop",
+        "px": "768",
+        "cols": "9"
+      },
+      {
+        "name": "Desktop",
+        "px": "1024",
+        "cols": "12"
+      }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  }
+]

@@ -25,6 +25,8 @@ You don't need to know C++. Start with **[How an Arduino sketch works](#how-an-a
 | 15 | [lab15_tinyml_collect + model](lab15.md) | Streams light readings, then runs your trained model | Analog input, a neural network in C |
 | demo | [ai_cam_stream](ai-cam.md) | ESP32-CAM sends live video to Node-RED | Camera, binary WebSocket frames |
 
+**Extras:** [9 small ESP32 + Node-RED projects](extras.md): notifications, dimmer slider, night light, alerts, scheduler, weather, Morse, poke a friend.
+
 **Node-RED:** [Node-RED flows](nodered.md): the starter flow explained, with flow views. Each lab from 8 on has a *The Node-RED side* section.
 
 **Next steps:** [Libraries and examples](libraries.md): authors, GitHub links, and the ready-made examples in **File → Examples** worth trying after each lab.

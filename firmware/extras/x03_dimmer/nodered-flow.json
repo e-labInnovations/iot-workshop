@@ -1,0 +1,234 @@
+[
+  {
+    "id": "x03_tab",
+    "type": "tab",
+    "label": "Extra 3: Dimmer",
+    "disabled": false,
+    "info": "A dashboard slider sets the LED brightness (0 to 100 %). Slider -> ws/g01/led/level (retained) -> ESP32 PWM. The ESP32 answers on ws/g01/led/level/state. Change g01 to your group.",
+    "env": []
+  },
+  {
+    "id": "x03_c1",
+    "type": "comment",
+    "z": "x03_tab",
+    "name": "Extra 3) slider -> MQTT -> ESP32 PWM, and the real level back",
+    "info": "The slider sends only when you let go (\"end\"), so the ESP32 isn't flooded. The level is retained, so a restarting ESP32 gets it back at once. The state topic moves the slider on every open dashboard.",
+    "x": 260,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "x03_slider",
+    "type": "ui-slider",
+    "z": "x03_tab",
+    "group": "x03_grp",
+    "name": "Brightness",
+    "label": "Brightness %",
+    "tooltip": "",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "passthru": false,
+    "outs": "end",
+    "topic": "topic",
+    "topicType": "msg",
+    "thumbLabel": true,
+    "showTicks": "always",
+    "min": 0,
+    "max": 100,
+    "step": 5,
+    "className": "",
+    "iconPrepend": "",
+    "iconAppend": "",
+    "color": "",
+    "colorTrack": "",
+    "colorThumb": "",
+    "showTextField": false,
+    "x": 140,
+    "y": 100,
+    "wires": [
+      [
+        "x03_out"
+      ]
+    ]
+  },
+  {
+    "id": "x03_out",
+    "type": "mqtt out",
+    "z": "x03_tab",
+    "name": "led/level",
+    "topic": "ws/g01/led/level",
+    "qos": "1",
+    "retain": "true",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "ws_broker",
+    "x": 380,
+    "y": 100,
+    "wires": []
+  },
+  {
+    "id": "x03_in",
+    "type": "mqtt in",
+    "z": "x03_tab",
+    "name": "led/level/state",
+    "topic": "ws/g01/led/level/state",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 150,
+    "y": 180,
+    "wires": [
+      [
+        "x03_slider",
+        "x03_t_level"
+      ]
+    ]
+  },
+  {
+    "id": "x03_t_level",
+    "type": "ui-text",
+    "z": "x03_tab",
+    "group": "x03_grp",
+    "order": 2,
+    "width": 0,
+    "height": 0,
+    "name": "LED is at",
+    "label": "LED is at",
+    "format": "{{msg.payload}} %",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": false,
+    "className": "",
+    "x": 400,
+    "y": 180,
+    "wires": []
+  },
+  {
+    "id": "x03_grp",
+    "type": "ui-group",
+    "name": "Extra 3: Dimmer",
+    "page": "ws_ui_page",
+    "width": "3",
+    "height": "1",
+    "order": 13,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_broker",
+    "type": "mqtt-broker",
+    "name": "MQTT broker",
+    "broker": "broker.emqx.io",
+    "port": "1883",
+    "tls": "",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "ws_ui_base",
+    "type": "ui-base",
+    "name": "IoT Workshop",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default"
+  },
+  {
+    "id": "ws_ui_theme",
+    "type": "ui-theme",
+    "name": "Workshop",
+    "colors": {
+      "surface": "#0f766e",
+      "primary": "#0f766e",
+      "bgPage": "#f1f5f9",
+      "groupBg": "#ffffff",
+      "groupOutline": "#e2e8f0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "ws_ui_page",
+    "type": "ui-page",
+    "name": "My IoT Device",
+    "ui": "ws_ui_base",
+    "path": "/home",
+    "icon": "chip",
+    "layout": "grid",
+    "theme": "ws_ui_theme",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": "0",
+        "cols": "3"
+      },
+      {
+        "name": "Tablet",
+        "px": "576",
+        "cols": "6"
+      },
+      {
+        "name": "Small Desktop",
+        "px": "768",
+        "cols": "9"
+      },
+      {
+        "name": "Desktop",
+        "px": "1024",
+        "cols": "12"
+      }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  }
+]

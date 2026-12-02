@@ -1,0 +1,333 @@
+[
+  {
+    "id": "x04_tab",
+    "type": "tab",
+    "label": "Extra 4: Night light in the cloud",
+    "disabled": false,
+    "info": "The ESP32 sends its light level to ws/g01/light. This flow decides: below the slider's value, it publishes ON to ws/g01/led/set, otherwise OFF. Change g01 to your group in every MQTT node.",
+    "env": []
+  },
+  {
+    "id": "x04_c1",
+    "type": "comment",
+    "z": "x04_tab",
+    "name": "Extra 4) ESP32 sends light %, Node-RED decides the LED",
+    "info": "",
+    "x": 260,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "x04_def",
+    "type": "inject",
+    "z": "x04_tab",
+    "name": "start at 30 %",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "1",
+    "topic": "threshold",
+    "payload": "30",
+    "payloadType": "num",
+    "x": 140,
+    "y": 100,
+    "wires": [
+      [
+        "x04_sl",
+        "x04_fn"
+      ]
+    ]
+  },
+  {
+    "id": "x04_sl",
+    "type": "ui-slider",
+    "z": "x04_tab",
+    "group": "x04_grp",
+    "name": "dark below %",
+    "label": "Dark below %",
+    "tooltip": "",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "passthru": false,
+    "outs": "end",
+    "topic": "threshold",
+    "topicType": "str",
+    "thumbLabel": true,
+    "showTicks": "always",
+    "min": 0,
+    "max": 100,
+    "step": 5,
+    "className": "",
+    "iconPrepend": "",
+    "iconAppend": "",
+    "color": "",
+    "colorTrack": "",
+    "colorThumb": "",
+    "showTextField": false,
+    "x": 340,
+    "y": 100,
+    "wires": [
+      [
+        "x04_fn"
+      ]
+    ]
+  },
+  {
+    "id": "x04_in",
+    "type": "mqtt in",
+    "z": "x04_tab",
+    "name": "light",
+    "topic": "ws/g01/light",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 130,
+    "y": 160,
+    "wires": [
+      [
+        "x04_fn"
+      ]
+    ]
+  },
+  {
+    "id": "x04_fn",
+    "type": "function",
+    "z": "x04_tab",
+    "name": "dark? -> LED",
+    "func": "// Two kinds of message arrive here: the slider (topic \"threshold\") and light readings.\nif (msg.topic === \"threshold\") {\n    flow.set(\"threshold\", Number(msg.payload));   // remember the slider position\n    return null;                                  // nothing to send yet\n}\n\nconst light = Number(msg.payload);                // \"42\" from the ESP32 -> 42\nconst threshold = flow.get(\"threshold\") ?? 30;    // 30 % until the slider is moved\nconst want = light < threshold ? \"ON\" : \"OFF\";    // the whole rule: dark -> light on\n\nconst status = { payload: `light ${light} %, dark below ${threshold} %: LED ${want}` };\n\nif (want === flow.get(\"last\")) return [null, status];   // no change: don't repeat ON, ON, ON...\nflow.set(\"last\", want);\nreturn [{ payload: want }, status];               // output 1 -> led/set, output 2 -> dashboard\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      "ON/OFF to led/set",
+      "status"
+    ],
+    "x": 560,
+    "y": 140,
+    "wires": [
+      [
+        "x04_out"
+      ],
+      [
+        "x04_txt"
+      ]
+    ]
+  },
+  {
+    "id": "x04_out",
+    "type": "mqtt out",
+    "z": "x04_tab",
+    "name": "led/set",
+    "topic": "ws/g01/led/set",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "ws_broker",
+    "x": 780,
+    "y": 120,
+    "wires": []
+  },
+  {
+    "id": "x04_txt",
+    "type": "ui-text",
+    "z": "x04_tab",
+    "group": "x04_grp",
+    "order": 2,
+    "width": 0,
+    "height": 0,
+    "name": "Rule",
+    "label": "Rule",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": true,
+    "className": "",
+    "x": 770,
+    "y": 160,
+    "wires": []
+  },
+  {
+    "id": "x04_state",
+    "type": "mqtt in",
+    "z": "x04_tab",
+    "name": "led/state",
+    "topic": "ws/g01/led/state",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 140,
+    "y": 240,
+    "wires": [
+      [
+        "x04_txt2"
+      ]
+    ]
+  },
+  {
+    "id": "x04_txt2",
+    "type": "ui-text",
+    "z": "x04_tab",
+    "group": "x04_grp",
+    "order": 3,
+    "width": 0,
+    "height": 0,
+    "name": "LED (from the ESP32)",
+    "label": "LED (from the ESP32)",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": true,
+    "className": "",
+    "x": 380,
+    "y": 240,
+    "wires": []
+  },
+  {
+    "id": "x04_grp",
+    "type": "ui-group",
+    "name": "Extra 4: Night light",
+    "page": "ws_ui_page",
+    "width": "4",
+    "height": "1",
+    "order": 14,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_broker",
+    "type": "mqtt-broker",
+    "name": "MQTT broker",
+    "broker": "broker.emqx.io",
+    "port": "1883",
+    "tls": "",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "ws_ui_base",
+    "type": "ui-base",
+    "name": "IoT Workshop",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default"
+  },
+  {
+    "id": "ws_ui_theme",
+    "type": "ui-theme",
+    "name": "Workshop",
+    "colors": {
+      "surface": "#0f766e",
+      "primary": "#0f766e",
+      "bgPage": "#f1f5f9",
+      "groupBg": "#ffffff",
+      "groupOutline": "#e2e8f0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "ws_ui_page",
+    "type": "ui-page",
+    "name": "My IoT Device",
+    "ui": "ws_ui_base",
+    "path": "/home",
+    "icon": "chip",
+    "layout": "grid",
+    "theme": "ws_ui_theme",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": "0",
+        "cols": "3"
+      },
+      {
+        "name": "Tablet",
+        "px": "576",
+        "cols": "6"
+      },
+      {
+        "name": "Small Desktop",
+        "px": "768",
+        "cols": "9"
+      },
+      {
+        "name": "Desktop",
+        "px": "1024",
+        "cols": "12"
+      }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  }
+]

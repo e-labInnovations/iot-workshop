@@ -25,6 +25,8 @@ Small sketches, one per lab. Each one adds a single new idea to the one before. 
 
 **Node-RED flows:** Labs 8 to 13 each have a `nodered-flow.json` next to the sketch: just that lab's part of the starter flow, on its own tab, ready to import (Lab 14's is in `node-red/ai/`). Use either these or the starter flow, not both.
 
+**Extras:** `extras/` holds 9 small ESP32 + Node-RED projects (sketch + `nodered-flow.json` each), explained at [Extras](https://utils.elabins.com/iot-workshop/docs/code/extras).
+
 **Demo, not a lab:** `ai_cam_stream` streams an AI Thinker ESP32-CAM to Node-RED over `wss://` for the camera + AI demo (`node-red/camera-flow.json`).
 
 Labs 8 to 13 feed the same dashboard in [`../node-red/starter-flow.json`](../node-red/starter-flow.json): HTTP endpoints, a WebSocket endpoint at `/ws/esp32`, and MQTT topics `ws/<group>/sensors`, `led/set`, `led/state`.

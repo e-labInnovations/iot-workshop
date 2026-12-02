@@ -153,7 +153,8 @@
 </style>
 <script>
   document.addEventListener('DOMContentLoaded', function () {
-    var imgs = [].slice.call(document.querySelectorAll('img[src*="nodered-"]'));
+    // targets: lab screenshots (replaced) or <div class="flow-draw"></div> placeholders (filled)
+    var imgs = [].slice.call(document.querySelectorAll('img[src*="nodered-"], div.flow-draw'));
     if (!imgs.length) return;
     var base = '{{ "/assets/js/" | relative_url }}';
     var starterUrl = '{{ "/node-red/starter-flow.json" | relative_url }}';
@@ -212,8 +213,8 @@
       patchViewer();
       var own = pageFlow(), starter = null;
       return Promise.all(imgs.map(function (img) {
-        var key = (img.getAttribute('src').match(/nodered-([a-z0-9]+)\.png/) || [])[1];
-        var useOwn = own && /^lab\d+$/.test(key);
+        var key = img.tagName === 'IMG' ? (img.getAttribute('src').match(/nodered-([a-z0-9]+)\.png/) || [])[1] : 'own';
+        var useOwn = own && (key === 'own' || /^lab\d+$/.test(key));
         var get = useOwn ? Promise.resolve(own)
           : (starter = starter || fetch(starterUrl).then(function (r) { return r.json(); }));
         return get.then(function (flow) {

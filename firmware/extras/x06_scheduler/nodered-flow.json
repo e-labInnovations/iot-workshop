@@ -1,0 +1,408 @@
+[
+  {
+    "id": "x06_tab",
+    "type": "tab",
+    "label": "Extra 6: LED scheduler",
+    "disabled": false,
+    "info": "Set 'on at' and 'off at' on the dashboard. Every 30 s the flow checks the clock and publishes ON/OFF to ws/g01/led/set when it changes. TZ_OFFSET_MIN on this tab is your time zone in minutes from UTC (India: 330). Change g01 to your group.",
+    "env": [
+      {
+        "name": "TZ_OFFSET_MIN",
+        "value": "330",
+        "type": "num"
+      }
+    ]
+  },
+  {
+    "id": "x06_c1",
+    "type": "comment",
+    "z": "x06_tab",
+    "name": "Extra 6) The timetable lives in Node-RED; the ESP32 just obeys",
+    "info": "",
+    "x": 280,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "x06_def_on",
+    "type": "inject",
+    "z": "x06_tab",
+    "name": "default on 18:30",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "1",
+    "topic": "on",
+    "payload": "18:30",
+    "payloadType": "str",
+    "x": 150,
+    "y": 100,
+    "wires": [
+      [
+        "x06_on",
+        "x06_fn"
+      ]
+    ]
+  },
+  {
+    "id": "x06_def_off",
+    "type": "inject",
+    "z": "x06_tab",
+    "name": "default off 22:00",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "1",
+    "topic": "off",
+    "payload": "22:00",
+    "payloadType": "str",
+    "x": 150,
+    "y": 140,
+    "wires": [
+      [
+        "x06_off",
+        "x06_fn"
+      ]
+    ]
+  },
+  {
+    "id": "x06_on",
+    "type": "ui-text-input",
+    "z": "x06_tab",
+    "group": "x06_grp",
+    "name": "LED on at",
+    "label": "LED on at",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "topic": "on",
+    "topicType": "str",
+    "mode": "time",
+    "tooltip": "",
+    "delay": 300,
+    "passthru": false,
+    "sendOnDelay": false,
+    "sendOnBlur": true,
+    "sendOnEnter": true,
+    "className": "",
+    "clearable": false,
+    "sendOnClear": false,
+    "icon": "",
+    "iconPosition": "left",
+    "iconInnerPosition": "inside",
+    "x": 370,
+    "y": 100,
+    "wires": [
+      [
+        "x06_fn"
+      ]
+    ]
+  },
+  {
+    "id": "x06_off",
+    "type": "ui-text-input",
+    "z": "x06_tab",
+    "group": "x06_grp",
+    "name": "LED off at",
+    "label": "LED off at",
+    "order": 2,
+    "width": 0,
+    "height": 0,
+    "topic": "off",
+    "topicType": "str",
+    "mode": "time",
+    "tooltip": "",
+    "delay": 300,
+    "passthru": false,
+    "sendOnDelay": false,
+    "sendOnBlur": true,
+    "sendOnEnter": true,
+    "className": "",
+    "clearable": false,
+    "sendOnClear": false,
+    "icon": "",
+    "iconPosition": "left",
+    "iconInnerPosition": "inside",
+    "x": 370,
+    "y": 140,
+    "wires": [
+      [
+        "x06_fn"
+      ]
+    ]
+  },
+  {
+    "id": "x06_tick",
+    "type": "inject",
+    "z": "x06_tab",
+    "name": "every 30 s",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "30",
+    "crontab": "",
+    "once": true,
+    "onceDelay": "1",
+    "topic": "tick",
+    "payload": "",
+    "payloadType": "date",
+    "x": 140,
+    "y": 200,
+    "wires": [
+      [
+        "x06_fn"
+      ]
+    ]
+  },
+  {
+    "id": "x06_fn",
+    "type": "function",
+    "z": "x06_tab",
+    "name": "check the clock",
+    "func": "// Render's clock runs on UTC. TZ_OFFSET_MIN (tab setting) is our offset in minutes:\n// India is UTC+5:30 = 330.\nconst OFFSET = Number(env.get(\"TZ_OFFSET_MIN\") || 330);\n\n// The time boxes send topic \"on\" / \"off\" with \"HH:MM\"; the ticker sends topic \"tick\".\nif (msg.topic === \"on\" || msg.topic === \"off\") flow.set(msg.topic, msg.payload);\n\nconst on = flow.get(\"on\"), off = flow.get(\"off\");\nif (!on || !off) return [null, { payload: \"Set both times\" }];\n\nconst now = new Date(Date.now() + OFFSET * 60000);        // UTC shifted to local time\nconst minutes = now.getUTCHours() * 60 + now.getUTCMinutes();\nconst toMin = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));\nconst a = toMin(on), b = toMin(off);\n\n// Inside the on-period? Also works across midnight (on 18:30, off 06:00).\nconst lit = a < b ? (minutes >= a && minutes < b) : (minutes >= a || minutes < b);\nconst want = lit ? \"ON\" : \"OFF\";\nconst clock = now.toISOString().slice(11, 16);            // \"HH:MM\" of local time\nconst status = { payload: `${clock} now: LED ${want}, next ${lit ? \"off at \" + off : \"on at \" + on}` };\n\nif (want === flow.get(\"last\")) return [null, status];      // no change: just update the text\nflow.set(\"last\", want);\nreturn [{ payload: want }, status];\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      "ON/OFF to led/set",
+      "status"
+    ],
+    "x": 600,
+    "y": 160,
+    "wires": [
+      [
+        "x06_out"
+      ],
+      [
+        "x06_txt"
+      ]
+    ]
+  },
+  {
+    "id": "x06_out",
+    "type": "mqtt out",
+    "z": "x06_tab",
+    "name": "led/set",
+    "topic": "ws/g01/led/set",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "ws_broker",
+    "x": 820,
+    "y": 140,
+    "wires": []
+  },
+  {
+    "id": "x06_txt",
+    "type": "ui-text",
+    "z": "x06_tab",
+    "group": "x06_grp",
+    "order": 3,
+    "width": 0,
+    "height": 0,
+    "name": "Schedule",
+    "label": "Schedule",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": true,
+    "className": "",
+    "x": 820,
+    "y": 180,
+    "wires": []
+  },
+  {
+    "id": "x06_state",
+    "type": "mqtt in",
+    "z": "x06_tab",
+    "name": "led/state",
+    "topic": "ws/g01/led/state",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 140,
+    "y": 260,
+    "wires": [
+      [
+        "x06_txt2"
+      ]
+    ]
+  },
+  {
+    "id": "x06_txt2",
+    "type": "ui-text",
+    "z": "x06_tab",
+    "group": "x06_grp",
+    "order": 4,
+    "width": 0,
+    "height": 0,
+    "name": "LED (from the ESP32)",
+    "label": "LED (from the ESP32)",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": true,
+    "className": "",
+    "x": 380,
+    "y": 260,
+    "wires": []
+  },
+  {
+    "id": "x06_grp",
+    "type": "ui-group",
+    "name": "Extra 6: LED scheduler",
+    "page": "ws_ui_page",
+    "width": "4",
+    "height": "1",
+    "order": 16,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_broker",
+    "type": "mqtt-broker",
+    "name": "MQTT broker",
+    "broker": "broker.emqx.io",
+    "port": "1883",
+    "tls": "",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "ws_ui_base",
+    "type": "ui-base",
+    "name": "IoT Workshop",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default"
+  },
+  {
+    "id": "ws_ui_theme",
+    "type": "ui-theme",
+    "name": "Workshop",
+    "colors": {
+      "surface": "#0f766e",
+      "primary": "#0f766e",
+      "bgPage": "#f1f5f9",
+      "groupBg": "#ffffff",
+      "groupOutline": "#e2e8f0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "ws_ui_page",
+    "type": "ui-page",
+    "name": "My IoT Device",
+    "ui": "ws_ui_base",
+    "path": "/home",
+    "icon": "chip",
+    "layout": "grid",
+    "theme": "ws_ui_theme",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": "0",
+        "cols": "3"
+      },
+      {
+        "name": "Tablet",
+        "px": "576",
+        "cols": "6"
+      },
+      {
+        "name": "Small Desktop",
+        "px": "768",
+        "cols": "9"
+      },
+      {
+        "name": "Desktop",
+        "px": "1024",
+        "cols": "12"
+      }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  }
+]

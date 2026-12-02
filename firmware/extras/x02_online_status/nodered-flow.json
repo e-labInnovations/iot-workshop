@@ -1,0 +1,247 @@
+[
+  {
+    "id": "x02_tab",
+    "type": "tab",
+    "label": "Extra 2: Online badge",
+    "disabled": false,
+    "info": "Shows whether the ESP32 is online. The ESP32 publishes \"online\" (retained) on ws/g01/status, and leaves a last will of \"offline\" that the broker publishes if it disappears. Change g01 to your group.",
+    "env": []
+  },
+  {
+    "id": "x02_c1",
+    "type": "comment",
+    "z": "x02_tab",
+    "name": "Extra 2) online / offline badge (MQTT last will)",
+    "info": "\"online\" comes from the ESP32. \"offline\" comes from the BROKER, which publishes the ESP32's last will about 20 s after it stops answering.",
+    "x": 240,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "x02_in",
+    "type": "mqtt in",
+    "z": "x02_tab",
+    "name": "status",
+    "topic": "ws/g01/status",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 120,
+    "y": 100,
+    "wires": [
+      [
+        "x02_fn",
+        "x02_dbg"
+      ]
+    ]
+  },
+  {
+    "id": "x02_fn",
+    "type": "function",
+    "z": "x02_tab",
+    "name": "badge + time",
+    "func": "// \"online\" or \"offline\" -> a badge, and remember when it changed\nconst online = msg.payload === \"online\";\nconst badge = online ? \"🟢 online\" : \"🔴 offline\";\nconst since = new Date().toLocaleTimeString();\n\nreturn [\n    { payload: badge },     // 1: \"Device\" text\n    { payload: since }      // 2: \"Since\" text\n];",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      "badge",
+      "since"
+    ],
+    "x": 320,
+    "y": 100,
+    "wires": [
+      [
+        "x02_t_badge"
+      ],
+      [
+        "x02_t_since"
+      ]
+    ]
+  },
+  {
+    "id": "x02_dbg",
+    "type": "debug",
+    "z": "x02_tab",
+    "name": "status",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 300,
+    "y": 160,
+    "wires": []
+  },
+  {
+    "id": "x02_t_badge",
+    "type": "ui-text",
+    "z": "x02_tab",
+    "group": "x02_grp",
+    "order": 1,
+    "width": 0,
+    "height": 0,
+    "name": "Device",
+    "label": "Device",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": false,
+    "className": "",
+    "x": 530,
+    "y": 80,
+    "wires": []
+  },
+  {
+    "id": "x02_t_since",
+    "type": "ui-text",
+    "z": "x02_tab",
+    "group": "x02_grp",
+    "order": 2,
+    "width": 0,
+    "height": 0,
+    "name": "Since",
+    "label": "Since",
+    "format": "{{msg.payload}}",
+    "layout": "row-spread",
+    "style": false,
+    "font": "",
+    "fontSize": 16,
+    "color": "#334155",
+    "wrapText": false,
+    "className": "",
+    "x": 520,
+    "y": 120,
+    "wires": []
+  },
+  {
+    "id": "x02_grp",
+    "type": "ui-group",
+    "name": "Extra 2: Online?",
+    "page": "ws_ui_page",
+    "width": "3",
+    "height": "1",
+    "order": 12,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
+  },
+  {
+    "id": "ws_broker",
+    "type": "mqtt-broker",
+    "name": "MQTT broker",
+    "broker": "broker.emqx.io",
+    "port": "1883",
+    "tls": "",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  },
+  {
+    "id": "ws_ui_base",
+    "type": "ui-base",
+    "name": "IoT Workshop",
+    "path": "/dashboard",
+    "appIcon": "",
+    "includeClientData": true,
+    "acceptsClientConfig": [
+      "ui-notification",
+      "ui-control"
+    ],
+    "showPathInSidebar": false,
+    "headerContent": "page",
+    "navigationStyle": "default",
+    "titleBarStyle": "default"
+  },
+  {
+    "id": "ws_ui_theme",
+    "type": "ui-theme",
+    "name": "Workshop",
+    "colors": {
+      "surface": "#0f766e",
+      "primary": "#0f766e",
+      "bgPage": "#f1f5f9",
+      "groupBg": "#ffffff",
+      "groupOutline": "#e2e8f0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
+  },
+  {
+    "id": "ws_ui_page",
+    "type": "ui-page",
+    "name": "My IoT Device",
+    "ui": "ws_ui_base",
+    "path": "/home",
+    "icon": "chip",
+    "layout": "grid",
+    "theme": "ws_ui_theme",
+    "breakpoints": [
+      {
+        "name": "Default",
+        "px": "0",
+        "cols": "3"
+      },
+      {
+        "name": "Tablet",
+        "px": "576",
+        "cols": "6"
+      },
+      {
+        "name": "Small Desktop",
+        "px": "768",
+        "cols": "9"
+      },
+      {
+        "name": "Desktop",
+        "px": "1024",
+        "cols": "12"
+      }
+    ],
+    "order": 1,
+    "className": "",
+    "visible": "true",
+    "disabled": "false"
+  }
+]
