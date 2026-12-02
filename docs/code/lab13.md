@@ -384,7 +384,7 @@ Use a different username for Node-RED (`nodered`) and the ESP32 (`esp32`). Then 
 
 If the status stays at *connecting*: check the address has no `mqtts://` or port in it, that TLS is ticked, and the password. If your laptop's network blocks 8883, Node-RED on Render still works: it runs in the cloud, not on your laptop.
 
-<details markdown="1"><summary>Node-RED flow for just this lab</summary>
+### Node-RED flow for just this lab
 
 Saved next to the sketch: [`firmware/lab13_mqtt_tls/nodered-flow.json`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab13_mqtt_tls/nodered-flow.json). It opens on its own tab, **Lab 13: MQTT over TLS**, with the dashboard and broker settings it needs. Import it (☰ → **Import** → select the file or paste it → **Import** → **Deploy**) **instead of** the starter flow, not as well: both use the same URLs and topics. Needs `@flowfuse/node-red-dashboard`. After importing, double-click any MQTT node and edit the broker: your deployment's address, and on the **Security** tab the username and password.
 
@@ -987,8 +987,6 @@ Saved next to the sketch: [`firmware/lab13_mqtt_tls/nodered-flow.json`](https://
 ]
 ```
 {% endraw %}
-
-</details>
 
 ## On the Serial Monitor (115200 baud)
 

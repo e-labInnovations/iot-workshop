@@ -231,7 +231,7 @@ return [msg, { payload: msg.payload }];
 - `msg.headers = { "Content-Type": "text/plain", "Cache-Control": "no-store" };` reply headers: it's plain text (so the ESP32's `http.getString()` gets exactly `ON`), and no one should cache it (a cached answer would be out of date).
 - `return [msg, { payload: msg.payload }];` output 1: the reply (it must be `msg`, which carries the request the **reply** node answers). Output 2: a new message to the **LED** switch, so the switch shows what the board has actually just fetched. Click the switch and watch it jump back until the next poll catches up.
 
-<details markdown="1"><summary>Node-RED flow for just this lab</summary>
+### Node-RED flow for just this lab
 
 Saved next to the sketch: [`firmware/lab09_http_led_poll/nodered-flow.json`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab09_http_led_poll/nodered-flow.json). It opens on its own tab, **Lab 9: HTTP polling**, with the dashboard settings it needs. Import it (☰ → **Import** → select the file or paste it → **Import** → **Deploy**) **instead of** the starter flow, not as well: both use the same URLs and topics. Needs `@flowfuse/node-red-dashboard`.
 
@@ -459,8 +459,6 @@ Saved next to the sketch: [`firmware/lab09_http_led_poll/nodered-flow.json`](htt
 ]
 ```
 {% endraw %}
-
-</details>
 
 ## On the Serial Monitor (115200 baud)
 

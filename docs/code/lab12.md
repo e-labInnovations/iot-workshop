@@ -385,7 +385,7 @@ There are no function nodes in this part: the switch and the two MQTT nodes do e
 
 **Change `g01` to your group.** Every MQTT node in the flow has a topic like `ws/g01/sensors`. Double-click each MQTT node (the purple ones, on the **IoT Workshop** and **AI** tabs) and change `g01` to your group id, the same as in your sketch, then **Deploy**. Ctrl+F `g01` in the editor finds them all ([node-red/README.md](https://github.com/e-labInnovations/iot-workshop/blob/main/node-red/README.md#import)).
 
-<details markdown="1"><summary>Node-RED flow for just this lab</summary>
+### Node-RED flow for just this lab
 
 Saved next to the sketch: [`firmware/lab12_mqtt_pubsub/nodered-flow.json`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab12_mqtt_pubsub/nodered-flow.json). It opens on its own tab, **Lab 12: MQTT publish + subscribe**, with the dashboard and broker settings it needs. Import it (☰ → **Import** → select the file or paste it → **Import** → **Deploy**) **instead of** the starter flow, not as well: both use the same URLs and topics. Needs `@flowfuse/node-red-dashboard`.
 
@@ -972,8 +972,6 @@ Saved next to the sketch: [`firmware/lab12_mqtt_pubsub/nodered-flow.json`](https
   }
 ]
 ```
-
-</details>
 
 
 

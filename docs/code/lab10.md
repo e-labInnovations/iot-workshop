@@ -351,7 +351,7 @@ return [
 - `return [ ... ];` this node has **4 outputs** (set on its *Setup* tab). Returning an array sends element 0 out of output 1, element 1 out of output 2, and so on. A `null` element means "send nothing on that output", so a missing light reading simply doesn't move the Light gauge.
 - Output 1 (temperature) goes to the *Temperature* gauge and the *history* chart, output 2 (humidity) to the *Humidity* gauge and the chart, output 3 to *Light*, output 4 to the *Wi-Fi RSSI* text. Lab 8's sketch sends only temperature and humidity, so Light and RSSI stay empty.
 
-<details markdown="1"><summary>Node-RED flow for just this lab</summary>
+### Node-RED flow for just this lab
 
 Saved next to the sketch: [`firmware/lab10_nodered_websocket/nodered-flow.json`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab10_nodered_websocket/nodered-flow.json). It opens on its own tab, **Lab 10: WebSocket**, with the dashboard settings it needs. Import it (☰ → **Import** → select the file or paste it → **Import** → **Deploy**) **instead of** the starter flow, not as well: both use the same URLs and topics. Needs `@flowfuse/node-red-dashboard`.
 
@@ -854,8 +854,6 @@ Saved next to the sketch: [`firmware/lab10_nodered_websocket/nodered-flow.json`]
 ]
 ```
 {% endraw %}
-
-</details>
 
 ## On the Serial Monitor (115200 baud)
 
