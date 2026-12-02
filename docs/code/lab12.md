@@ -1,5 +1,5 @@
-{% raw %}
 # Lab 12 code: Control it from anywhere (MQTT publish + subscribe)
+{% raw %}
 
 [← All sketches](./) · [Lab 12 steps](../lab-guide.md#lab-12-control-it-from-anywhere-25-min) · [Source: `firmware/lab12_mqtt_pubsub`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab12_mqtt_pubsub/lab12_mqtt_pubsub.ino) · [Next: Lab 13 →](lab13.md)
 

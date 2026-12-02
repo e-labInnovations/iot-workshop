@@ -1,5 +1,5 @@
-{% raw %}
 # Extra 6 code: LED scheduler
+{% raw %}
 
 [← All sketches](./) · [All extras](extras.md) · [Source: `firmware/extras/x06_scheduler`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x06_scheduler/x06_scheduler.ino) · [Next: Extra 7 →](extra07.md)
 

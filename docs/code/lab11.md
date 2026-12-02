@@ -1,5 +1,5 @@
-{% raw %}
 # Lab 11 code: Publish over MQTT
+{% raw %}
 
 [← All sketches](./) · [Lab 11 steps](../lab-guide.md#lab-11-publish-over-mqtt-25-min) · [Source: `firmware/lab11_mqtt_publish`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab11_mqtt_publish/lab11_mqtt_publish.ino) · [Next: Lab 12 →](lab12.md)
 

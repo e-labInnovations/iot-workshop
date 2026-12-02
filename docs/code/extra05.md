@@ -1,5 +1,5 @@
-{% raw %}
 # Extra 5 code: Too-hot alert
+{% raw %}
 
 [← All sketches](./) · [All extras](extras.md) · [Source: `firmware/extras/x05_too_hot`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x05_too_hot/x05_too_hot.ino) · [Next: Extra 6 →](extra06.md)
 

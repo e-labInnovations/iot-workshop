@@ -1,5 +1,5 @@
-{% raw %}
 # Lab 14 code: Ask your device (AI in Node-RED)
+{% raw %}
 
 [← All sketches](./) · [Lab 14 steps](../lab-guide.md#lab-14-ask-your-device-30-min) · [Source: `node-red/ai/`](https://github.com/e-labInnovations/iot-workshop/tree/main/node-red/ai) · [Next: Lab 15 →](lab15.md)
 

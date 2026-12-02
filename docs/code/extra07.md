@@ -1,5 +1,5 @@
-{% raw %}
 # Extra 7 code: Inside vs outside
+{% raw %}
 
 [← All sketches](./) · [All extras](extras.md) · [Source: `firmware/extras/x07_inside_outside`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x07_inside_outside/x07_inside_outside.ino) · [Next: Extra 8 →](extra08.md)
 

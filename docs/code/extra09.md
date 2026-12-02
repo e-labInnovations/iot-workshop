@@ -1,5 +1,5 @@
-{% raw %}
 # Extra 9 code: Friend's button
+{% raw %}
 
 [← All sketches](./) · [All extras](extras.md) · [Source: `firmware/extras/x09_friend_button`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x09_friend_button/x09_friend_button.ino)
 

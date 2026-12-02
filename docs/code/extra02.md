@@ -1,5 +1,5 @@
-{% raw %}
 # Extra 2 code: Online / offline badge (MQTT last will)
+{% raw %}
 
 [← All sketches](./) · [All extras](extras.md) · [Source: `firmware/extras/x02_online_status`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x02_online_status/x02_online_status.ino) · [Next: Extra 3 →](extra03.md)
 

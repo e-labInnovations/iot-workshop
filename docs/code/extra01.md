@@ -1,5 +1,5 @@
-{% raw %}
 # Extra 1 code: Button → dashboard notification
+{% raw %}
 
 [← All sketches](./) · [All extras](extras.md) · [Source: `firmware/extras/x01_button_notify`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x01_button_notify/x01_button_notify.ino) · [Next: Extra 2 →](extra02.md)
 

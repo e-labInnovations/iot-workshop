@@ -1,5 +1,5 @@
-{% raw %}
 # Extra 3 code: Dimmer slider (LED brightness over MQTT)
+{% raw %}
 
 [← All sketches](./) · [All extras](extras.md) · [Source: `firmware/extras/x03_dimmer`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x03_dimmer/x03_dimmer.ino) · [Next: Extra 4 →](extra04.md)
 
