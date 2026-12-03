@@ -26,6 +26,19 @@ Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
 | `<WebSocketsClient.h>` | Install: *WebSockets* by Markus Sattler (same library as Lab 4) | The WebSocket **client**: connects out to a server, does the HTTP "Upgrade" handshake, keeps the line alive, reconnects if it drops, and calls your function when a message arrives. With `beginSSL` it also handles the TLS encryption itself, so no separate `WiFiClientSecure` is needed. |
 | `<DHT.h>` | Install: *DHT sensor library* by Adafruit | Reads the DHT11, as in Lab 8. |
 
+<!-- libs:start -->
+
+### Libraries to install
+
+| Library | Author | How to install | Tested version | GitHub |
+|---|---|---|---|---|
+| WiFi | Built into ESP32 Arduino core (Espressif) | Nothing to install (comes with esp32 core 3.3.7) | core 3.3.7 | [arduino-esp32/WiFi](https://github.com/espressif/arduino-esp32/tree/master/libraries/WiFi) |
+| WebSockets | Markus Sattler | Library Manager: search `WebSockets`, pick the one *by Markus Sattler* | 2.7.2 | [Links2004/arduinoWebSockets](https://github.com/Links2004/arduinoWebSockets) |
+| DHT sensor library | Adafruit | Library Manager: search `DHT sensor library` | 1.4.7 | [adafruit/DHT-sensor-library](https://github.com/adafruit/DHT-sensor-library) |
+| Adafruit Unified Sensor | Adafruit | Installed with the DHT library: click **Install all** | 1.1.15 | [adafruit/Adafruit_Sensor](https://github.com/adafruit/Adafruit_Sensor) |
+
+<!-- libs:end -->
+
 ## The whole sketch
 
 ```cpp
@@ -286,6 +299,17 @@ Send the JSON as a text message on the open line (no new connection, no headers:
 ## The Node-RED side
 
 ![Node-RED flow for Lab 10](img/nodered-lab10.png)
+
+<!-- palette:start -->
+
+### Palette (Node-RED nodes this needs)
+
+| Package | Nodes used here | How to install | Tested version |
+|---|---|---|---|
+| Node-RED (built in) | `debug`, `comment`, `function`, `websocket in`, `websocket out` | Nothing to install | 4.1 |
+| @flowfuse/node-red-dashboard | `ui-chart`, `ui-gauge`, `ui-switch`, `ui-text` | ☰ → Manage palette → Install → search `@flowfuse/node-red-dashboard` | 1.38.0 |
+
+<!-- palette:end -->
 
 These nodes are on the **IoT Workshop** tab of the starter flow. Faded nodes belong to other labs.
 

@@ -22,6 +22,20 @@ Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
 
 No sensor library: this lab only drives the LED.
 
+<!-- libs:start -->
+
+### Libraries to install
+
+| Library | Author | How to install | Tested version | GitHub |
+|---|---|---|---|---|
+| WiFi | Built into ESP32 Arduino core (Espressif) | Nothing to install (comes with esp32 core 3.3.7) | core 3.3.7 | [arduino-esp32/WiFi](https://github.com/espressif/arduino-esp32/tree/master/libraries/WiFi) |
+| WiFiClientSecure | Built into ESP32 Arduino core (Espressif) | Nothing to install (comes with esp32 core 3.3.7) | core 3.3.7 | [arduino-esp32/NetworkClientSecure](https://github.com/espressif/arduino-esp32/tree/master/libraries/NetworkClientSecure) |
+| HTTPClient | Built into ESP32 Arduino core (Espressif) | Nothing to install (comes with esp32 core 3.3.7) | core 3.3.7 | [arduino-esp32/HTTPClient](https://github.com/espressif/arduino-esp32/tree/master/libraries/HTTPClient) |
+
+Nothing to install from the Library Manager.
+
+<!-- libs:end -->
+
 ## Why polling?
 
 Your ESP32 sits behind the Wi-Fi router. The router gives it a private address like `192.168.1.37` and shares **one** public internet address among every device in the room. This is called **NAT**. A message *from* the ESP32 to Render works, and Render's reply comes back along the same connection. But Render can't start a new connection *to* the ESP32: it doesn't know its address, and the router would block it anyway.
@@ -195,6 +209,17 @@ Wait 5 s, then ask again. That 5 s is the worst-case delay you see when you flip
 ## The Node-RED side
 
 ![Node-RED flow for Lab 9](img/nodered-lab09.png)
+
+<!-- palette:start -->
+
+### Palette (Node-RED nodes this needs)
+
+| Package | Nodes used here | How to install | Tested version |
+|---|---|---|---|
+| Node-RED (built in) | `comment`, `function`, `change`, `http in`, `http response` | Nothing to install | 4.1 |
+| @flowfuse/node-red-dashboard | `ui-switch` | ☰ → Manage palette → Install → search `@flowfuse/node-red-dashboard` | 1.38.0 |
+
+<!-- palette:end -->
 
 These nodes are on the **IoT Workshop** tab of the starter flow. Faded nodes belong to other labs.
 

@@ -24,9 +24,28 @@
 
 The key is a password to your Groq account. Keep it in the tab's credential variable: Node-RED stores credentials encrypted and never puts them in an export, so it doesn't leak when you share the flow. Never paste it into a function node, a screenshot or a chat.
 
+<!-- libs:start -->
+
+### Libraries to install
+
+Nothing new: Lab 14 runs the Lab 12 or Lab 13 sketch unchanged.
+
+<!-- libs:end -->
+
 ## The flow
 
 ![Node-RED flow for Lab 14](img/nodered-lab14.png)
+
+<!-- palette:start -->
+
+### Palette (Node-RED nodes this needs)
+
+| Package | Nodes used here | How to install | Tested version |
+|---|---|---|---|
+| Node-RED (built in) | `debug`, `comment`, `function`, `catch`, `http request`, `mqtt in`, `mqtt out` | Nothing to install | 4.1 |
+| @flowfuse/node-red-dashboard | `ui-template` | ☰ → Manage palette → Install → search `@flowfuse/node-red-dashboard` | 1.38.0 |
+
+<!-- palette:end -->
 
 ### The journey of one question
 

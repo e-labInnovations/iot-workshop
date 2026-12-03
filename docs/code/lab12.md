@@ -33,6 +33,19 @@ Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
 | `<PubSubClient.h>` | Install: *PubSubClient* by Nick O'Leary | Speaks the MQTT protocol: connect, publish, subscribe, receive. It sends its bytes through the `WiFiClient` you give it. |
 | `<DHT.h>` | Install: *DHT sensor library* by Adafruit | Reads the DHT11 temperature/humidity sensor. |
 
+<!-- libs:start -->
+
+### Libraries to install
+
+| Library | Author | How to install | Tested version | GitHub |
+|---|---|---|---|---|
+| WiFi | Built into ESP32 Arduino core (Espressif) | Nothing to install (comes with esp32 core 3.3.7) | core 3.3.7 | [arduino-esp32/WiFi](https://github.com/espressif/arduino-esp32/tree/master/libraries/WiFi) |
+| PubSubClient | Nick O'Leary | Library Manager: search `PubSubClient`, pick the one *by Nick O'Leary* | 2.8 | [knolleary/pubsubclient](https://github.com/knolleary/pubsubclient) |
+| DHT sensor library | Adafruit | Library Manager: search `DHT sensor library` | 1.4.7 | [adafruit/DHT-sensor-library](https://github.com/adafruit/DHT-sensor-library) |
+| Adafruit Unified Sensor | Adafruit | Installed with the DHT library: click **Install all** | 1.1.15 | [adafruit/Adafruit_Sensor](https://github.com/adafruit/Adafruit_Sensor) |
+
+<!-- libs:end -->
+
 ## The whole sketch
 
 ```cpp
@@ -360,6 +373,17 @@ Publish it to `ws/g01/sensors` (not retained: an old reading isn't useful later)
 Lab 11's half of the flow still shows the readings. This lab adds the **LED** switch: it sends commands down and shows the state the ESP32 reports back.
 
 ![Node-RED flow for Lab 12](img/nodered-lab12.png)
+
+<!-- palette:start -->
+
+### Palette (Node-RED nodes this needs)
+
+| Package | Nodes used here | How to install | Tested version |
+|---|---|---|---|
+| Node-RED (built in) | `debug`, `comment`, `function`, `mqtt in`, `mqtt out` | Nothing to install | 4.1 |
+| @flowfuse/node-red-dashboard | `ui-chart`, `ui-gauge`, `ui-switch`, `ui-text` | ☰ → Manage palette → Install → search `@flowfuse/node-red-dashboard` | 1.38.0 |
+
+<!-- palette:end -->
 
 ### The journey of one switch flip
 

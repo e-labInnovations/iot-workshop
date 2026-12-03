@@ -38,6 +38,19 @@ Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
 
 Same pattern as Lab 8: a connection object (`WiFiClient`) plus a protocol library on top (`PubSubClient`, where Lab 8 used `HTTPClient`).
 
+<!-- libs:start -->
+
+### Libraries to install
+
+| Library | Author | How to install | Tested version | GitHub |
+|---|---|---|---|---|
+| WiFi | Built into ESP32 Arduino core (Espressif) | Nothing to install (comes with esp32 core 3.3.7) | core 3.3.7 | [arduino-esp32/WiFi](https://github.com/espressif/arduino-esp32/tree/master/libraries/WiFi) |
+| PubSubClient | Nick O'Leary | Library Manager: search `PubSubClient`, pick the one *by Nick O'Leary* | 2.8 | [knolleary/pubsubclient](https://github.com/knolleary/pubsubclient) |
+| DHT sensor library | Adafruit | Library Manager: search `DHT sensor library` | 1.4.7 | [adafruit/DHT-sensor-library](https://github.com/adafruit/DHT-sensor-library) |
+| Adafruit Unified Sensor | Adafruit | Installed with the DHT library: click **Install all** | 1.1.15 | [adafruit/Adafruit_Sensor](https://github.com/adafruit/Adafruit_Sensor) |
+
+<!-- libs:end -->
+
 ## The whole sketch
 
 ```cpp
@@ -282,6 +295,17 @@ Print it, then wait 5 s. A `delay` is acceptable here because we only send. In L
 The sketch publishes; the **IoT Workshop** tab of the starter flow subscribes and draws the dashboard. The bright nodes are the ones this lab uses; the faded ones belong to other labs.
 
 ![Node-RED flow for Lab 11](img/nodered-lab11.png)
+
+<!-- palette:start -->
+
+### Palette (Node-RED nodes this needs)
+
+| Package | Nodes used here | How to install | Tested version |
+|---|---|---|---|
+| Node-RED (built in) | `debug`, `comment`, `function`, `mqtt in` | Nothing to install | 4.1 |
+| @flowfuse/node-red-dashboard | `ui-chart`, `ui-gauge`, `ui-text` | ☰ → Manage palette → Install → search `@flowfuse/node-red-dashboard` | 1.38.0 |
+
+<!-- palette:end -->
 
 ### The journey of one reading
 

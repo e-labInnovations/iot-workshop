@@ -11,6 +11,7 @@ Which pin does what, on the two common ESP32 boards. **Count the pins on one sid
 
 <div class="po-legend">
   <span class="po-hint">Tap a colour to show only those pins:</span>
+  <button type="button" data-cat="silk"><i class="sw pc-silk"></i>Printed on the board</button>
   <button type="button" data-cat="ws"><i class="sw pc-ws"></i>Workshop</button>
   <button type="button" data-cat="power"><i class="sw pc-power"></i>Power</button>
   <button type="button" data-cat="gnd"><i class="sw pc-gnd"></i>GND</button>
@@ -27,6 +28,8 @@ Which pin does what, on the two common ESP32 boards. **Count the pins on one sid
 
 <div class="po-board" data-board="38">{% include pinout-38.svg %}</div>
 <div class="po-board" data-board="30" hidden>{% include pinout-30.svg %}</div>
+
+**Reading a label:** each pin shows what's **printed on the board** (outlined chip), then its **GPIO number** (the number you use in code, e.g. `pinMode(2, OUTPUT)`), then what it can do. On the 30-pin board `D2` means GPIO 2, but on the 38-pin board `SD0` to `SD3` (sometimes printed `D0` to `D3`) are **flash pins**, not GPIO 0 to 3. When in doubt, go by the GPIO number.
 
 Every GPIO can also be a plain digital input/output and a PWM output (`analogWrite`), except the **input only** pins.
 
@@ -79,6 +82,10 @@ Free on both boards, no surprises at boot: **4, 13, 14, 16, 17, 18, 19, 21, 22, 
   .pc rect, .sw { fill: #495057; background: #495057; }
   .pc-name rect, .sw.pc-name { fill: #2b2d42; background: #2b2d42; }
   .pc-gpio rect { fill: #5c6370; }
+  .pc-silk rect, .sw.pc-silk { fill: #fff; background: #fff; stroke: #14213d; stroke-width: 1.5; box-shadow: inset 0 0 0 1.5px #14213d; }
+  .pinout .pc-silk text { font-family: Consolas, Menlo, monospace; font-weight: 700; fill: #14213d; }
+  [data-theme="dark"] .pc-silk rect, [data-theme="dark"] .sw.pc-silk { fill: #161e27; background: #161e27; stroke: #c5ced6; box-shadow: inset 0 0 0 1.5px #c5ced6; }
+  [data-theme="dark"] .pinout .pc-silk text { fill: #e6edf3; }
   .pc-power rect, .sw.pc-power { fill: #e03131; background: #e03131; }
   .pc-gnd rect, .sw.pc-gnd { fill: #111; background: #111; }
   .pc-en rect { fill: #7048e8; }

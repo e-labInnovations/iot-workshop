@@ -62,6 +62,16 @@ BOARD_30 = {
     "right": [23, 22, 1, 3, 21, 19, 18, 5, 17, 16, 4, 2, 15, "GND", "3V3"],
 }
 
+# What is printed on the board next to each pin (same order as the layouts above)
+SILK_38 = {
+    "left": ["3V3", "EN", "SVP", "SVN", "34", "35", "32", "33", "25", "26", "27", "14", "12", "GND", "13", "SD2", "SD3", "CMD", "5V"],
+    "right": ["GND", "23", "22", "TX", "RX", "21", "GND", "19", "18", "5", "17", "16", "4", "0", "2", "15", "SD1", "SD0", "CLK"],
+}
+SILK_30 = {
+    "left": ["EN", "VP", "VN", "D34", "D35", "D32", "D33", "D25", "D26", "D27", "D14", "D12", "D13", "GND", "VIN"],
+    "right": ["D23", "D22", "TX0", "RX0", "D21", "D19", "D18", "D5", "TX2", "RX2", "D4", "D2", "D15", "GND", "3V3"],
+}
+
 CW = 6.9          # approx. width of one character at 12 px
 CH, GAP = 20, 4   # chip height, gap between chips
 
@@ -73,17 +83,17 @@ def chip(x, y, text, cat, anchor_right):
             f'<text x="{x0 + w / 2:.1f}" y="{y + 4:.1f}">{escape(text)}</text></g>'), w
 
 
-def label_row(pin, x, y, side):
-    """Chips for one pin, starting at the board edge x and going outwards."""
+def label_row(pin, x, y, side, silk):
+    """Chips for one pin, starting at the board edge x and going outwards:
+    the label printed on the board, then the GPIO number, then what the pin can do."""
     out, right = [], side == "left"          # left side: chips grow to the left
     d = pin.get("cat")
     items = []
-    if d:
-        items.append((d, pin["name"]))
+    if d:                                    # power / GND / EN: the printed label, in its colour
+        items.append((d, silk))
     else:
-        items.append(("name", pin["name"] if pin["name"].startswith("GPIO") else f'{pin["name"]}'))
-        if not pin["name"].startswith("GPIO"):
-            items.append(("gpio", f'GPIO{pin["gpio"]}'))
+        items.append(("silk", silk))
+        items.append(("name", f'GPIO{pin["gpio"]}'))
         items += pin["tags"]
     ws = any(c == "ws" for c, _ in items)
     cur = x
@@ -123,7 +133,7 @@ def board_30(ox, oy):
 
 
 def build(kind):
-    W, margin = 1240, 20
+    W, margin = 1320, 20
     if kind == "38":
         bw, bh = 378, 740
         ox, oy = (W - bw) / 2, 40
@@ -133,20 +143,20 @@ def build(kind):
         board = f'<svg x="{ox}" y="{oy}" width="{bw}" height="{bh}" viewBox="0 0 378 740">{inner}</svg>'
         left = [(ox + 19, oy + 19 + i * 37.84) for i in range(19)]
         right = [(ox + 359, oy + 19 + i * 37.84) for i in range(19)]
-        layout = BOARD_38
+        layout, silk = BOARD_38, SILK_38
     else:
         bw, bh = 300, 640
         ox, oy = (W - bw) / 2, 40
         board, bw, bh, left, right = board_30(ox, oy)
-        layout = BOARD_30
+        layout, silk = BOARD_30, SILK_30
     H = oy + bh + 60
     rows = []
-    for (x, y), key in zip(left, layout["left"]):
+    for (x, y), key, sl in zip(left, layout["left"], silk["left"]):
         rows.append(leader(x, ox - 14, y))
-        rows.append(label_row(PINS[key], ox - 14, y, "left"))
-    for (x, y), key in zip(right, layout["right"]):
+        rows.append(label_row(PINS[key], ox - 14, y, "left", sl))
+    for (x, y), key, sl in zip(right, layout["right"], silk["right"]):
         rows.append(leader(x, ox + bw + 14, y))
-        rows.append(label_row(PINS[key], ox + bw + 14, y, "right"))
+        rows.append(label_row(PINS[key], ox + bw + 14, y, "right", sl))
     title = "ESP32 DevKit, 38 pins (19 per side)" if kind == "38" else "ESP32 DevKit V1, 30 pins (15 per side)"
     return (f'<svg class="pinout" viewBox="0 0 {W} {H}" xmlns="http://www.w3.org/2000/svg" role="img" '
             f'aria-label="{title} pinout">'

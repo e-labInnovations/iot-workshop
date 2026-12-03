@@ -10,55 +10,109 @@
   @font-face { font-family: "Archivo"; src: url("../slides/assets/fonts/archivo-latin-wdth-normal.woff2") format("woff2-variations");
     font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
   :root {
-    --paper: #f4f7fb; --sheet: #fff; --ink: #14213d; --ink-2: #4a5878; --grid: #d6deea;
-    --mask: #0e7c5a; --mask-2: #0a5f45; --mask-soft: #ddf1e8; --signal: #f2b705; --fault: #d93f3f; --fault-soft: #fde6e6;
+    --paper: #f4f7fb; --sheet: #fff; --ink: #14213d; --ink-2: #4a5878; --ink-3: #8a96ad; --grid: #d6deea; --line: #e3e9f2;
+    --mask: #0e7c5a; --mask-2: #0a5f45; --mask-soft: #ddf1e8; --signal: #f2b705; --signal-soft: #fff4cc; --fault: #d93f3f; --fault-soft: #fde6e6;
+    --shadow: 0 1px 2px rgba(20,33,61,.06), 0 6px 18px rgba(20,33,61,.06);
   }
   * { box-sizing: border-box; }
   html { background: var(--paper); }
-  body { margin: 0; color: var(--ink); font: 17px/1.5 "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  body { margin: 0; color: var(--ink); font: 16px/1.5 "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     background-color: var(--paper); background-image: radial-gradient(var(--grid) 1.1px, transparent 1.2px); background-size: 24px 24px; }
-  main { max-width: 620px; margin: 0 auto; padding: 28px 16px 48px; }
-  h1 { font-size: 34px; line-height: 1.05; font-weight: 800; font-stretch: 115%; letter-spacing: -.5px; margin: 0 0 6px; }
-  .lede { color: var(--ink-2); margin: 0 0 22px; }
-  form, .done { background: var(--sheet); border: 1.5px solid var(--ink); border-radius: 6px; padding: 20px 18px; }
-  fieldset { border: 0; padding: 0; margin: 0 0 22px; }
-  legend, label.q { display: block; font-weight: 700; font-size: 18px; margin-bottom: 8px; padding: 0; }
-  .opt { font-weight: 400; color: var(--ink-2); font-size: 15px; }
+  main { max-width: 680px; margin: 0 auto; padding: 28px 16px 120px; }
 
-  .stars { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 4px; }
-  .stars input { position: absolute; opacity: 0; pointer-events: none; }
-  .stars label { font-size: 42px; line-height: 1; cursor: pointer; color: var(--grid); padding: 2px; transition: transform .1s; }
-  .stars label:hover, .stars label:hover ~ label, .stars input:checked ~ label { color: var(--signal); }
-  .stars input:focus-visible + label { outline: 3px solid #2563c9; border-radius: 6px; }
-  .stars label:active { transform: scale(.9); }
-  .rating-word { min-height: 22px; color: var(--ink-2); font-size: 15px; }
+  .hero { margin: 0 0 18px; }
+  .kicker { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--mask); }
+  h1 { font-size: 38px; line-height: 1.05; font-weight: 800; font-stretch: 112%; letter-spacing: -.5px; margin: 6px 0 8px; }
+  .lede { color: var(--ink-2); margin: 0; }
+  .progress { position: sticky; top: 0; z-index: 20; margin: 18px -16px 14px; padding: 10px 16px; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(6px); }
+  .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--mask), #2fb583); border-radius: 3px; transition: width .35s ease; }
+  .progress small { display: block; margin-top: 4px; font-size: 12.5px; color: var(--ink-3); }
 
-  .seg { display: flex; border: 1.5px solid var(--ink); border-radius: 6px; overflow: hidden; }
-  .seg input { position: absolute; opacity: 0; pointer-events: none; }
-  .seg label { flex: 1; text-align: center; padding: 10px 6px; cursor: pointer; border-right: 1px solid var(--grid); font-size: 16px; }
+  .card { background: var(--sheet); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 20px; margin: 0 0 14px; box-shadow: var(--shadow); }
+  .q { display: flex; align-items: baseline; gap: 10px; font-weight: 700; font-size: 18px; margin: 0 0 4px; }
+  .q .n { flex: none; width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 13px; background: var(--mask-soft); color: var(--mask-2); }
+  .card.ok .q .n { background: var(--mask); color: #fff; }
+  .hint { color: var(--ink-3); font-size: 14px; margin: 0 0 12px 36px; }
+  .req { color: var(--fault); font-weight: 700; }
+  .opt { color: var(--ink-3); font-weight: 400; font-size: 14px; }
+  .body { margin-left: 36px; }
+  @media (max-width: 520px) { .body, .hint { margin-left: 0; } }
+
+  /* rating: five faces */
+  .faces { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .faces input, .seg input, .chips input, .scale input { position: absolute; opacity: 0; pointer-events: none; }
+  .faces label { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border: 1.5px solid var(--line); border-radius: 12px;
+    cursor: pointer; transition: transform .12s, border-color .15s, background .15s; user-select: none; }
+  .faces label .e { font-size: 32px; line-height: 1; filter: grayscale(.85); opacity: .7; transition: filter .15s, opacity .15s, transform .15s; }
+  .faces label small { font-size: 12px; color: var(--ink-2); text-align: center; line-height: 1.2; }
+  .faces label:hover { border-color: var(--mask); }
+  .faces label:hover .e { filter: none; opacity: 1; }
+  .faces input:checked + label { border-color: var(--mask); background: var(--mask-soft); transform: translateY(-2px); }
+  .faces input:checked + label .e { filter: none; opacity: 1; transform: scale(1.12); }
+
+  /* segmented */
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .seg label { text-align: center; padding: 11px 6px; cursor: pointer; border-right: 1px solid var(--line); font-weight: 600; user-select: none; transition: background .15s, color .15s; }
   .seg label:last-of-type { border-right: 0; }
-  .seg input:checked + label { background: var(--ink); color: #fff; }
-  .seg input:focus-visible + label { outline: 3px solid #2563c9; outline-offset: -3px; }
+  .seg input:checked + label { background: var(--mask); color: #fff; }
 
-  textarea, input[type=text] { width: 100%; font: inherit; color: inherit; border: 1.5px solid var(--grid); border-radius: 6px; padding: 10px 12px; background: var(--paper); }
-  textarea { min-height: 92px; resize: vertical; }
-  textarea:focus, input[type=text]:focus { outline: none; border-color: var(--mask); background: #fff; }
-  .row { display: grid; grid-template-columns: 1fr; gap: 10px; }
-  @media (min-width: 560px) { .row { grid-template-columns: 1.3fr 1.3fr .7fr; } }
-  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  /* chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips label, .sugg button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1.5px solid var(--line); border-radius: 999px;
+    cursor: pointer; font-size: 14.5px; font-weight: 600; background: var(--sheet); color: var(--ink); user-select: none; transition: border-color .15s, background .15s; }
+  .chips label:hover, .sugg button:hover { border-color: var(--mask); }
+  .chips input:checked + label { background: var(--mask-soft); border-color: var(--mask); color: var(--mask-2); }
+  .chips input:checked + label::before { content: "✓"; font-weight: 800; }
 
-  button { font: inherit; font-weight: 700; font-size: 18px; width: 100%; padding: 14px; border-radius: 6px; border: 0; background: var(--mask); color: #fff; cursor: pointer; }
-  button:hover { background: var(--mask-2); }
-  button:disabled { opacity: .6; cursor: wait; }
-  .status { margin: 12px 0 0; min-height: 24px; font-size: 15px; color: var(--ink-2); }
-  .status.err { color: var(--fault); background: var(--fault-soft); padding: 8px 12px; border-radius: 6px; }
-  .done { text-align: center; padding: 36px 18px; }
-  .done .big { font-size: 56px; line-height: 1; }
-  .done h2 { font-size: 26px; margin: 10px 0 6px; }
+  /* 0..10 scale */
+  .scale { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; }
+  .scale label { text-align: center; padding: 9px 0; border: 1.5px solid var(--line); border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 14px; user-select: none; transition: background .15s, border-color .15s; }
+  .scale label:hover { border-color: var(--mask); }
+  .scale input:checked + label { background: var(--mask); border-color: var(--mask); color: #fff; }
+  .ends { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+  @media (max-width: 460px) { .scale { grid-template-columns: repeat(6, 1fr); } }
+
+  textarea, input[type=text] { width: 100%; font: inherit; color: inherit; border: 1.5px solid var(--line); border-radius: 10px; padding: 11px 12px; background: var(--paper);
+    transition: border-color .15s, box-shadow .15s, background .15s; }
+  textarea { min-height: 96px; resize: vertical; }
+  textarea:focus, input[type=text]:focus { outline: none; border-color: var(--mask); box-shadow: 0 0 0 3px var(--mask-soft); background: var(--sheet); }
+  .count { text-align: right; font-size: 12px; color: var(--ink-3); margin-top: 4px; }
+  .sugg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .sugg button { font: inherit; font-size: 13px; padding: 5px 10px; }
+  .grid3 { display: grid; grid-template-columns: 1.2fr 1.4fr .7fr; gap: 8px; }
+  @media (max-width: 560px) { .grid3 { grid-template-columns: 1fr; } }
+  :focus-visible { outline: 3px solid #2563c9; outline-offset: 2px; }
+  .hp { position: absolute; left: -9999px; height: 0; overflow: hidden; }
+
+  .sendbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--sheet) 92%, transparent); backdrop-filter: blur(8px); border-top: 1px solid var(--line); }
+  .sendbar .in { max-width: 680px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+  .status { flex: 1; margin: 0; font-size: 14px; color: var(--ink-2); }
+  .status.err { color: var(--fault); font-weight: 600; }
+  #send { flex: none; border: 0; border-radius: 12px; padding: 13px 22px; background: var(--mask); color: #fff; font: 700 16px "Archivo", system-ui, sans-serif;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 14px rgba(14,124,90,.3); transition: background .15s, transform .1s; }
+  #send:hover { background: var(--mask-2); }
+  #send:active { transform: translateY(1px); }
+  #send:disabled { opacity: .6; cursor: default; }
+  .spin { width: 16px; height: 16px; border: 2.5px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .done { text-align: center; padding: 40px 22px 34px; }
+  .tick { width: 84px; height: 84px; margin: 0 auto 14px; border-radius: 50%; background: var(--mask-soft); display: grid; place-items: center; animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
+  .tick svg { width: 46px; height: 46px; stroke: var(--mask); stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw .5s .25s ease forwards; }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .done h2 { font-size: 30px; margin: 0 0 6px; }
   .done p { color: var(--ink-2); margin: 0 0 18px; }
-  .done a { color: var(--mask); font-weight: 700; }
-  footer { margin-top: 18px; font-size: 14px; color: var(--ink-2); text-align: center; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .links a { padding: 9px 14px; border: 1.5px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; font-weight: 600; }
+  .links a:hover { border-color: var(--mask); }
+  footer { text-align: center; font-size: 13px; color: var(--ink-3); margin-top: 18px; }
   footer a { color: inherit; }
+  [data-theme="dark"] { --line: #26313c; --shadow: none; }
+  [data-theme="dark"] .seg input:checked + label, [data-theme="dark"] .scale input:checked + label, [data-theme="dark"] #send { color: #0f1419; }
+  [data-theme="dark"] .card.ok .q .n { color: #0f1419; }
 </style>
 <!-- Light / dark theme (same switch and saved choice as the rest of the site) -->
 <script>
@@ -98,114 +152,208 @@
   [data-theme="dark"] input, [data-theme="dark"] textarea, [data-theme="dark"] select { background: var(--sheet); color: var(--ink); }
   [data-theme="dark"] pre { background: #0b1016; border: 1px solid var(--grid); }
 </style>
+
 </head>
 <body>
 <main>
-  <h1>How did it go?</h1>
-  <p class="lede">IoT from scratch, with Mohammed Ashad &amp; Jemshihas. Two minutes, and it really helps us make the next one better. Only the stars are required.</p>
+  <header class="hero">
+    <span class="kicker">IoT from scratch · Feedback</span>
+    <h1>How did it go?</h1>
+    <p class="lede">Two minutes, and it really helps us make the next workshop better. Only the first question is required, everything else is up to you.</p>
+  </header>
+
+  <div class="progress" aria-hidden="true"><div class="bar"><i id="bar"></i></div><small id="prog">0 of 8 answered</small></div>
 
   <form id="fb" novalidate>
-    <fieldset>
-      <legend>Your overall rating</legend>
-      <div class="stars" role="radiogroup" aria-label="Rating">
-        <input type="radio" name="rating" id="r5" value="5"><label for="r5" title="Loved it">★</label>
-        <input type="radio" name="rating" id="r4" value="4"><label for="r4" title="Good">★</label>
-        <input type="radio" name="rating" id="r3" value="3"><label for="r3" title="Okay">★</label>
-        <input type="radio" name="rating" id="r2" value="2"><label for="r2" title="Not great">★</label>
-        <input type="radio" name="rating" id="r1" value="1"><label for="r1" title="Didn't work for me">★</label>
+    <section class="card" data-q>
+      <div class="q"><span class="n">1</span><span>Overall, how was the workshop? <span class="req" title="required">*</span></span></div>
+      <p class="hint">Tap a face.</p>
+      <div class="body faces" role="radiogroup" aria-label="Overall rating">
+        <input type="radio" name="rating" id="r1" value="1"><label for="r1"><span class="e">😞</span><small>Didn't work for me</small></label>
+        <input type="radio" name="rating" id="r2" value="2"><label for="r2"><span class="e">😕</span><small>Not great</small></label>
+        <input type="radio" name="rating" id="r3" value="3"><label for="r3"><span class="e">🙂</span><small>Okay</small></label>
+        <input type="radio" name="rating" id="r4" value="4"><label for="r4"><span class="e">😀</span><small>Good</small></label>
+        <input type="radio" name="rating" id="r5" value="5"><label for="r5"><span class="e">🤩</span><small>Loved it</small></label>
       </div>
-      <div class="rating-word" id="ratingWord"></div>
-    </fieldset>
+    </section>
 
-    <fieldset>
-      <legend>The pace was…</legend>
-      <div class="seg">
+    <section class="card" data-q>
+      <div class="q"><span class="n">2</span><span>The pace was…</span></div>
+      <div class="body seg" role="radiogroup" aria-label="Pace">
         <input type="radio" name="pace" id="p1" value="too slow"><label for="p1">Too slow</label>
         <input type="radio" name="pace" id="p2" value="just right"><label for="p2">Just right</label>
         <input type="radio" name="pace" id="p3" value="too fast"><label for="p3">Too fast</label>
       </div>
-    </fieldset>
+    </section>
 
-    <fieldset>
-      <label class="q" for="liked">What did you like most?</label>
-      <textarea id="liked" name="liked" maxlength="1000" placeholder="The moment the LED switched from the dashboard…"></textarea>
-    </fieldset>
+    <section class="card" data-q>
+      <div class="q"><span class="n">3</span><span>Which parts did you enjoy most?</span></div>
+      <p class="hint">Pick as many as you like.</p>
+      <div class="body chips" id="fav">
+        <input type="checkbox" id="f1" value="Blink + first sketch"><label for="f1">Blink + first sketch</label>
+        <input type="checkbox" id="f2" value="ESP32 web page"><label for="f2">ESP32 web page</label>
+        <input type="checkbox" id="f3" value="Live sensor graph"><label for="f3">Live sensor graph</label>
+        <input type="checkbox" id="f4" value="Node-RED dashboard"><label for="f4">Node-RED dashboard</label>
+        <input type="checkbox" id="f5" value="MQTT"><label for="f5">MQTT</label>
+        <input type="checkbox" id="f6" value="Security / TLS"><label for="f6">Security / TLS</label>
+        <input type="checkbox" id="f7" value="AI chat"><label for="f7">AI chat</label>
+        <input type="checkbox" id="f8" value="TinyML"><label for="f8">TinyML</label>
+        <input type="checkbox" id="f9" value="Extras / Telegram"><label for="f9">Extras / Telegram</label>
+        <input type="checkbox" id="f10" value="Build-a-thon"><label for="f10">Build-a-thon</label>
+      </div>
+      <input type="hidden" name="favourite" id="favourite">
+    </section>
 
-    <fieldset>
-      <label class="q" for="improve">What should we change or explain better?</label>
-      <textarea id="improve" name="improve" maxlength="1000" placeholder="Be honest, it's the most useful part"></textarea>
-    </fieldset>
+    <section class="card" data-q>
+      <div class="q"><span class="n">4</span><span>How likely are you to recommend it to a friend?</span></div>
+      <div class="body">
+        <div class="scale" role="radiogroup" aria-label="Recommend, 0 to 10">
+          <input type="radio" name="recommend" id="n0" value="0"><label for="n0">0</label>
+          <input type="radio" name="recommend" id="n1" value="1"><label for="n1">1</label>
+          <input type="radio" name="recommend" id="n2" value="2"><label for="n2">2</label>
+          <input type="radio" name="recommend" id="n3" value="3"><label for="n3">3</label>
+          <input type="radio" name="recommend" id="n4" value="4"><label for="n4">4</label>
+          <input type="radio" name="recommend" id="n5" value="5"><label for="n5">5</label>
+          <input type="radio" name="recommend" id="n6" value="6"><label for="n6">6</label>
+          <input type="radio" name="recommend" id="n7" value="7"><label for="n7">7</label>
+          <input type="radio" name="recommend" id="n8" value="8"><label for="n8">8</label>
+          <input type="radio" name="recommend" id="n9" value="9"><label for="n9">9</label>
+          <input type="radio" name="recommend" id="n10" value="10"><label for="n10">10</label>
+        </div>
+        <div class="ends"><span>Not at all</span><span>Definitely</span></div>
+      </div>
+    </section>
 
-    <fieldset>
-      <label class="q" for="next">What would you like to learn next?</label>
-      <input type="text" id="next" name="next" maxlength="300" placeholder="e.g. LoRa, robotics, PCB design, AI on the ESP32">
-    </fieldset>
+    <section class="card" data-q>
+      <div class="q"><span class="n">5</span><label for="liked">What did you like most?</label></div>
+      <div class="body">
+        <textarea id="liked" name="liked" maxlength="1000" placeholder="The moment the LED switched from the dashboard…"></textarea>
+        <div class="count" data-for="liked"></div>
+      </div>
+    </section>
 
-    <fieldset>
-      <legend>About you <span class="opt">(optional)</span></legend>
-      <div class="row">
+    <section class="card" data-q>
+      <div class="q"><span class="n">6</span><label for="improve">What should we change or explain better?</label></div>
+      <p class="hint">Be honest: this is the most useful part for us.</p>
+      <div class="body">
+        <textarea id="improve" name="improve" maxlength="1000" placeholder="Too fast at MQTT, more time for the project, …"></textarea>
+        <div class="count" data-for="improve"></div>
+      </div>
+    </section>
+
+    <section class="card" data-q>
+      <div class="q"><span class="n">7</span><label for="next">What would you like to learn next?</label></div>
+      <div class="body">
+        <input type="text" id="next" name="next" maxlength="300" placeholder="Type, or tap an idea below">
+        <div class="sugg" id="sugg">
+          <button type="button">LoRa</button><button type="button">Robotics</button><button type="button">PCB design</button>
+          <button type="button">More AI on the ESP32</button><button type="button">Mobile apps</button><button type="button">Home automation</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" data-q>
+      <div class="q"><span class="n">8</span><span>About you <span class="opt">(optional)</span></span></div>
+      <p class="hint">Leave empty to stay anonymous.</p>
+      <div class="body grid3">
         <input type="text" name="name" maxlength="60" placeholder="Name" aria-label="Name" autocomplete="name">
         <input type="text" name="college" maxlength="80" placeholder="College / department" aria-label="College or department">
         <input type="text" name="group" maxlength="20" placeholder="Group" aria-label="Group number">
       </div>
-    </fieldset>
+    </section>
 
     <div class="hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
-
-    <button type="submit" id="send">Send feedback</button>
-    <p class="status" id="status" role="status"></p>
   </form>
 
-  <div class="done" id="done" hidden>
-    <div class="big">🎉</div>
+  <section class="card done" id="done" hidden>
+    <div class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
     <h2>Thank you!</h2>
     <p>Your feedback reached us. Keep building things.</p>
-    <a href="../">Workshop materials →</a>
-  </div>
+    <div class="links">
+      <a href="../">Workshop materials</a>
+      <a href="../docs/code/extras/">Try the extras</a>
+      <a href="https://github.com/e-labInnovations/iot-workshop">Code on GitHub</a>
+    </div>
+  </section>
 
-  <footer><a href="../">IoT from scratch</a> · workshop materials, slides and code</footer>
+  <footer><a href="../">IoT from scratch</a> · with Mohammed Ashad &amp; Jemshihas</footer>
 </main>
+
+<div class="sendbar" id="sendbar">
+  <div class="in">
+    <p class="status" id="status" role="status">Only question 1 is required.</p>
+    <button type="submit" form="fb" id="send">Send feedback</button>
+  </div>
+</div>
 
 <script>
   // Node-RED flow "Workshop feedback": POST /feedback → Telegram
   const ENDPOINT = 'https://nodered.elabins.com/feedback';
   const DRAFT = 'iotws-feedback-draft';
-
   const form = document.getElementById('fb');
   const statusEl = document.getElementById('status');
   const btn = document.getElementById('send');
-  const words = { 1: "Didn't work for me", 2: 'Not great', 3: 'Okay', 4: 'Good', 5: 'Loved it!' };
+  const fav = document.getElementById('favourite');
+  const cards = [...document.querySelectorAll('[data-q]')];
 
   const say = (text, isErr) => { statusEl.textContent = text; statusEl.className = 'status' + (isErr ? ' err' : ''); };
-  const showWord = () => { const r = form.rating.value; document.getElementById('ratingWord').textContent = r ? words[r] : ''; };
+  const favBoxes = () => [...document.querySelectorAll('#fav input[type=checkbox]')];
+  const syncFav = () => { fav.value = favBoxes().filter((b) => b.checked).map((b) => b.value).join(', '); };
 
-  // Keep a draft on this phone in case the page reloads
+  function answered(card) {
+    return [...card.querySelectorAll('input, textarea')].some((el) =>
+      el.type === 'radio' || el.type === 'checkbox' ? el.checked : el.type !== 'hidden' && el.value.trim() !== '');
+  }
+  function progress() {
+    let n = 0;
+    cards.forEach((c) => { const a = answered(c); c.classList.toggle('ok', a); if (a) n++; });
+    document.getElementById('bar').style.width = (n / cards.length * 100) + '%';
+    document.getElementById('prog').textContent = n + ' of ' + cards.length + ' answered';
+    document.querySelectorAll('.count').forEach((c) => { const t = document.getElementById(c.dataset.for); c.textContent = t.value.length ? t.value.length + ' / ' + t.maxLength : ''; });
+  }
+
+  // Draft kept on this phone in case the page reloads
   try {
     const d = JSON.parse(localStorage.getItem(DRAFT) || '{}');
     for (const [k, v] of Object.entries(d)) {
+      if (k === 'website') continue;
+      if (k === 'favourite') { const set = String(v).split(', '); favBoxes().forEach((b) => { b.checked = set.includes(b.value); }); continue; }
       const el = form.elements[k];
-      if (!el || k === 'website') continue;
+      if (!el) continue;
       if (el instanceof RadioNodeList) { const r = [...el].find((x) => x.value === v); if (r) r.checked = true; } else el.value = v;
     }
   } catch (e) { /* storage unavailable: fine */ }
-  showWord();
+  syncFav(); progress();
+
   form.addEventListener('input', () => {
-    showWord();
+    syncFav(); progress();
     try { localStorage.setItem(DRAFT, JSON.stringify(Object.fromEntries(new FormData(form)))); } catch (e) {}
+  });
+  document.getElementById('sugg').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const box = document.getElementById('next');
+    const parts = box.value.split(',').map((s) => s.trim()).filter(Boolean);
+    if (!parts.includes(b.textContent)) parts.push(b.textContent);
+    box.value = parts.join(', ').slice(0, 300);
+    box.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!form.rating.value) { say('Please tap a star rating first.', true); document.getElementById('r5').focus(); return; }
-
+    if (!form.rating.value) {
+      say('Please answer question 1 first (tap a face).', true);
+      cards[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('r3').focus({ preventScroll: true });
+      return;
+    }
+    syncFav();
     btn.disabled = true;
-    btn.textContent = 'Sending…';
-    say('');
+    btn.innerHTML = '<span class="spin"></span>Sending…';
+    say('Sending…');
     // The server sleeps when nobody uses it; the first request can take up to a minute
     const slow = setTimeout(() => say('Waking up the server, this can take up to a minute. Please keep this page open…'), 4000);
     const ctrl = new AbortController();
     const giveUp = setTimeout(() => ctrl.abort(), 90000);
-
     try {
       // Form encoding keeps this a "simple" request: no CORS preflight
       const res = await fetch(ENDPOINT, { method: 'POST', body: new URLSearchParams(new FormData(form)), signal: ctrl.signal });
@@ -213,8 +361,10 @@
       if (!res.ok || !data.ok) throw new Error(data.error || `The server answered ${res.status}.`);
       try { localStorage.removeItem(DRAFT); } catch (e2) {}
       form.hidden = true;
+      document.querySelector('.progress').hidden = true;
+      document.getElementById('sendbar').hidden = true;
       document.getElementById('done').hidden = false;
-      window.scrollTo(0, 0);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       say((err.name === 'AbortError' ? 'The server did not answer in time.' : err.message || 'Could not send.') + ' Your answers are still here: please try again.', true);
     } finally {

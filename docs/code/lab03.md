@@ -19,6 +19,19 @@ Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
 | `<WiFi.h>` | Built into the ESP32 core | Turns the radio into an **access point**, a small Wi-Fi router of its own (see [Lab 2](lab02.md#libraries)). |
 | `<WebServer.h>` | Built into the ESP32 core | Makes the ESP32 a **web server**: it waits for a browser to ask for a page and sends one back. It understands the HTTP language browsers speak, so we only write "for this address, do this". |
 
+<!-- libs:start -->
+
+### Libraries to install
+
+| Library | Author | How to install | Tested version | GitHub |
+|---|---|---|---|---|
+| WiFi | Built into ESP32 Arduino core (Espressif) | Nothing to install (comes with esp32 core 3.3.7) | core 3.3.7 | [arduino-esp32/WiFi](https://github.com/espressif/arduino-esp32/tree/master/libraries/WiFi) |
+| WebServer | Built into ESP32 Arduino core (Espressif) | Nothing to install (comes with esp32 core 3.3.7) | core 3.3.7 | [arduino-esp32/WebServer](https://github.com/espressif/arduino-esp32/tree/master/libraries/WebServer) |
+
+Nothing to install from the Library Manager.
+
+<!-- libs:end -->
+
 ## The whole sketch
 
 ```cpp

@@ -20,6 +20,18 @@ Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
 | `<WiFi.h>` | ESP32 core (built in) | Join the Wi-Fi. |
 | `<WebSocketsClient.h>` | Install: *WebSockets* by Markus Sattler (same as Labs 4 and 10) | Open a WebSocket to Node-RED and send frames. |
 
+<!-- libs:start -->
+
+### Libraries to install
+
+| Library | Author | How to install | Tested version | GitHub |
+|---|---|---|---|---|
+| esp32-camera | Built into ESP32 Arduino core (Espressif) | Nothing to install (comes with esp32 core 3.3.7) | core 3.3.7 | [espressif/esp32-camera](https://github.com/espressif/esp32-camera) |
+| WiFi | Built into ESP32 Arduino core (Espressif) | Nothing to install (comes with esp32 core 3.3.7) | core 3.3.7 | [arduino-esp32/WiFi](https://github.com/espressif/arduino-esp32/tree/master/libraries/WiFi) |
+| WebSockets | Markus Sattler | Library Manager: search `WebSockets`, pick the one *by Markus Sattler* | 2.7.2 | [Links2004/arduinoWebSockets](https://github.com/Links2004/arduinoWebSockets) |
+
+<!-- libs:end -->
+
 ## Before you upload
 
 - **Board:** Tools → Board → esp32 → **AI Thinker ESP32-CAM**. This board setting also enables the module's PSRAM (extra memory), which the sketch needs.

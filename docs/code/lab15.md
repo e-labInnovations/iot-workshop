@@ -40,6 +40,16 @@ None, in both sketches. `analogRead`, `Serial`, `sqrt` and `exp` are built into 
 
 ---
 
+<!-- libs:start -->
+
+### Libraries to install
+
+Nothing to install from the Library Manager: this sketch uses only the ESP32 core itself.
+
+The sketch the trainer generates (`lab15_tinyml_model.ino`) needs nothing extra either.
+
+<!-- libs:end -->
+
 ## Part 1: `lab15_tinyml_collect`
 
 ### The whole sketch

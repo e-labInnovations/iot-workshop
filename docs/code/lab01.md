@@ -16,6 +16,14 @@ None. `pinMode`, `digitalWrite`, `delay` and `Serial` are built into the ESP32 A
 
 Arduino's classic version is **File → Examples → 01.Basics → Blink**. For *ESP32 Dev Module* add `#define LED_BUILTIN 2` at its top: this board definition doesn't name its LED, so it won't compile without it. More examples to try: [Libraries and examples](libraries.md).
 
+<!-- libs:start -->
+
+### Libraries to install
+
+Nothing to install from the Library Manager: this sketch uses only the ESP32 core itself.
+
+<!-- libs:end -->
+
 ## The whole sketch
 
 ```cpp

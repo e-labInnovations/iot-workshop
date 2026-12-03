@@ -39,6 +39,19 @@ Authors, GitHub links and more examples: [Libraries and examples](../libraries.m
 | `<PubSubClient.h>` | Install: *PubSubClient* by Nick O'Leary | Talks MQTT. |
 | `<DHT.h>` | Install: *DHT sensor library* by Adafruit | Reads the DHT11. |
 
+<!-- libs:start -->
+
+### Libraries to install
+
+| Library | Author | How to install | Tested version | GitHub |
+|---|---|---|---|---|
+| WiFi | Built into ESP32 Arduino core (Espressif) | Nothing to install (comes with esp32 core 3.3.7) | core 3.3.7 | [arduino-esp32/WiFi](https://github.com/espressif/arduino-esp32/tree/master/libraries/WiFi) |
+| PubSubClient | Nick O'Leary | Library Manager: search `PubSubClient`, pick the one *by Nick O'Leary* | 2.8 | [knolleary/pubsubclient](https://github.com/knolleary/pubsubclient) |
+| DHT sensor library | Adafruit | Library Manager: search `DHT sensor library` | 1.4.7 | [adafruit/DHT-sensor-library](https://github.com/adafruit/DHT-sensor-library) |
+| Adafruit Unified Sensor | Adafruit | Installed with the DHT library: click **Install all** | 1.1.15 | [adafruit/Adafruit_Sensor](https://github.com/adafruit/Adafruit_Sensor) |
+
+<!-- libs:end -->
+
 ## What's new compared with Lab 12
 
 | Lab 12 | Extra 5 |
@@ -231,6 +244,17 @@ Read the DHT11 and publish the JSON every 5 seconds, unchanged from [Lab 12](../
 ## The Node-RED side
 
 <div class="flow-draw"></div>
+
+<!-- palette:start -->
+
+### Palette (Node-RED nodes this needs)
+
+| Package | Nodes used here | How to install | Tested version |
+|---|---|---|---|
+| Node-RED (built in) | `inject`, `comment`, `function`, `mqtt in`, `mqtt out` | Nothing to install | 4.1 |
+| @flowfuse/node-red-dashboard | `ui-notification`, `ui-number-input`, `ui-text` | ☰ → Manage palette → Install → search `@flowfuse/node-red-dashboard` | 1.38.0 |
+
+<!-- palette:end -->
 
 ### The journey of one alert
 

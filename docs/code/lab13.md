@@ -41,6 +41,21 @@ Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
 | `<DHT.h>` | Install: *DHT sensor library* by Adafruit | Reads the DHT11 sensor. |
 | `"ca_cert.h"` | A file in this sketch's folder | Holds the root certificate as text. Quotes (not `<>`) mean "look next to the sketch". |
 
+<!-- libs:start -->
+
+### Libraries to install
+
+| Library | Author | How to install | Tested version | GitHub |
+|---|---|---|---|---|
+| WiFi | Built into ESP32 Arduino core (Espressif) | Nothing to install (comes with esp32 core 3.3.7) | core 3.3.7 | [arduino-esp32/WiFi](https://github.com/espressif/arduino-esp32/tree/master/libraries/WiFi) |
+| WiFiClientSecure | Built into ESP32 Arduino core (Espressif) | Nothing to install (comes with esp32 core 3.3.7) | core 3.3.7 | [arduino-esp32/NetworkClientSecure](https://github.com/espressif/arduino-esp32/tree/master/libraries/NetworkClientSecure) |
+| PubSubClient | Nick O'Leary | Library Manager: search `PubSubClient`, pick the one *by Nick O'Leary* | 2.8 | [knolleary/pubsubclient](https://github.com/knolleary/pubsubclient) |
+| DHT sensor library | Adafruit | Library Manager: search `DHT sensor library` | 1.4.7 | [adafruit/DHT-sensor-library](https://github.com/adafruit/DHT-sensor-library) |
+| Adafruit Unified Sensor | Adafruit | Installed with the DHT library: click **Install all** | 1.1.15 | [adafruit/Adafruit_Sensor](https://github.com/adafruit/Adafruit_Sensor) |
+| `ca_cert.h` (in the sketch folder) | this workshop | Nothing to install: it sits next to the `.ino` | - | [firmware/lab13_mqtt_tls/ca_cert.h](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab13_mqtt_tls/ca_cert.h) |
+
+<!-- libs:end -->
+
 ## The whole sketch
 
 ```cpp
@@ -360,6 +375,17 @@ Identical to Lab 12: stay connected, let `mqtt.loop()` deliver messages, and eve
 No new nodes. Every MQTT node in the flow shares one config node, **MQTT broker**, so you change only that one and the whole flow moves to your own secure broker. The flow looks exactly like Lab 12's:
 
 ![Node-RED flow for Lab 13 (same nodes as Lab 12)](img/nodered-lab12.png)
+
+<!-- palette:start -->
+
+### Palette (Node-RED nodes this needs)
+
+| Package | Nodes used here | How to install | Tested version |
+|---|---|---|---|
+| Node-RED (built in) | `debug`, `comment`, `function`, `mqtt in`, `mqtt out` | Nothing to install | 4.1 |
+| @flowfuse/node-red-dashboard | `ui-chart`, `ui-gauge`, `ui-switch`, `ui-text` | ☰ → Manage palette → Install → search `@flowfuse/node-red-dashboard` | 1.38.0 |
+
+<!-- palette:end -->
 
 ### Switch the MQTT broker config node
 

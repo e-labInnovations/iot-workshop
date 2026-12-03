@@ -19,6 +19,19 @@ Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
 | `<WiFi.h>` | Built into the ESP32 core | Runs the hotspot and the station connection together. |
 | `<WebServer.h>` | Built into the ESP32 core | The same web server as [Lab 3](lab03.md#libraries). It answers requests from either network. |
 
+<!-- libs:start -->
+
+### Libraries to install
+
+| Library | Author | How to install | Tested version | GitHub |
+|---|---|---|---|---|
+| WiFi | Built into ESP32 Arduino core (Espressif) | Nothing to install (comes with esp32 core 3.3.7) | core 3.3.7 | [arduino-esp32/WiFi](https://github.com/espressif/arduino-esp32/tree/master/libraries/WiFi) |
+| WebServer | Built into ESP32 Arduino core (Espressif) | Nothing to install (comes with esp32 core 3.3.7) | core 3.3.7 | [arduino-esp32/WebServer](https://github.com/espressif/arduino-esp32/tree/master/libraries/WebServer) |
+
+Nothing to install from the Library Manager.
+
+<!-- libs:end -->
+
 ## The whole sketch
 
 ```cpp

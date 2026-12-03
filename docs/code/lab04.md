@@ -22,6 +22,18 @@ Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
 
 **Why a WebSocket?** In Lab 3 every tap was a new request, and the ESP32 could only answer, never speak first. With a WebSocket the line stays open, so the ESP32 can **push** a message to the browser whenever it wants. That is how phone B learns that phone A pressed ON.
 
+<!-- libs:start -->
+
+### Libraries to install
+
+| Library | Author | How to install | Tested version | GitHub |
+|---|---|---|---|---|
+| WiFi | Built into ESP32 Arduino core (Espressif) | Nothing to install (comes with esp32 core 3.3.7) | core 3.3.7 | [arduino-esp32/WiFi](https://github.com/espressif/arduino-esp32/tree/master/libraries/WiFi) |
+| WebServer | Built into ESP32 Arduino core (Espressif) | Nothing to install (comes with esp32 core 3.3.7) | core 3.3.7 | [arduino-esp32/WebServer](https://github.com/espressif/arduino-esp32/tree/master/libraries/WebServer) |
+| WebSockets | Markus Sattler | Library Manager: search `WebSockets`, pick the one *by Markus Sattler* | 2.7.2 | [Links2004/arduinoWebSockets](https://github.com/Links2004/arduinoWebSockets) |
+
+<!-- libs:end -->
+
 ## The whole sketch
 
 ```cpp

@@ -39,6 +39,17 @@ Authors, GitHub links and more examples: [Libraries and examples](../libraries.m
 
 No DHT library this time: `analogRead` is built in.
 
+<!-- libs:start -->
+
+### Libraries to install
+
+| Library | Author | How to install | Tested version | GitHub |
+|---|---|---|---|---|
+| WiFi | Built into ESP32 Arduino core (Espressif) | Nothing to install (comes with esp32 core 3.3.7) | core 3.3.7 | [arduino-esp32/WiFi](https://github.com/espressif/arduino-esp32/tree/master/libraries/WiFi) |
+| PubSubClient | Nick O'Leary | Library Manager: search `PubSubClient`, pick the one *by Nick O'Leary* | 2.8 | [knolleary/pubsubclient](https://github.com/knolleary/pubsubclient) |
+
+<!-- libs:end -->
+
 ## What's new compared with Lab 12
 
 | Lab 12 | Extra 4 |
@@ -211,6 +222,17 @@ Send the number as text, for example `42`. No JSON needed for a single value. No
 ## The Node-RED side
 
 <div class="flow-draw"></div>
+
+<!-- palette:start -->
+
+### Palette (Node-RED nodes this needs)
+
+| Package | Nodes used here | How to install | Tested version |
+|---|---|---|---|
+| Node-RED (built in) | `inject`, `comment`, `function`, `mqtt in`, `mqtt out` | Nothing to install | 4.1 |
+| @flowfuse/node-red-dashboard | `ui-slider`, `ui-text` | ☰ → Manage palette → Install → search `@flowfuse/node-red-dashboard` | 1.38.0 |
+
+<!-- palette:end -->
 
 ### The journey of one reading
 

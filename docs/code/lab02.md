@@ -18,6 +18,18 @@ Authors, GitHub links and more examples: [Libraries and examples](libraries.md).
 |---|---|---|
 | `<WiFi.h>` | Built into the ESP32 Arduino core (nothing to install) | The ESP32 has a Wi-Fi radio inside the chip. This library is the remote control for it: turn it on, scan, join a network, make a hotspot. Here we only use the scan part. |
 
+<!-- libs:start -->
+
+### Libraries to install
+
+| Library | Author | How to install | Tested version | GitHub |
+|---|---|---|---|---|
+| WiFi | Built into ESP32 Arduino core (Espressif) | Nothing to install (comes with esp32 core 3.3.7) | core 3.3.7 | [arduino-esp32/WiFi](https://github.com/espressif/arduino-esp32/tree/master/libraries/WiFi) |
+
+Nothing to install from the Library Manager.
+
+<!-- libs:end -->
+
 ## The whole sketch
 
 ```cpp

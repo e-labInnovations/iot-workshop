@@ -26,6 +26,17 @@ Authors, GitHub links and more examples: [Libraries and examples](../libraries.m
 
 `analogWrite()` is built into the ESP32 core: no library.
 
+<!-- libs:start -->
+
+### Libraries to install
+
+| Library | Author | How to install | Tested version | GitHub |
+|---|---|---|---|---|
+| WiFi | Built into ESP32 Arduino core (Espressif) | Nothing to install (comes with esp32 core 3.3.7) | core 3.3.7 | [arduino-esp32/WiFi](https://github.com/espressif/arduino-esp32/tree/master/libraries/WiFi) |
+| PubSubClient | Nick O'Leary | Library Manager: search `PubSubClient`, pick the one *by Nick O'Leary* | 2.8 | [knolleary/pubsubclient](https://github.com/knolleary/pubsubclient) |
+
+<!-- libs:end -->
+
 ## How PWM dims an LED
 
 A GPIO pin can only be fully on (3.3 V) or fully off (0 V). To make the LED look half as bright, the ESP32 switches it on and off **1000 times a second** and changes how long each "on" lasts:
@@ -209,6 +220,17 @@ Nothing else to do: everything happens in the callback.
 ## The Node-RED side
 
 <div class="flow-draw"></div>
+
+<!-- palette:start -->
+
+### Palette (Node-RED nodes this needs)
+
+| Package | Nodes used here | How to install | Tested version |
+|---|---|---|---|
+| Node-RED (built in) | `comment`, `mqtt in`, `mqtt out` | Nothing to install | 4.1 |
+| @flowfuse/node-red-dashboard | `ui-slider`, `ui-text` | ☰ → Manage palette → Install → search `@flowfuse/node-red-dashboard` | 1.38.0 |
+
+<!-- palette:end -->
 
 These nodes are on their own tab, **Extra 3: Dimmer**. Import `nodered-flow.json` from the sketch's folder (see the end of this section).
 
