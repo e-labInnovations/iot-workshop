@@ -41,7 +41,7 @@
 |---|---|
 | `HTTP -1` (or another negative number) | Never got an answer. Check `NODE_RED_URL`: `https://<your-app>.onrender.com`, no trailing `/`, no `/red`. Open the same URL + `/api/sensors` in a browser to test. |
 | Negative codes only for the first minute | Render was asleep and is waking up (up to about 50 s). It recovers by itself. |
-| `HTTP 404` | The starter flow isn't deployed, or you changed the `http in` URL. Deploy, then check `GET /api/sensors` in a browser. |
+| `HTTP 404` | The lab's flow isn't imported and deployed, or you changed the `http in` URL. Import `nodered-flow.json` from the sketch folder, **Deploy**, and watch the debug sidebar. |
 | `DHT11 read failed, check the wiring` | See *Sensors* above. Nothing is posted until the DHT11 reads. |
 | Lab 9: the LED never changes | Flip the dashboard switch, then wait for the next poll (5 s). `LED should be:` in the Serial Monitor shows what Node-RED answered. |
 
@@ -49,7 +49,7 @@
 
 | Symptom | Fix |
 |---|---|
-| `WebSocket disconnected` forever | `NODE_RED_HOST` must be the name only (`g05-red.onrender.com`), no `https://`, no `/`. The starter flow must be deployed (it has the `/ws/esp32` endpoint). |
+| `WebSocket disconnected` forever | `NODE_RED_HOST` must be the name only (`g05-red.onrender.com`), no `https://`, no `/`. Lab 10's flow (or the starter flow) must be deployed: it has the `/ws/esp32` endpoint. |
 | Connected, but the switch does nothing | Check the dashboard switch is the one in your own Node-RED, and that the flow was deployed after import. |
 
 ## MQTT (`state=` in the Serial Monitor)
@@ -82,6 +82,6 @@ Which settings belong to which lab: Labs 11 and 12 use `broker.emqx.io`, port `1
 | Editor takes about a minute to open | Render was asleep (cold start). Wait; the keep-alive keeps it awake after that. |
 | Palette nodes missing after a Render restart | They are being reinstalled on startup; wait 1 to 2 minutes and refresh. |
 | `flow.get(...)` values reset | The `memory` store is lost on restart. Use `flow.set(key, value, "db")` to keep a value in the database. |
-| `/api/sensors` says `nothing posted yet` | No POST has arrived since the last deploy or restart. Check the ESP32 Serial Monitor, or enable the Simulator and click **use HTTP**. |
+| `/api/sensors` says `nothing posted yet` (starter flow only) | No POST has arrived since the last deploy or restart. Check the ESP32 Serial Monitor, or enable the starter flow's Simulator tab and click **use HTTP**. |
 | Browser shows an old `/api/led` value | Refresh. The flow sends `Cache-Control: no-store`, but some proxies still cache. |
 | Dashboard switch doesn't move when clicked | Expected when the ESP32 is offline: the switch shows the device's **reported** state (`led/state`). |

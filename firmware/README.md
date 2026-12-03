@@ -23,7 +23,7 @@ Small sketches, one per lab. Each one adds a single new idea to the one before. 
 | `lab15_tinyml_collect` | 15 | TinyML: stream the light sensor to the trainer page, then upload the sketch it generates | the [TinyML Trainer](https://utils.elabins.com/iot-workshop/tinyml/), over USB |
 
 
-**Node-RED flows:** Labs 8 to 13 each have a `nodered-flow.json` next to the sketch: just that lab's part of the starter flow, on its own tab, ready to import (Lab 14's is in `node-red/ai/`). Use either these or the starter flow, not both.
+**Node-RED flows:** Labs 8 to 13 each have a `nodered-flow.json` next to the sketch: a small flow with only what that lab's sketch uses, on its own tab, ready to import (Lab 14's is in `node-red/ai/`). Use either these or the starter flow, not both.
 
 **Extras:** `extras/` holds 12 small ESP32 + Node-RED projects, each a sketch + `nodered-flow.json` (10 to 12 use a Telegram bot and the `node-red-contrib-telegrambot` palette), explained at [Extras](https://utils.elabins.com/iot-workshop/docs/code/extras/).
 

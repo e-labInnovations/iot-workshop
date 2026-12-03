@@ -136,6 +136,8 @@ Labs 8 to 13 send readings to your own **Node-RED** on Render and control the LE
 | 11, 12 | MQTT | `broker.emqx.io:1883` (public) | **no** | no |
 | 13 | MQTT + TLS | your EMQX Serverless, port `8883` | yes, server checked | yes |
 
+**Node-RED flows: one small flow per lab.** Each lab from 8 to 13 has its own short flow, saved next to the sketch as `nodered-flow.json`. It contains only what that lab's sketch uses, opens on its own tab and adds its own card to the dashboard. Import it with **☰ → Import → select the file → Import → Deploy** (or use **Copy** / **Download** on the lab's *Code explained* page). Want everything at once instead (all labs, a hardware simulator, the AI chat)? Import [`node-red/starter-flow.json`](../node-red/starter-flow.json) once, **instead of** the per-lab flows, not as well.
+
 From here on you need the **DHT11** you wired in Lab 5 (DATA → GPIO 4, + → 3V3, − → GND, [hardware](hardware.md#wiring)) and the **DHT sensor library** you installed then.
 
 ---
@@ -148,7 +150,7 @@ From here on you need the **DHT11** you wired in Lab 5 (DATA → GPIO 4, + → 3
 
 1. Open your Node-RED editor (`https://<your-app>.onrender.com` → **Open the flow editor**) and log in.
 2. If you haven't yet: **☰ → Manage palette → Install → @flowfuse/node-red-dashboard**.
-3. **☰ → Import**, select [`node-red/starter-flow.json`](../node-red/starter-flow.json), click **Import**, then **Deploy**.
+3. **☰ → Import**, select [`firmware/lab08_http_post/nodered-flow.json`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab08_http_post/nodered-flow.json), click **Import**, then **Deploy**. A tab **Lab 8: HTTP POST** appears: `POST /api/sensors` → two gauges, and a reply.
 4. Open `https://<your-app>.onrender.com/dashboard` on your laptop **and on your phone**. The gauges are empty for now.
 
 **Then the ESP32**
@@ -162,9 +164,7 @@ From here on you need the **DHT11** you wired in Lab 5 (DATA → GPIO 4, + → 3
    ```
 
 6. Upload. Every 5 s the Serial Monitor shows `{"temperature":28.40,"humidity":61.00}  ->  HTTP 200`. The first one can take up to a minute while Render wakes up.
-7. Open `https://<your-app>.onrender.com/api/sensors` in a browser: that's your last reading.
-
-ESP32 or DHT11 not ready? Double-click the **Simulator (no hardware)** tab, set it to **Enabled**, deploy, then click **use HTTP**. Disable it again when your real board is online.
+7. In Node-RED open the **debug** sidebar (🐞, top right): the **what arrived** node shows every reading as it comes in.
 
 ✅ **Checkpoint 8:** the gauges on your phone move with your real readings.
 
@@ -174,9 +174,10 @@ ESP32 or DHT11 not ready? Double-click the **Simulator (no hardware)** tab, set 
 
 📖 [Code explained, line by line](code/lab09.md)
 
-1. Open `firmware/lab09_http_led_poll`, same Wi-Fi and `NODE_RED_URL`, upload.
-2. Every 5 s the Serial Monitor shows `HTTP 200  LED should be: OFF`.
-3. Flip the **LED** switch on the dashboard and count the seconds until the LED follows. The switch itself moves only once the board has fetched the new state.
+1. Node-RED: import [`firmware/lab09_http_led_poll/nodered-flow.json`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab09_http_led_poll/nodered-flow.json) and **Deploy**. The dashboard gets a **Lab 9** card with an **LED** switch.
+2. Open `firmware/lab09_http_led_poll`, same Wi-Fi and `NODE_RED_URL`, upload.
+3. Every 5 s the Serial Monitor shows `HTTP 200  LED should be: OFF`.
+4. Flip the **LED** switch on the dashboard and count the seconds until the LED follows.
 
 Why can't Node-RED just tell the ESP32 right away? Your ESP32 sits behind the Wi-Fi router: nobody on the internet can open a connection to it. So it has to keep asking (**polling**). Faster polling means quicker reactions, but more data and battery wasted.
 
@@ -188,14 +189,15 @@ Why can't Node-RED just tell the ESP32 right away? Your ESP32 sits behind the Wi
 
 📖 [Code explained, line by line](code/lab10.md)
 
-1. Open `firmware/lab10_nodered_websocket`. Set the Wi-Fi and:
+1. Node-RED: import [`firmware/lab10_nodered_websocket/nodered-flow.json`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab10_nodered_websocket/nodered-flow.json) and **Deploy** (a **Lab 10** card: two gauges and an LED switch).
+2. Open `firmware/lab10_nodered_websocket`. Set the Wi-Fi and:
 
    ```cpp
    #define NODE_RED_HOST  "g05-red.onrender.com"   // the name only: no https://, no /
    ```
 
-2. Upload. The Serial Monitor shows `WebSocket connected`, then `Sent {...}` every 5 s.
-3. Flip the dashboard **LED** switch: the board follows instantly, and the switch moves when the board echoes the state back.
+3. Upload. The Serial Monitor shows `WebSocket connected`, then `Sent {...}` every 5 s.
+4. Flip the dashboard **LED** switch: the board follows instantly, and the switch moves when the board echoes the state back.
 
 The ESP32 opened the connection (so the router lets it through), and it stays open: now Node-RED can talk first. This is Lab 4's idea, through the internet.
 
@@ -211,7 +213,7 @@ The ESP32 opened the connection (so the router lets it through), and it stays op
 2. **Tools → Manage Libraries**, install **PubSubClient** by Nick O'Leary.
 3. Open `firmware/lab11_mqtt_publish`. Set the Wi-Fi and your group in `TOPIC`, e.g. `ws/g05/sensors`.
 4. Upload. The Serial Monitor shows `MQTT connecting... connected`, then `Published {...}` every 5 s.
-5. In Node-RED, every MQTT node's topic starts with `ws/g01/`. Change `g01` to your group in all of them (Ctrl+F finds them). **Deploy.** The MQTT nodes show a green *connected* dot.
+5. Node-RED: import [`firmware/lab11_mqtt_publish/nodered-flow.json`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab11_mqtt_publish/nodered-flow.json). Double-click the **sensors** node and change `g01` in its topic to your group. **Deploy.** The node shows a green *connected* dot.
 6. Your dashboard updates, now through MQTT. Find your group on the projector too.
 
 ✅ **Checkpoint 11:** your readings reach the dashboard over MQTT, and the whole room can see them on the projector.
@@ -224,9 +226,10 @@ That last part is the problem: port 1883 is plain text, and a public broker lets
 
 📖 [Code explained, line by line](code/lab12.md)
 
-1. Open `firmware/lab12_mqtt_pubsub`. Set the Wi-Fi and your group in the three topics (`sensors`, `led/set`, `led/state`).
-2. Upload, then flip the dashboard **LED** switch. The board follows **instantly**. Compare with Lab 9.
-3. The board reports back on `led/state`, and only then does the switch move. Unplug the board and flip the switch: it can't change, so it never lies about the real LED.
+1. Node-RED: import [`firmware/lab12_mqtt_pubsub/nodered-flow.json`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab12_mqtt_pubsub/nodered-flow.json). Change `g01` to your group in its three MQTT nodes (`sensors`, `led/state`, `led/set`), **Deploy**.
+2. Open `firmware/lab12_mqtt_pubsub`. Set the Wi-Fi and your group in the three topics.
+3. Upload, then flip the dashboard **LED** switch. The board follows **instantly**. Compare with Lab 9.
+4. The board reports back on `led/state`, and only then does the switch move. Unplug the board and flip the switch: it can't change, so it never lies about the real LED.
 
 The ESP32 **subscribes** to `led/set`. The broker pushes every message on that topic to it the moment the dashboard publishes it.
 
@@ -250,7 +253,7 @@ You need your EMQX Serverless details from [setup](student-setup.md#step-2-emqx-
 
    and the Wi-Fi and topics as in Lab 12. Upload. The board now checks the broker's certificate (`ca_cert.h`) and logs in.
 
-2. **Node-RED.** Double-click any purple MQTT node, then the ✏️ next to **Server = MQTT broker**:
+2. **Node-RED.** Import [`firmware/lab13_mqtt_tls/nodered-flow.json`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab13_mqtt_tls/nodered-flow.json) (Lab 12's flow with the broker already set to port 8883 and TLS) and change `g01` as before. Then double-click any purple MQTT node, then the ✏️ next to **Server = MQTT broker**:
    - **Connection** tab: Server = your EMQX address, Port = `8883`, **Use TLS** ticked (TLS config = *System CAs*)
    - **Security** tab: Username `nodered` and its password
    - Click **Update**, **Done**, then **Deploy**. Every MQTT node reconnects through the new broker; nothing else changes.

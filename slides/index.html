@@ -690,7 +690,7 @@ http.<span class="f">addHeader</span>(<span class="s">"Content-Type"</span>, <sp
 http.<span class="f">end</span>();</pre>
     <div>
       <ul class="small">
-        <li class="step">Node-RED: <code>http in</code> → <code>function</code> → <code>http response</code>, already in the starter flow</li>
+        <li class="step">Node-RED: <code>http in</code> → two gauges, and <code>http response</code> says OK. It's in Lab 8's flow</li>
         <li class="step">Node-RED <b>can't call the ESP32</b>: it sits behind the Wi-Fi router. So in Lab 9 the ESP32 has to keep asking.</li>
         <li class="step">Render only speaks HTTPS, so it's encrypted, but <code>setInsecure()</code> skips checking that the server is really yours.</li>
       </ul>
@@ -704,7 +704,7 @@ http.<span class="f">end</span>();</pre>
   <div class="cols">
     <ol class="steps">
       <li>Node-RED: ☰ → Manage palette → install <code>@flowfuse/node-red-dashboard</code></li>
-      <li>☰ → Import → <code>node-red/starter-flow.json</code> → <b>Deploy</b></li>
+      <li>☰ → Import → <code>firmware/lab08_http_post/nodered-flow.json</code> → <b>Deploy</b></li>
       <li>DHT11 still wired from Lab 5 (DATA → GPIO 4)</li>
       <li>Open <code>firmware/lab08_http_post</code>, set Wi-Fi and <code>NODE_RED_URL</code>, upload</li>
       <li>Serial: <code>-&gt; HTTP 200</code> every 5 s. Open <code>/dashboard</code></li>
@@ -713,7 +713,7 @@ http.<span class="f">end</span>();</pre>
 <pre style="font-size:16px"><span class="k">#define</span> WIFI_SSID     <span class="s">"IoT-Workshop"</span>
 <span class="k">#define</span> WIFI_PASS     <span class="s">"........"</span>
 <span class="k">#define</span> NODE_RED_URL  <span class="s">"https://g05.onrender.com"</span></pre>
-      <div class="sheet soft mt"><p class="small" style="margin:0"><b>No DHT11 yet?</b> Enable the <b>Simulator</b> tab in Node-RED. Open <code>/api/sensors</code> in a browser to see the last reading.</p></div>
+      <div class="sheet soft mt"><p class="small" style="margin:0"><b>Watch it arrive:</b> Node-RED's debug sidebar (🐞) shows every reading in the <b>what arrived</b> node.</p></div>
     </div>
   </div>
   <div class="checkpoint"><i data-lucide="circle-check"></i><span><b>Checkpoint:</b> the gauges on your dashboard move with your real temperature and humidity</span></div>
@@ -1116,7 +1116,7 @@ mqtt.<span class="f">setServer</span>(MQTT_HOST, <span class="n">8883</span>);</
     <div>
       <ol class="steps">
         <li>Get a free key: <b>console.groq.com/keys</b> → Create API key</li>
-        <li>Node-RED: the <b>AI</b> tab (it came with the starter flow) → double-click the tab → <i>Environment variables</i> → <code>GROQ_API_KEY</code></li>
+        <li>Node-RED: import <code>node-red/ai/nodered-flow.json</code> (the <b>AI</b> tab) → double-click the tab → <i>Environment variables</i> → <code>GROQ_API_KEY</code></li>
         <li><b>Deploy</b>, open your dashboard: a chat box appears</li>
         <li>Your ESP32 runs Lab 12 or 13. Ask: <i>"How is the room?"</i>, <i>"It's dark, switch on the light"</i></li>
       </ol>

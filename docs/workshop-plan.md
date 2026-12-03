@@ -112,7 +112,7 @@ Sheet numbers refer to the [slides](../slides/) (type the number + Enter to jump
 | 12:15 | **Labs 6, 7** | 25, 26 | Join the workshop Wi-Fi; both at once | ✅ 6, 7 |
 | 12:40 | Lunch (45 min) | | Rotate roles after lunch | |
 | 13:25 | Talking to the cloud | 27 to 31 | Three ways, Node-RED, Render | |
-| 13:40 | HTTP, TLS, HTTPS + **Lab 8** | 32 to 36 | Protocol animations, import the starter flow, POST readings | ✅ 8 |
+| 13:40 | HTTP, TLS, HTTPS + **Lab 8** | 32 to 36 | Protocol animations, import Lab 8's flow, POST readings | ✅ 8 |
 | 14:25 | **Lab 9** + the race | 37, 38 | Poll /api/led, count the seconds, HTTP vs MQTT race | ✅ 9 |
 | 14:50 | WebSocket to Node-RED + **Lab 10** | 39 to 41 | One open line, instant LED | ✅ 10 |
 | 15:15 | Break (10 min) | | | |
@@ -150,7 +150,7 @@ If day 1 runs late, Lab 12 moves to day 2 at 9:30 and Lab 13 becomes an instruct
 | 1, 2 | `lab01_blink`, `lab02_wifi_scan` | - | - |
 | 3, 4 | `lab03_ap_webserver`, `lab04_ap_websocket` | Phones on the ESP32's hotspot | `http://192.168.4.1`, `ws://192.168.4.1:81` |
 | 6, 7 | `lab06_station`, `lab07_station_ap` | Workshop Wi-Fi (+ hotspot) | - |
-| 8 | `lab08_http_post` + `node-red/starter-flow.json` | Their Node-RED over HTTPS | `POST /api/sensors` |
+| 8 | `lab08_http_post` + its `nodered-flow.json` (or the full `node-red/starter-flow.json`) | Their Node-RED over HTTPS | `POST /api/sensors` |
 | 9 | `lab09_http_led_poll` | Their Node-RED over HTTPS | `GET /api/led` |
 | 10 | `lab10_nodered_websocket` | Their Node-RED over `wss://` | `/ws/esp32` |
 | 11 | `lab11_mqtt_publish` | `broker.emqx.io:1883` | `ws/<group>/sensors` |

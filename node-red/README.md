@@ -14,7 +14,7 @@ Every node explained, with flow views: [Node-RED flows](https://utils.elabins.co
 
 ## One flow per lab
 
-`build_lab_flows.py` cuts the starter flow into one flow per lab, saved next to each sketch (`firmware/lab08_http_post/nodered-flow.json` ... `lab13_mqtt_tls`, and `ai/nodered-flow.json` for Lab 14). Each opens on its own tab. Use either those or `starter-flow.json`, not both. Regenerate after changing the starter flow: `python3 build_flow.py && python3 build_lab_flows.py`.
+`build_lab_flows.py` writes one small, simple flow per lab (only what that sketch uses), saved next to each sketch (`firmware/lab08_http_post/nodered-flow.json` ... `lab13_mqtt_tls`, and `ai/nodered-flow.json` for Lab 14). Each opens on its own tab. Use either those or `starter-flow.json`, not both. Regenerate after changing the starter flow: `python3 build_flow.py && python3 build_lab_flows.py`.
 
 ## Import
 
