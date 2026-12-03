@@ -292,9 +292,9 @@ Print it, then wait 5 s. A `delay` is acceptable here because we only send. In L
 
 ## The Node-RED side
 
-The sketch publishes; the **IoT Workshop** tab of the starter flow subscribes and draws the dashboard. The bright nodes are the ones this lab uses; the faded ones belong to other labs.
+The sketch publishes; this small flow subscribes and shows the readings on two gauges. Import it from [`firmware/lab11_mqtt_publish/nodered-flow.json`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab11_mqtt_publish/nodered-flow.json) (or use the starter flow, which has the same thing plus more).
 
-![Node-RED flow for Lab 11](img/nodered-lab11.png)
+<div class="flow-draw"></div>
 
 <!-- palette:start -->
 
@@ -302,64 +302,36 @@ The sketch publishes; the **IoT Workshop** tab of the starter flow subscribes an
 
 | Package | Nodes used here | How to install | Tested version |
 |---|---|---|---|
-| Node-RED (built in) | `debug`, `comment`, `function`, `mqtt in` | Nothing to install | 4.1 |
-| @flowfuse/node-red-dashboard | `ui-chart`, `ui-gauge`, `ui-text` | ☰ → Manage palette → Install → search `@flowfuse/node-red-dashboard` | 1.38.0 |
+| Node-RED (built in) | `debug`, `comment`, `change`, `mqtt in` | Nothing to install | 4.1 |
+| @flowfuse/node-red-dashboard | `ui-gauge` | ☰ → Manage palette → Install → search `@flowfuse/node-red-dashboard` | 1.38.0 |
 
 <!-- palette:end -->
 
-### The journey of one reading
+### The message's journey
 
-1. The ESP32 publishes `{"temperature":28.40,"humidity":61.00}` to `ws/g01/sensors` on `broker.emqx.io:1883`.
-2. The broker passes it to everyone subscribed to that topic. Node-RED's **sensors** node is one of them (and so is the slides' live client, and anyone else on the internet).
-3. **sensors** parses the text into a JavaScript object and sends it to **raw sensor JSON** (the debug sidebar) and **split readings**.
-4. **split readings** sends the temperature to output 1 and the humidity to output 2.
-5. The **Temperature** and **Humidity** gauges move, and the **history** chart adds one point to each line.
-
-Nothing in Node-RED knows the ESP32's address, and the ESP32 doesn't know Node-RED's. They only share the broker and a topic name: that's publish/subscribe.
+1. The ESP32 publishes `{"temperature":28.4,"humidity":61}` on `ws/g01/sensors` every 5 s.
+2. The broker passes it to everyone subscribed to that topic: here, the **sensors** node.
+3. **sensors** turns the text into an object and sends it to **what arrived**, **temperature** and **humidity** at the same time.
+4. Each change node keeps one number and passes it to its gauge. The dashboard updates.
 
 ### Node by node
 
-| Node | Palette type | What it does | Settings |
+| Node | Type | What it does | Settings |
 |---|---|---|---|
-| **sensors** | `mqtt in` (network) | Subscribes to the sensor topic | Topic `ws/g01/sensors`, QoS 1, output *a parsed JSON object*, broker **MQTT broker** |
-| **MQTT broker** | `mqtt-broker` (config node, no box on the canvas) | The connection every MQTT node shares | Server `broker.emqx.io`, port `1883`, no TLS, MQTT 3.1.1, keepalive 60 s, clean session |
-| **raw sensor JSON** | `debug` | Shows each message in the debug sidebar (the bug icon, right side) | Output `msg.payload`, to the sidebar |
-| **split readings** | `function` | One reading in, up to four messages out | 4 outputs: temperature, humidity, light, rssi |
-| **Temperature** | `ui-gauge` (dashboard 2) | Half gauge with a needle | 0 to 50 °C; blue from 0, green from 20, amber from 32, red from 40 |
-| **Humidity** | `ui-gauge` | Half gauge | 0 to 100 %; amber from 0, green from 30, blue from 70 |
-| **Light** | `ui-gauge` | Three-quarter gauge (empty in this lab: the sketch sends no light value) | 0 to 100 % |
-| **history** | `ui-chart` | Line chart "Temperature & humidity", one line per `msg.topic` | X axis = time, keeps the last 1 hour |
-| **Wi-Fi RSSI (dBm)** | `ui-text` | Shows the signal strength, if the device sends `rssi` | |
-| **status** → **Device** | `mqtt in` → `ui-text` | Shows whatever arrives on `ws/g01/status` | QoS 1, output text. Our sketches don't publish a status, so it stays blank here |
+| **sensors** | `mqtt in` | Subscribes to the ESP32's readings | Topic `ws/g01/sensors`, QoS 1, Output: **a parsed JSON object**, broker `MQTT broker` |
+| **what arrived** | `debug` | Shows each message in the Debug sidebar (the bug icon) | `msg.payload` |
+| **temperature** | `change` | Keeps only the temperature | Set `msg.payload` to `msg.payload.temperature` |
+| **humidity** | `change` | Keeps only the humidity | Set `msg.payload` to `msg.payload.humidity` |
+| **Temperature** | `ui-gauge` | Half gauge on the dashboard | 0 to 50 °C, colours change at 20, 32, 40 |
+| **Humidity** | `ui-gauge` | Half gauge on the dashboard | 0 to 100 % |
 
-QoS 1 on the subscription means "the broker must deliver at least once". The ESP32 publishes with PubSubClient's default QoS 0, and a message is delivered with the lower of the two, so in practice it's QoS 0 end to end.
+**Why two change nodes?** A gauge shows one number, but the message holds two: `{"temperature":28.4,"humidity":61}`. Each **change** node copies one part over the whole payload ("set `msg.payload` to `msg.payload.temperature`"), so the gauge after it receives just `28.4`. The wire from **sensors** goes to both change nodes, so each gets its own copy of the message.
 
-### The function node: split readings
-
-```javascript
-const d = msg.payload;
-// one output per reading; null means the sensor failed (e.g. DHT not wired)
-const out = (v, topic) => (v === null || v === undefined) ? null : { payload: v, topic };
-return [
-    out(d.temperature, "Temperature"),
-    out(d.humidity, "Humidity"),
-    out(d.light, "Light"),
-    out(d.rssi, "RSSI")
-];
-```
-
-| Line | What it does |
-|---|---|
-| `const d = msg.payload;` | The **sensors** node already turned the JSON text into an object (output: *parsed JSON object*), so `d.temperature` is a number. |
-| `const out = (v, topic) => ...` | A tiny helper: if the value is missing it returns `null`, otherwise a new message `{ payload: v, topic }`. The `topic` becomes the line's name in the **history** chart. |
-| `return [ ... ];` | A function node with **4 outputs** returns an array of 4 messages, one per output: temperature → output 1, humidity → 2, light → 3, rssi → 4. |
-| `out(d.light, "Light")`, `out(d.rssi, "RSSI")` | Our sketch only sends temperature and humidity, so these are `undefined` and the helper returns `null`. In Node-RED, `null` on an output means "send nothing", so the Light gauge and RSSI text simply stay empty. (The Simulator tab sends all four.) |
-
-**Change `g01` to your group.** Every MQTT node in the flow has a topic like `ws/g01/sensors`. Double-click each MQTT node (the purple ones, on the **IoT Workshop** and **AI** tabs) and change `g01` to your group id, the same as in your sketch, then **Deploy**. Ctrl+F `g01` in the editor finds them all ([node-red/README.md](https://github.com/e-labInnovations/iot-workshop/blob/main/node-red/README.md#import)).
+**Change `g01` to your group** in every **mqtt** node: double-click it, edit **Topic** (for example `ws/g05/sensors`), **Done**, then **Deploy**. It must match the topic in your sketch exactly.
 
 ### Node-RED flow for just this lab
 
-Saved next to the sketch: [`firmware/lab11_mqtt_publish/nodered-flow.json`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab11_mqtt_publish/nodered-flow.json). It opens on its own tab, **Lab 11: MQTT publish**, with the dashboard and broker settings it needs. Import it (☰ → **Import** → select the file or paste it → **Import** → **Deploy**) **instead of** the starter flow, not as well: both use the same URLs and topics. Needs `@flowfuse/node-red-dashboard`.
+Saved next to the sketch: [`firmware/lab11_mqtt_publish/nodered-flow.json`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab11_mqtt_publish/nodered-flow.json). It opens on its own tab, **Lab 11: MQTT publish**, with the broker and dashboard settings it needs. Import it (☰ → **Import** → select the file or paste it → **Import** → **Deploy**) **instead of** the starter flow, not as well: both use the same topics. Needs `@flowfuse/node-red-dashboard`.
 
 ```json
 [
@@ -368,21 +340,20 @@ Saved next to the sketch: [`firmware/lab11_mqtt_publish/nodered-flow.json`](http
     "type": "tab",
     "label": "Lab 11: MQTT publish",
     "disabled": false,
-    "info": "Subscribes to ws/g01/sensors on broker.emqx.io. Change g01 to your group.",
+    "info": "Subscribes to ws/g01/sensors on broker.emqx.io and shows temperature and humidity. Change g01 to your group.",
     "env": []
   },
   {
-    "id": "lab11_ws_c1",
+    "id": "lab11_c1",
     "type": "comment",
     "z": "lab11_tab",
-    "name": "Stage 2 + 3) MQTT sensors: ESP32 -> broker -> here",
-    "info": "Subscribes to ws/g01/sensors (JSON). The function splits it into one message per reading, with msg.topic as the series name for the chart. Stage 1 (HTTP) feeds the same function, so the dashboard works in every stage.",
-    "x": 230,
-    "y": 40,
-    "wires": []
+    "name": "Lab 11) subscribe to ws/g01/sensors (change g01 to your group)",
+    "info": "The mqtt in node is set to parse JSON, so msg.payload is already {temperature, humidity}.",
+    "x": 260,
+    "y": 40
   },
   {
-    "id": "lab11_ws_in_sensors",
+    "id": "lab11_in",
     "type": "mqtt in",
     "z": "lab11_tab",
     "name": "sensors",
@@ -395,19 +366,20 @@ Saved next to the sketch: [`firmware/lab11_mqtt_publish/nodered-flow.json`](http
     "rh": 0,
     "inputs": 0,
     "x": 130,
-    "y": 100,
+    "y": 120,
     "wires": [
       [
-        "lab11_ws_fn_split",
-        "lab11_ws_dbg_sensors"
+        "lab11_dbg",
+        "lab11_pick_t",
+        "lab11_pick_h"
       ]
     ]
   },
   {
-    "id": "lab11_ws_dbg_sensors",
+    "id": "lab11_dbg",
     "type": "debug",
     "z": "lab11_tab",
-    "name": "raw sensor JSON",
+    "name": "what arrived",
     "active": true,
     "tosidebar": true,
     "console": false,
@@ -416,55 +388,72 @@ Saved next to the sketch: [`firmware/lab11_mqtt_publish/nodered-flow.json`](http
     "targetType": "msg",
     "statusVal": "",
     "statusType": "auto",
-    "x": 380,
+    "x": 360,
     "y": 60,
     "wires": []
   },
   {
-    "id": "lab11_ws_fn_split",
-    "type": "function",
+    "id": "lab11_pick_t",
+    "type": "change",
     "z": "lab11_tab",
-    "name": "split readings",
-    "func": "const d = msg.payload;\n// one output per reading; null means the sensor failed (e.g. DHT not wired)\nconst out = (v, topic) => (v === null || v === undefined) ? null : { payload: v, topic };\nreturn [\n    out(d.temperature, \"Temperature\"),\n    out(d.humidity, \"Humidity\"),\n    out(d.light, \"Light\"),\n    out(d.rssi, \"RSSI\")\n];",
-    "outputs": 4,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "outputLabels": [
-      "temperature",
-      "humidity",
-      "light",
-      "rssi"
+    "name": "temperature",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.temperature",
+        "tot": "msg"
+      }
     ],
-    "x": 370,
-    "y": 140,
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 360,
+    "y": 120,
     "wires": [
       [
-        "lab11_ws_g_temp",
-        "lab11_ws_chart"
-      ],
-      [
-        "lab11_ws_g_hum",
-        "lab11_ws_chart"
-      ],
-      [
-        "lab11_ws_g_light"
-      ],
-      [
-        "lab11_ws_t_rssi"
+        "lab11_g_t"
       ]
     ]
   },
   {
-    "id": "lab11_ws_g_temp",
+    "id": "lab11_pick_h",
+    "type": "change",
+    "z": "lab11_tab",
+    "name": "humidity",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.humidity",
+        "tot": "msg"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 360,
+    "y": 180,
+    "wires": [
+      [
+        "lab11_g_h"
+      ]
+    ]
+  },
+  {
+    "id": "lab11_g_t",
     "type": "ui-gauge",
     "z": "lab11_tab",
     "name": "Temperature",
-    "group": "ws_grp_live",
+    "group": "lab11_grp",
     "order": 1,
-    "width": 2,
+    "width": 3,
     "height": 3,
     "gtype": "gauge-half",
     "gstyle": "needle",
@@ -499,18 +488,18 @@ Saved next to the sketch: [`firmware/lab11_mqtt_publish/nodered-flow.json`](http
     "styleRounded": true,
     "styleGlow": false,
     "className": "",
-    "x": 620,
-    "y": 80,
+    "x": 580,
+    "y": 120,
     "wires": []
   },
   {
-    "id": "lab11_ws_g_hum",
+    "id": "lab11_g_h",
     "type": "ui-gauge",
     "z": "lab11_tab",
     "name": "Humidity",
-    "group": "ws_grp_live",
+    "group": "lab11_grp",
     "order": 2,
-    "width": 2,
+    "width": 3,
     "height": 3,
     "gtype": "gauge-half",
     "gstyle": "needle",
@@ -541,178 +530,23 @@ Saved next to the sketch: [`firmware/lab11_mqtt_publish/nodered-flow.json`](http
     "styleRounded": true,
     "styleGlow": false,
     "className": "",
-    "x": 620,
-    "y": 120,
+    "x": 580,
+    "y": 180,
     "wires": []
   },
   {
-    "id": "lab11_ws_g_light",
-    "type": "ui-gauge",
-    "z": "lab11_tab",
-    "name": "Light",
-    "group": "ws_grp_live",
-    "order": 3,
-    "width": 2,
-    "height": 3,
-    "gtype": "gauge-34",
-    "gstyle": "needle",
-    "title": "Light",
-    "units": "%",
-    "icon": "",
-    "prefix": "",
-    "suffix": "",
-    "segments": [
-      {
-        "from": "0",
-        "color": "#334155"
-      },
-      {
-        "from": "30",
-        "color": "#a3a3a3"
-      },
-      {
-        "from": "70",
-        "color": "#facc15"
-      }
-    ],
-    "min": 0,
-    "max": 100,
-    "sizeThickness": 16,
-    "sizeGap": 4,
-    "sizeKeyThickness": 8,
-    "styleRounded": true,
-    "styleGlow": false,
+    "id": "lab11_grp",
+    "type": "ui-group",
+    "name": "Lab 11: readings over MQTT",
+    "page": "ws_ui_page",
+    "width": "6",
+    "height": "1",
+    "order": 4,
+    "showTitle": true,
     "className": "",
-    "x": 610,
-    "y": 160,
-    "wires": []
-  },
-  {
-    "id": "lab11_ws_chart",
-    "type": "ui-chart",
-    "z": "lab11_tab",
-    "group": "ws_grp_hist",
-    "name": "history",
-    "label": "Temperature & humidity",
-    "order": 1,
-    "chartType": "line",
-    "category": "topic",
-    "categoryType": "msg",
-    "xAxisLabel": "",
-    "xAxisProperty": "",
-    "xAxisPropertyType": "timestamp",
-    "xAxisType": "time",
-    "xAxisFormat": "",
-    "xAxisFormatType": "auto",
-    "xmin": "",
-    "xmax": "",
-    "yAxisLabel": "",
-    "yAxisProperty": "payload",
-    "yAxisPropertyType": "msg",
-    "ymin": "",
-    "ymax": "",
-    "bins": 10,
-    "action": "append",
-    "stackSeries": false,
-    "pointShape": "circle",
-    "pointRadius": 3,
-    "showLegend": true,
-    "removeOlder": 1,
-    "removeOlderUnit": "3600",
-    "removeOlderPoints": "",
-    "colors": [
-      "#ef4444",
-      "#3b82f6",
-      "#22c55e",
-      "#f59e0b",
-      "#a855f7",
-      "#14b8a6",
-      "#ec4899",
-      "#64748b",
-      "#0ea5e9"
-    ],
-    "textColor": [
-      "#666666"
-    ],
-    "textColorDefault": true,
-    "gridColor": [
-      "#e5e5e5"
-    ],
-    "gridColorDefault": true,
-    "width": 9,
-    "height": 5,
-    "className": "",
-    "interpolation": "linear",
-    "x": 610,
-    "y": 200,
-    "wires": [
-      []
-    ]
-  },
-  {
-    "id": "lab11_ws_in_status",
-    "type": "mqtt in",
-    "z": "lab11_tab",
-    "name": "status",
-    "topic": "ws/g01/status",
-    "qos": "1",
-    "datatype": "utf8",
-    "broker": "ws_broker",
-    "nl": false,
-    "rap": true,
-    "rh": 0,
-    "inputs": 0,
-    "x": 130,
-    "y": 320,
-    "wires": [
-      [
-        "lab11_ws_t_status"
-      ]
-    ]
-  },
-  {
-    "id": "lab11_ws_t_status",
-    "type": "ui-text",
-    "z": "lab11_tab",
-    "group": "ws_grp_ctrl",
-    "order": 1,
-    "width": 0,
-    "height": 0,
-    "name": "Device",
-    "label": "Device",
-    "format": "{{msg.payload}}",
-    "layout": "row-spread",
-    "style": false,
-    "font": "",
-    "fontSize": 16,
-    "color": "#334155",
-    "wrapText": false,
-    "className": "",
-    "x": 360,
-    "y": 320,
-    "wires": []
-  },
-  {
-    "id": "lab11_ws_t_rssi",
-    "type": "ui-text",
-    "z": "lab11_tab",
-    "group": "ws_grp_ctrl",
-    "order": 3,
-    "width": 0,
-    "height": 0,
-    "name": "Wi-Fi RSSI (dBm)",
-    "label": "Wi-Fi RSSI (dBm)",
-    "format": "{{msg.payload}}",
-    "layout": "row-spread",
-    "style": false,
-    "font": "",
-    "fontSize": 16,
-    "color": "#334155",
-    "wrapText": false,
-    "className": "",
-    "x": 620,
-    "y": 240,
-    "wires": []
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
   },
   {
     "id": "ws_broker",
@@ -747,48 +581,6 @@ Saved next to the sketch: [`firmware/lab11_mqtt_publish/nodered-flow.json`](http
     "sessionExpiry": ""
   },
   {
-    "id": "ws_grp_ctrl",
-    "type": "ui-group",
-    "name": "Control",
-    "page": "ws_ui_page",
-    "width": "3",
-    "height": "1",
-    "order": 2,
-    "showTitle": true,
-    "className": "",
-    "visible": "true",
-    "disabled": "false",
-    "groupType": "default"
-  },
-  {
-    "id": "ws_grp_hist",
-    "type": "ui-group",
-    "name": "History (last hour)",
-    "page": "ws_ui_page",
-    "width": "9",
-    "height": "1",
-    "order": 3,
-    "showTitle": true,
-    "className": "",
-    "visible": "true",
-    "disabled": "false",
-    "groupType": "default"
-  },
-  {
-    "id": "ws_grp_live",
-    "type": "ui-group",
-    "name": "Live sensors",
-    "page": "ws_ui_page",
-    "width": "6",
-    "height": "1",
-    "order": 1,
-    "showTitle": true,
-    "className": "",
-    "visible": "true",
-    "disabled": "false",
-    "groupType": "default"
-  },
-  {
     "id": "ws_ui_base",
     "type": "ui-base",
     "name": "IoT Workshop",
@@ -803,6 +595,25 @@ Saved next to the sketch: [`firmware/lab11_mqtt_publish/nodered-flow.json`](http
     "headerContent": "page",
     "navigationStyle": "default",
     "titleBarStyle": "default"
+  },
+  {
+    "id": "ws_ui_theme",
+    "type": "ui-theme",
+    "name": "Workshop",
+    "colors": {
+      "surface": "#0f766e",
+      "primary": "#0f766e",
+      "bgPage": "#f1f5f9",
+      "groupBg": "#ffffff",
+      "groupOutline": "#e2e8f0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
   },
   {
     "id": "ws_ui_page",
@@ -839,30 +650,9 @@ Saved next to the sketch: [`firmware/lab11_mqtt_publish/nodered-flow.json`](http
     "className": "",
     "visible": "true",
     "disabled": "false"
-  },
-  {
-    "id": "ws_ui_theme",
-    "type": "ui-theme",
-    "name": "Workshop",
-    "colors": {
-      "surface": "#0f766e",
-      "primary": "#0f766e",
-      "bgPage": "#f1f5f9",
-      "groupBg": "#ffffff",
-      "groupOutline": "#e2e8f0"
-    },
-    "sizes": {
-      "density": "default",
-      "pagePadding": "12px",
-      "groupGap": "12px",
-      "groupBorderRadius": "8px",
-      "widgetGap": "12px"
-    }
   }
 ]
 ```
-
-
 
 ## On the Serial Monitor (115200 baud)
 

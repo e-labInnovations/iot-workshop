@@ -370,9 +370,9 @@ Publish it to `ws/g01/sensors` (not retained: an old reading isn't useful later)
 
 ## The Node-RED side
 
-Lab 11's half of the flow still shows the readings. This lab adds the **LED** switch: it sends commands down and shows the state the ESP32 reports back.
+Readings come in as in [Lab 11](lab11.md); now a switch sends commands down and shows the LED's real state. Import it from [`firmware/lab12_mqtt_pubsub/nodered-flow.json`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab12_mqtt_pubsub/nodered-flow.json).
 
-![Node-RED flow for Lab 12](img/nodered-lab12.png)
+<div class="flow-draw"></div>
 
 <!-- palette:start -->
 
@@ -380,42 +380,44 @@ Lab 11's half of the flow still shows the readings. This lab adds the **LED** sw
 
 | Package | Nodes used here | How to install | Tested version |
 |---|---|---|---|
-| Node-RED (built in) | `debug`, `comment`, `function`, `mqtt in`, `mqtt out` | Nothing to install | 4.1 |
-| @flowfuse/node-red-dashboard | `ui-chart`, `ui-gauge`, `ui-switch`, `ui-text` | ☰ → Manage palette → Install → search `@flowfuse/node-red-dashboard` | 1.38.0 |
+| Node-RED (built in) | `debug`, `comment`, `change`, `mqtt in`, `mqtt out` | Nothing to install | 4.1 |
+| @flowfuse/node-red-dashboard | `ui-gauge`, `ui-switch` | ☰ → Manage palette → Install → search `@flowfuse/node-red-dashboard` | 1.38.0 |
 
 <!-- palette:end -->
 
-### The journey of one switch flip
+### The message's journey
 
-1. You flip **LED** on the dashboard. The switch sends `ON`.
-2. **led/set** publishes `ON` to `ws/g01/led/set`. (The same message also goes to **to ESP32**, for Lab 10's WebSocket, and **remember wanted LED**, for Lab 9's polling. That's why one switch works in every lab.)
-3. The broker delivers it to the ESP32, which is subscribed to that topic. `onMessage()` turns the LED on.
-4. The ESP32 publishes the real state, `ON`, to `ws/g01/led/state`, with the retain flag.
-5. **led/state** receives it and sets the **LED** switch to ON.
-
-The switch is **decoupled**: flipping it doesn't move it by itself; it only moves when the device confirms in step 5. If the ESP32 is off, you flip the switch and it jumps back. The dashboard never lies about the real LED.
-
-Because `led/state` is **retained**, when Node-RED restarts (or a new dashboard tab opens a fresh subscription), the broker immediately sends the last state and the switch shows the truth straight away.
+1. You tap the **LED** switch: it sends `ON` to **led/set**, which publishes it on `ws/g01/led/set`.
+2. The broker passes it to the ESP32 (it subscribed to that topic). The ESP32 switches the LED on.
+3. The ESP32 publishes the real state `ON` on `ws/g01/led/state`, retained.
+4. **led/state** receives it and moves the switch to ON. Now the dashboard shows what the LED really did.
+5. Meanwhile readings keep arriving on `ws/g01/sensors` and update the two gauges, exactly as in Lab 11.
 
 ### Node by node
 
-| Node | Palette type | What it does | Settings |
+| Node | Type | What it does | Settings |
 |---|---|---|---|
-| **led/state** | `mqtt in` | Subscribes to the device's reported state | Topic `ws/g01/led/state`, QoS 1, output text (`ON`/`OFF`) |
-| **LED** | `ui-switch` | The dashboard switch | On value `ON`, off value `OFF` (strings); **pass through: off**, decoupled (shows only what arrives on its input) |
-| **led/set** | `mqtt out` | Publishes the command | Topic `ws/g01/led/set`, QoS 1, retain **false** |
-| **sensors**, **split readings**, gauges, **history** | (from Lab 11) | Readings, unchanged | See [Lab 11](lab11.md#the-node-red-side) |
-| **button** → **button toast** | `mqtt in` → `ui-notification` | Pops up a message for anything on `ws/g01/button` | Not used by this sketch; there for your own projects |
+| **sensors** | `mqtt in` | Subscribes to the ESP32's readings | Topic `ws/g01/sensors`, QoS 1, Output: **a parsed JSON object**, broker `MQTT broker` |
+| **what arrived** | `debug` | Shows each message in the Debug sidebar (the bug icon) | `msg.payload` |
+| **temperature** | `change` | Keeps only the temperature | Set `msg.payload` to `msg.payload.temperature` |
+| **humidity** | `change` | Keeps only the humidity | Set `msg.payload` to `msg.payload.humidity` |
+| **Temperature** | `ui-gauge` | Half gauge on the dashboard | 0 to 50 °C, colours change at 20, 32, 40 |
+| **Humidity** | `ui-gauge` | Half gauge on the dashboard | 0 to 100 % |
+| **LED** | `ui-switch` | The switch on the dashboard | On value `ON`, off value `OFF` (text), **Decouple: on**, passthrough off |
+| **led/set** | `mqtt out` | Publishes your switch flip to the ESP32 | Topic `ws/g01/led/set`, QoS 1, retain off |
+| **led/state** | `mqtt in` | Hears the ESP32's real LED state | Topic `ws/g01/led/state`, QoS 1, Output: a UTF-8 string |
 
-Why is `led/set` **not** retained but `led/state` **is**? A retained command would be replayed every time the ESP32 reconnects: an old "ON" from yesterday could switch your LED on. A retained *state* only tells newcomers the latest truth, which is what you want.
+**Why two change nodes?** A gauge shows one number, but the message holds two: `{"temperature":28.4,"humidity":61}`. Each **change** node copies one part over the whole payload ("set `msg.payload` to `msg.payload.temperature`"), so the gauge after it receives just `28.4`. The wire from **sensors** goes to both change nodes, so each gets its own copy of the message.
 
-There are no function nodes in this part: the switch and the two MQTT nodes do everything. The **split readings** code is explained on the [Lab 11 page](lab11.md#the-function-node-split-readings).
+**Why does the switch wait?** With **Decouple** on, tapping the switch only *sends* `ON` to **led/set**; the switch itself moves when the answer comes back on **led/state**. So if the ESP32 is off, the switch won't pretend the LED is on. **Passthrough** is off, so a message arriving from **led/state** moves the switch without being sent out again (no loop).
 
-**Change `g01` to your group.** Every MQTT node in the flow has a topic like `ws/g01/sensors`. Double-click each MQTT node (the purple ones, on the **IoT Workshop** and **AI** tabs) and change `g01` to your group id, the same as in your sketch, then **Deploy**. Ctrl+F `g01` in the editor finds them all ([node-red/README.md](https://github.com/e-labInnovations/iot-workshop/blob/main/node-red/README.md#import)).
+**Retained:** the ESP32 publishes `led/state` as *retained*, so after a Deploy or a page reload the broker hands Node-RED the last state straight away and the switch is correct immediately.
+
+**Change `g01` to your group** in every **mqtt** node: double-click it, edit **Topic** (for example `ws/g05/sensors`), **Done**, then **Deploy**. It must match the topic in your sketch exactly.
 
 ### Node-RED flow for just this lab
 
-Saved next to the sketch: [`firmware/lab12_mqtt_pubsub/nodered-flow.json`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab12_mqtt_pubsub/nodered-flow.json). It opens on its own tab, **Lab 12: MQTT publish + subscribe**, with the dashboard and broker settings it needs. Import it (☰ → **Import** → select the file or paste it → **Import** → **Deploy**) **instead of** the starter flow, not as well: both use the same URLs and topics. Needs `@flowfuse/node-red-dashboard`.
+Saved next to the sketch: [`firmware/lab12_mqtt_pubsub/nodered-flow.json`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab12_mqtt_pubsub/nodered-flow.json). It opens on its own tab, **Lab 12: MQTT publish + subscribe**, with the broker and dashboard settings it needs. Import it (☰ → **Import** → select the file or paste it → **Import** → **Deploy**) **instead of** the starter flow, not as well: both use the same topics. Needs `@flowfuse/node-red-dashboard`.
 
 ```json
 [
@@ -424,21 +426,20 @@ Saved next to the sketch: [`firmware/lab12_mqtt_pubsub/nodered-flow.json`](https
     "type": "tab",
     "label": "Lab 12: MQTT publish + subscribe",
     "disabled": false,
-    "info": "Readings on ws/g01/sensors, LED commands on ws/g01/led/set, real state on ws/g01/led/state.",
+    "info": "Readings arrive on ws/g01/sensors. The switch publishes ON/OFF to ws/g01/led/set; the ESP32 reports the real state on ws/g01/led/state (retained), which moves the switch. Change g01 to your group.",
     "env": []
   },
   {
-    "id": "lab12_ws_c1",
+    "id": "lab12_c1",
     "type": "comment",
     "z": "lab12_tab",
-    "name": "Stage 2 + 3) MQTT sensors: ESP32 -> broker -> here",
-    "info": "Subscribes to ws/g01/sensors (JSON). The function splits it into one message per reading, with msg.topic as the series name for the chart. Stage 1 (HTTP) feeds the same function, so the dashboard works in every stage.",
-    "x": 230,
-    "y": 40,
-    "wires": []
+    "name": "Lab 12) readings in, LED commands out, real LED state back",
+    "info": "The switch only moves when the ESP32 confirms on led/state (Decouple is on), so it always shows the real LED.",
+    "x": 260,
+    "y": 40
   },
   {
-    "id": "lab12_ws_in_sensors",
+    "id": "lab12_in",
     "type": "mqtt in",
     "z": "lab12_tab",
     "name": "sensors",
@@ -451,19 +452,20 @@ Saved next to the sketch: [`firmware/lab12_mqtt_pubsub/nodered-flow.json`](https
     "rh": 0,
     "inputs": 0,
     "x": 130,
-    "y": 100,
+    "y": 120,
     "wires": [
       [
-        "lab12_ws_fn_split",
-        "lab12_ws_dbg_sensors"
+        "lab12_dbg",
+        "lab12_pick_t",
+        "lab12_pick_h"
       ]
     ]
   },
   {
-    "id": "lab12_ws_dbg_sensors",
+    "id": "lab12_dbg",
     "type": "debug",
     "z": "lab12_tab",
-    "name": "raw sensor JSON",
+    "name": "what arrived",
     "active": true,
     "tosidebar": true,
     "console": false,
@@ -472,55 +474,72 @@ Saved next to the sketch: [`firmware/lab12_mqtt_pubsub/nodered-flow.json`](https
     "targetType": "msg",
     "statusVal": "",
     "statusType": "auto",
-    "x": 380,
+    "x": 360,
     "y": 60,
     "wires": []
   },
   {
-    "id": "lab12_ws_fn_split",
-    "type": "function",
+    "id": "lab12_pick_t",
+    "type": "change",
     "z": "lab12_tab",
-    "name": "split readings",
-    "func": "const d = msg.payload;\n// one output per reading; null means the sensor failed (e.g. DHT not wired)\nconst out = (v, topic) => (v === null || v === undefined) ? null : { payload: v, topic };\nreturn [\n    out(d.temperature, \"Temperature\"),\n    out(d.humidity, \"Humidity\"),\n    out(d.light, \"Light\"),\n    out(d.rssi, \"RSSI\")\n];",
-    "outputs": 4,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "outputLabels": [
-      "temperature",
-      "humidity",
-      "light",
-      "rssi"
+    "name": "temperature",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.temperature",
+        "tot": "msg"
+      }
     ],
-    "x": 370,
-    "y": 140,
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 360,
+    "y": 120,
     "wires": [
       [
-        "lab12_ws_g_temp",
-        "lab12_ws_chart"
-      ],
-      [
-        "lab12_ws_g_hum",
-        "lab12_ws_chart"
-      ],
-      [
-        "lab12_ws_g_light"
-      ],
-      [
-        "lab12_ws_t_rssi"
+        "lab12_g_t"
       ]
     ]
   },
   {
-    "id": "lab12_ws_g_temp",
+    "id": "lab12_pick_h",
+    "type": "change",
+    "z": "lab12_tab",
+    "name": "humidity",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.humidity",
+        "tot": "msg"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 360,
+    "y": 180,
+    "wires": [
+      [
+        "lab12_g_h"
+      ]
+    ]
+  },
+  {
+    "id": "lab12_g_t",
     "type": "ui-gauge",
     "z": "lab12_tab",
     "name": "Temperature",
-    "group": "ws_grp_live",
+    "group": "lab12_grp",
     "order": 1,
-    "width": 2,
+    "width": 3,
     "height": 3,
     "gtype": "gauge-half",
     "gstyle": "needle",
@@ -555,18 +574,18 @@ Saved next to the sketch: [`firmware/lab12_mqtt_pubsub/nodered-flow.json`](https
     "styleRounded": true,
     "styleGlow": false,
     "className": "",
-    "x": 620,
-    "y": 80,
+    "x": 580,
+    "y": 120,
     "wires": []
   },
   {
-    "id": "lab12_ws_g_hum",
+    "id": "lab12_g_h",
     "type": "ui-gauge",
     "z": "lab12_tab",
     "name": "Humidity",
-    "group": "ws_grp_live",
+    "group": "lab12_grp",
     "order": 2,
-    "width": 2,
+    "width": 3,
     "height": 3,
     "gtype": "gauge-half",
     "gstyle": "needle",
@@ -597,218 +616,18 @@ Saved next to the sketch: [`firmware/lab12_mqtt_pubsub/nodered-flow.json`](https
     "styleRounded": true,
     "styleGlow": false,
     "className": "",
-    "x": 620,
-    "y": 120,
+    "x": 580,
+    "y": 180,
     "wires": []
   },
   {
-    "id": "lab12_ws_g_light",
-    "type": "ui-gauge",
-    "z": "lab12_tab",
-    "name": "Light",
-    "group": "ws_grp_live",
-    "order": 3,
-    "width": 2,
-    "height": 3,
-    "gtype": "gauge-34",
-    "gstyle": "needle",
-    "title": "Light",
-    "units": "%",
-    "icon": "",
-    "prefix": "",
-    "suffix": "",
-    "segments": [
-      {
-        "from": "0",
-        "color": "#334155"
-      },
-      {
-        "from": "30",
-        "color": "#a3a3a3"
-      },
-      {
-        "from": "70",
-        "color": "#facc15"
-      }
-    ],
-    "min": 0,
-    "max": 100,
-    "sizeThickness": 16,
-    "sizeGap": 4,
-    "sizeKeyThickness": 8,
-    "styleRounded": true,
-    "styleGlow": false,
-    "className": "",
-    "x": 610,
-    "y": 160,
-    "wires": []
-  },
-  {
-    "id": "lab12_ws_chart",
-    "type": "ui-chart",
-    "z": "lab12_tab",
-    "group": "ws_grp_hist",
-    "name": "history",
-    "label": "Temperature & humidity",
-    "order": 1,
-    "chartType": "line",
-    "category": "topic",
-    "categoryType": "msg",
-    "xAxisLabel": "",
-    "xAxisProperty": "",
-    "xAxisPropertyType": "timestamp",
-    "xAxisType": "time",
-    "xAxisFormat": "",
-    "xAxisFormatType": "auto",
-    "xmin": "",
-    "xmax": "",
-    "yAxisLabel": "",
-    "yAxisProperty": "payload",
-    "yAxisPropertyType": "msg",
-    "ymin": "",
-    "ymax": "",
-    "bins": 10,
-    "action": "append",
-    "stackSeries": false,
-    "pointShape": "circle",
-    "pointRadius": 3,
-    "showLegend": true,
-    "removeOlder": 1,
-    "removeOlderUnit": "3600",
-    "removeOlderPoints": "",
-    "colors": [
-      "#ef4444",
-      "#3b82f6",
-      "#22c55e",
-      "#f59e0b",
-      "#a855f7",
-      "#14b8a6",
-      "#ec4899",
-      "#64748b",
-      "#0ea5e9"
-    ],
-    "textColor": [
-      "#666666"
-    ],
-    "textColorDefault": true,
-    "gridColor": [
-      "#e5e5e5"
-    ],
-    "gridColorDefault": true,
-    "width": 9,
-    "height": 5,
-    "className": "",
-    "interpolation": "linear",
-    "x": 610,
-    "y": 200,
-    "wires": [
-      []
-    ]
-  },
-  {
-    "id": "lab12_ws_c2",
-    "type": "comment",
-    "z": "lab12_tab",
-    "name": "MQTT device status + control (two-way)",
-    "info": "The switch is 'decoupled': it shows the state the ESP32 REPORTS on led/state, not just what you clicked. Clicking it publishes ON/OFF to led/set.",
-    "x": 210,
-    "y": 280,
-    "wires": []
-  },
-  {
-    "id": "lab12_ws_in_status",
-    "type": "mqtt in",
-    "z": "lab12_tab",
-    "name": "status",
-    "topic": "ws/g01/status",
-    "qos": "1",
-    "datatype": "utf8",
-    "broker": "ws_broker",
-    "nl": false,
-    "rap": true,
-    "rh": 0,
-    "inputs": 0,
-    "x": 130,
-    "y": 340,
-    "wires": [
-      [
-        "lab12_ws_t_status"
-      ]
-    ]
-  },
-  {
-    "id": "lab12_ws_t_status",
-    "type": "ui-text",
-    "z": "lab12_tab",
-    "group": "ws_grp_ctrl",
-    "order": 1,
-    "width": 0,
-    "height": 0,
-    "name": "Device",
-    "label": "Device",
-    "format": "{{msg.payload}}",
-    "layout": "row-spread",
-    "style": false,
-    "font": "",
-    "fontSize": 16,
-    "color": "#334155",
-    "wrapText": false,
-    "className": "",
-    "x": 360,
-    "y": 340,
-    "wires": []
-  },
-  {
-    "id": "lab12_ws_t_rssi",
-    "type": "ui-text",
-    "z": "lab12_tab",
-    "group": "ws_grp_ctrl",
-    "order": 3,
-    "width": 0,
-    "height": 0,
-    "name": "Wi-Fi RSSI (dBm)",
-    "label": "Wi-Fi RSSI (dBm)",
-    "format": "{{msg.payload}}",
-    "layout": "row-spread",
-    "style": false,
-    "font": "",
-    "fontSize": 16,
-    "color": "#334155",
-    "wrapText": false,
-    "className": "",
-    "x": 620,
-    "y": 240,
-    "wires": []
-  },
-  {
-    "id": "lab12_ws_in_ledstate",
-    "type": "mqtt in",
-    "z": "lab12_tab",
-    "name": "led/state",
-    "topic": "ws/g01/led/state",
-    "qos": "1",
-    "datatype": "utf8",
-    "broker": "ws_broker",
-    "nl": false,
-    "rap": true,
-    "rh": 0,
-    "inputs": 0,
-    "x": 140,
-    "y": 400,
-    "wires": [
-      [
-        "lab12_ws_sw_led"
-      ]
-    ]
-  },
-  {
-    "id": "lab12_ws_sw_led",
+    "id": "lab12_sw",
     "type": "ui-switch",
     "z": "lab12_tab",
     "name": "LED",
     "label": "LED",
-    "group": "ws_grp_ctrl",
-    "order": 2,
+    "group": "lab12_grp",
+    "order": 3,
     "width": 0,
     "height": 0,
     "passthru": false,
@@ -827,16 +646,37 @@ Saved next to the sketch: [`firmware/lab12_mqtt_pubsub/nodered-flow.json`](https
     "offvalueType": "str",
     "officon": "",
     "offcolor": "",
-    "x": 350,
-    "y": 400,
+    "x": 360,
+    "y": 260,
     "wires": [
       [
-        "lab12_ws_out_ledset"
+        "lab12_set"
       ]
     ]
   },
   {
-    "id": "lab12_ws_out_ledset",
+    "id": "lab12_state",
+    "type": "mqtt in",
+    "z": "lab12_tab",
+    "name": "led/state",
+    "topic": "ws/g01/led/state",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 130,
+    "y": 260,
+    "wires": [
+      [
+        "lab12_sw"
+      ]
+    ]
+  },
+  {
+    "id": "lab12_set",
     "type": "mqtt out",
     "z": "lab12_tab",
     "name": "led/set",
@@ -849,9 +689,23 @@ Saved next to the sketch: [`firmware/lab12_mqtt_pubsub/nodered-flow.json`](https
     "correl": "",
     "expiry": "",
     "broker": "ws_broker",
-    "x": 540,
-    "y": 400,
+    "x": 580,
+    "y": 260,
     "wires": []
+  },
+  {
+    "id": "lab12_grp",
+    "type": "ui-group",
+    "name": "Lab 12: MQTT control",
+    "page": "ws_ui_page",
+    "width": "6",
+    "height": "1",
+    "order": 4,
+    "showTitle": true,
+    "className": "",
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
   },
   {
     "id": "ws_broker",
@@ -886,48 +740,6 @@ Saved next to the sketch: [`firmware/lab12_mqtt_pubsub/nodered-flow.json`](https
     "sessionExpiry": ""
   },
   {
-    "id": "ws_grp_ctrl",
-    "type": "ui-group",
-    "name": "Control",
-    "page": "ws_ui_page",
-    "width": "3",
-    "height": "1",
-    "order": 2,
-    "showTitle": true,
-    "className": "",
-    "visible": "true",
-    "disabled": "false",
-    "groupType": "default"
-  },
-  {
-    "id": "ws_grp_hist",
-    "type": "ui-group",
-    "name": "History (last hour)",
-    "page": "ws_ui_page",
-    "width": "9",
-    "height": "1",
-    "order": 3,
-    "showTitle": true,
-    "className": "",
-    "visible": "true",
-    "disabled": "false",
-    "groupType": "default"
-  },
-  {
-    "id": "ws_grp_live",
-    "type": "ui-group",
-    "name": "Live sensors",
-    "page": "ws_ui_page",
-    "width": "6",
-    "height": "1",
-    "order": 1,
-    "showTitle": true,
-    "className": "",
-    "visible": "true",
-    "disabled": "false",
-    "groupType": "default"
-  },
-  {
     "id": "ws_ui_base",
     "type": "ui-base",
     "name": "IoT Workshop",
@@ -942,6 +754,25 @@ Saved next to the sketch: [`firmware/lab12_mqtt_pubsub/nodered-flow.json`](https
     "headerContent": "page",
     "navigationStyle": "default",
     "titleBarStyle": "default"
+  },
+  {
+    "id": "ws_ui_theme",
+    "type": "ui-theme",
+    "name": "Workshop",
+    "colors": {
+      "surface": "#0f766e",
+      "primary": "#0f766e",
+      "bgPage": "#f1f5f9",
+      "groupBg": "#ffffff",
+      "groupOutline": "#e2e8f0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
   },
   {
     "id": "ws_ui_page",
@@ -978,30 +809,9 @@ Saved next to the sketch: [`firmware/lab12_mqtt_pubsub/nodered-flow.json`](https
     "className": "",
     "visible": "true",
     "disabled": "false"
-  },
-  {
-    "id": "ws_ui_theme",
-    "type": "ui-theme",
-    "name": "Workshop",
-    "colors": {
-      "surface": "#0f766e",
-      "primary": "#0f766e",
-      "bgPage": "#f1f5f9",
-      "groupBg": "#ffffff",
-      "groupOutline": "#e2e8f0"
-    },
-    "sizes": {
-      "density": "default",
-      "pagePadding": "12px",
-      "groupGap": "12px",
-      "groupBorderRadius": "8px",
-      "widgetGap": "12px"
-    }
   }
 ]
 ```
-
-
 
 ## On the Serial Monitor (115200 baud)
 

@@ -208,7 +208,7 @@ Wait 5 s, then ask again. That 5 s is the worst-case delay you see when you flip
 
 ## The Node-RED side
 
-![Node-RED flow for Lab 9](img/nodered-lab09.png)
+<div class="flow-draw"></div>
 
 <!-- palette:start -->
 
@@ -221,44 +221,39 @@ Wait 5 s, then ask again. That 5 s is the worst-case delay you see when you flip
 
 <!-- palette:end -->
 
-These nodes are on the **IoT Workshop** tab of the starter flow. Faded nodes belong to other labs.
+These nodes are on the tab **Lab 9: HTTP polling** after you import the flow below.
 
 ### The message's journey
 
-Two separate paths meet in **flow context**:
+1. You flip the **LED** switch on the dashboard. It sends `ON` (or `OFF`).
+2. **remember in flow.led** stores that word in the flow's memory (`flow.led`). Nothing goes to the ESP32 yet: Node-RED can't call it.
+3. Every 5 s the ESP32 asks `GET /api/led`, and **GET /api/led** (http in) receives the question.
+4. **answer ON or OFF** looks up `flow.led`, and **reply** sends the word back. The ESP32 switches its LED.
 
-1. **You flip the switch.** The **LED** switch (ui-switch) sends `ON` or `OFF`. **remember wanted LED** (change) saves it as `flow.led_cmd`. Nothing is sent to the ESP32: Node-RED can't reach it.
-2. **The ESP32 asks**, every 5 s: `GET /api/led`. **GET /api/led** (http in) receives the request.
-3. **wanted LED** (function) reads `flow.led_cmd` and sends it out of two outputs: to **reply**, and back to the **LED** switch.
-4. **reply** (http response) sends the plain text `ON` or `OFF` to the ESP32, which switches its LED.
+### Node by node
 
-That's why the LED lags behind your click by up to 5 seconds: the command waits in `flow.led_cmd` until the next poll.
-
-### The nodes
-
-| Node | Type (palette) | What it does | Key settings |
+| Node | Type | What it does | Settings |
 |---|---|---|---|
-| LED | ui-switch | The dashboard switch | ON = `ON`, OFF = `OFF`, *decouple* on (it shows what it's told, not just what you clicked) |
-| remember wanted LED | change | Saves the switch's value | Set `flow.led_cmd` to `msg.payload` |
+| LED | ui-switch | The switch on the dashboard | Sends `ON` / `OFF` (text), group *Lab 9: LED by polling* |
+| remember in flow.led | change | Saves the switch's word | Set `flow.led` to `msg.payload` |
 | GET /api/led | http in | Waits for the ESP32's question | Method `GET`, URL `/api/led` |
-| wanted LED | function | Reads the wanted state, answers | 2 outputs: HTTP reply, what the board got |
-| reply | http response | Sends the answer back | |
+| answer ON or OFF | function | Puts the saved word in the message | 2 lines of code, below |
+| reply | http response | Sends the word back to the ESP32 | Status code empty = 200 |
 
-The same switch also feeds **led/set** (MQTT, Labs 12 and 13) and **to ESP32** (WebSocket, Lab 10). Whichever method your board uses, it gets the command.
+**The change node `remember in flow.led`.** Its rule: **Set** `flow.led` **to** `msg.payload`. `flow` is a small memory shared by every node on this tab. The switch's message stops here: it has nowhere else to go, because the ESP32 isn't connected.
 
-### Function: `wanted LED`
+**The function node `answer ON or OFF`:**
 
 ```javascript
-// the ESP32 polls this: Node-RED cannot call the board, it sits behind the router
-msg.payload = flow.get("led_cmd") || "OFF";
-msg.headers = { "Content-Type": "text/plain", "Cache-Control": "no-store" };
-// the switch shows what the board has just fetched: watch it lag behind your click
-return [msg, { payload: msg.payload }];
+// What the switch last said, or OFF if nobody touched it yet
+msg.payload = flow.get('led') || 'OFF';
+return msg;
 ```
 
-- `msg.payload = flow.get("led_cmd") || "OFF";` read what the switch last asked for (saved by *remember wanted LED*); `OFF` if nobody has touched it yet. This becomes the body of the reply.
-- `msg.headers = { "Content-Type": "text/plain", "Cache-Control": "no-store" };` reply headers: it's plain text (so the ESP32's `http.getString()` gets exactly `ON`), and no one should cache it (a cached answer would be out of date).
-- `return [msg, { payload: msg.payload }];` output 1: the reply (it must be `msg`, which carries the request the **reply** node answers). Output 2: a new message to the **LED** switch, so the switch shows what the board has actually just fetched. Click the switch and watch it jump back until the next poll catches up.
+- `msg.payload = flow.get('led') || 'OFF';` reads the saved word from the flow memory. If nothing was saved yet (just after Deploy), `flow.get` gives nothing, and `|| 'OFF'` uses `OFF` instead. The result becomes the answer.
+- `return msg;` passes the message on to **reply**. The message still carries the ESP32's request inside it, so the http response node knows who to answer.
+
+**The delay you'll see.** The switch moves instantly, but the LED follows only at the ESP32's next question: up to 5 s later. That's polling, and it's why Lab 10 uses a WebSocket.
 
 ### Node-RED flow for just this lab
 
@@ -272,21 +267,30 @@ Saved next to the sketch: [`firmware/lab09_http_led_poll/nodered-flow.json`](htt
     "type": "tab",
     "label": "Lab 9: HTTP polling",
     "disabled": false,
-    "info": "The dashboard switch stores the wanted LED state; the ESP32 asks GET /api/led every 5 s.",
+    "info": "Flip the LED switch on the dashboard: Node-RED remembers ON or OFF. The ESP32 asks GET /api/led every 5 s and gets that word back.",
     "env": []
   },
   {
-    "id": "lab09_ws_sw_led",
+    "id": "lab09_c1",
+    "type": "comment",
+    "z": "lab09_tab",
+    "name": "Lab 9) the switch stores ON/OFF, the ESP32 asks for it",
+    "info": "Node-RED can't call the ESP32 (it's behind your router), so it just remembers the wanted state until the ESP32 asks.",
+    "x": 230,
+    "y": 40
+  },
+  {
+    "id": "lab09_sw",
     "type": "ui-switch",
     "z": "lab09_tab",
     "name": "LED",
     "label": "LED",
-    "group": "ws_grp_ctrl",
-    "order": 2,
+    "group": "lab09_grp",
+    "order": 1,
     "width": 0,
     "height": 0,
     "passthru": false,
-    "decouple": true,
+    "decouple": false,
     "topic": "topic",
     "topicType": "msg",
     "style": "",
@@ -301,79 +305,23 @@ Saved next to the sketch: [`firmware/lab09_http_led_poll/nodered-flow.json`](htt
     "offvalueType": "str",
     "officon": "",
     "offcolor": "",
-    "x": 350,
-    "y": 200,
-    "wires": [
-      [
-        "lab09_ws_h_ledcmd"
-      ]
-    ]
-  },
-  {
-    "id": "lab09_ws_h_resp",
-    "type": "http response",
-    "z": "lab09_tab",
-    "name": "reply",
-    "statusCode": "",
-    "headers": {},
-    "x": 870,
-    "y": 40,
-    "wires": []
-  },
-  {
-    "id": "lab09_ws_h_get_led",
-    "type": "http in",
-    "z": "lab09_tab",
-    "name": "GET /api/led",
-    "url": "/api/led",
-    "method": "get",
-    "upload": false,
-    "skipBodyParsing": false,
-    "swaggerDoc": "",
     "x": 130,
-    "y": 40,
+    "y": 100,
     "wires": [
       [
-        "lab09_ws_h_led"
+        "lab09_save"
       ]
     ]
   },
   {
-    "id": "lab09_ws_h_led",
-    "type": "function",
-    "z": "lab09_tab",
-    "name": "wanted LED",
-    "func": "// the ESP32 polls this: Node-RED cannot call the board, it sits behind the router\nmsg.payload = flow.get(\"led_cmd\") || \"OFF\";\nmsg.headers = { \"Content-Type\": \"text/plain\", \"Cache-Control\": \"no-store\" };\n// the switch shows what the board has just fetched: watch it lag behind your click\nreturn [msg, { payload: msg.payload }];",
-    "outputs": 2,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "outputLabels": [
-      "HTTP reply",
-      "what the board got"
-    ],
-    "x": 360,
-    "y": 40,
-    "wires": [
-      [
-        "lab09_ws_h_resp"
-      ],
-      [
-        "lab09_ws_sw_led"
-      ]
-    ]
-  },
-  {
-    "id": "lab09_ws_h_ledcmd",
+    "id": "lab09_save",
     "type": "change",
     "z": "lab09_tab",
-    "name": "remember wanted LED",
+    "name": "remember in flow.led",
     "rules": [
       {
         "t": "set",
-        "p": "led_cmd",
+        "p": "led",
         "pt": "flow",
         "to": "payload",
         "tot": "msg"
@@ -384,28 +332,67 @@ Saved next to the sketch: [`firmware/lab09_http_led_poll/nodered-flow.json`](htt
     "from": "",
     "to": "",
     "reg": false,
-    "x": 790,
-    "y": 250,
+    "x": 340,
+    "y": 100,
     "wires": [
       []
     ]
   },
   {
-    "id": "lab09_ws_hc2",
-    "type": "comment",
+    "id": "lab09_in",
+    "type": "http in",
     "z": "lab09_tab",
-    "name": "The LED switch below feeds HTTP, WebSocket and MQTT",
-    "info": "Clicking the dashboard switch stores ON/OFF in flow.led_cmd (GET /api/led, Lab 9), sends it down the WebSocket (Lab 10) and publishes it to led/set (Labs 12, 13).",
-    "x": 240,
-    "y": 120,
+    "name": "GET /api/led",
+    "url": "/api/led",
+    "method": "get",
+    "upload": false,
+    "skipBodyParsing": false,
+    "swaggerDoc": "",
+    "x": 130,
+    "y": 180,
+    "wires": [
+      [
+        "lab09_read"
+      ]
+    ]
+  },
+  {
+    "id": "lab09_read",
+    "type": "function",
+    "z": "lab09_tab",
+    "name": "answer ON or OFF",
+    "func": "// What the switch last said, or OFF if nobody touched it yet\nmsg.payload = flow.get('led') || 'OFF';\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 340,
+    "y": 180,
+    "wires": [
+      [
+        "lab09_resp"
+      ]
+    ]
+  },
+  {
+    "id": "lab09_resp",
+    "type": "http response",
+    "z": "lab09_tab",
+    "name": "reply",
+    "statusCode": "",
+    "headers": {},
+    "x": 540,
+    "y": 180,
     "wires": []
   },
   {
-    "id": "ws_grp_ctrl",
+    "id": "lab09_grp",
     "type": "ui-group",
-    "name": "Control",
+    "name": "Lab 9: LED by polling",
     "page": "ws_ui_page",
-    "width": "3",
+    "width": "6",
     "height": "1",
     "order": 2,
     "showTitle": true,
@@ -429,6 +416,25 @@ Saved next to the sketch: [`firmware/lab09_http_led_poll/nodered-flow.json`](htt
     "headerContent": "page",
     "navigationStyle": "default",
     "titleBarStyle": "default"
+  },
+  {
+    "id": "ws_ui_theme",
+    "type": "ui-theme",
+    "name": "Workshop",
+    "colors": {
+      "surface": "#0f766e",
+      "primary": "#0f766e",
+      "bgPage": "#f1f5f9",
+      "groupBg": "#ffffff",
+      "groupOutline": "#e2e8f0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
   },
   {
     "id": "ws_ui_page",
@@ -465,25 +471,6 @@ Saved next to the sketch: [`firmware/lab09_http_led_poll/nodered-flow.json`](htt
     "className": "",
     "visible": "true",
     "disabled": "false"
-  },
-  {
-    "id": "ws_ui_theme",
-    "type": "ui-theme",
-    "name": "Workshop",
-    "colors": {
-      "surface": "#0f766e",
-      "primary": "#0f766e",
-      "bgPage": "#f1f5f9",
-      "groupBg": "#ffffff",
-      "groupOutline": "#e2e8f0"
-    },
-    "sizes": {
-      "density": "default",
-      "pagePadding": "12px",
-      "groupGap": "12px",
-      "groupBorderRadius": "8px",
-      "widgetGap": "12px"
-    }
   }
 ]
 ```

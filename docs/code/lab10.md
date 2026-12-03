@@ -298,7 +298,7 @@ Send the JSON as a text message on the open line (no new connection, no headers:
 
 ## The Node-RED side
 
-![Node-RED flow for Lab 10](img/nodered-lab10.png)
+<div class="flow-draw"></div>
 
 <!-- palette:start -->
 
@@ -306,78 +306,45 @@ Send the JSON as a text message on the open line (no new connection, no headers:
 
 | Package | Nodes used here | How to install | Tested version |
 |---|---|---|---|
-| Node-RED (built in) | `debug`, `comment`, `function`, `websocket in`, `websocket out` | Nothing to install | 4.1 |
-| @flowfuse/node-red-dashboard | `ui-chart`, `ui-gauge`, `ui-switch`, `ui-text` | ☰ → Manage palette → Install → search `@flowfuse/node-red-dashboard` | 1.38.0 |
+| Node-RED (built in) | `debug`, `comment`, `change`, `switch`, `websocket in`, `websocket out`, `json` | Nothing to install | 4.1 |
+| @flowfuse/node-red-dashboard | `ui-gauge`, `ui-switch` | ☰ → Manage palette → Install → search `@flowfuse/node-red-dashboard` | 1.38.0 |
 
 <!-- palette:end -->
 
-These nodes are on the **IoT Workshop** tab of the starter flow. Faded nodes belong to other labs.
+These nodes are on the tab **Lab 10: WebSocket** after you import the flow below.
 
 ### The message's journey
 
-**Up (readings):**
+1. The ESP32 opens one WebSocket to `/ws/esp32` and keeps it open. Every 5 s it sends `{"temperature":28.4,"humidity":61.0}`.
+2. **from ESP32** (websocket in) receives each message as text. **ON/OFF or readings?** (switch) sends readings to output 2.
+3. **text → object** (json) turns the text into an object; the two **change** nodes pick the numbers and the **gauges** move.
+4. You flip the **LED** switch: `ON` goes through **to ESP32** (websocket out) straight down the open line. The LED reacts at once.
+5. The ESP32 sends `ON` back as a confirmation. **ON/OFF or readings?** sends it to output 1, the **LED** switch, which now shows the real state.
 
-1. The ESP32 opens `wss://<your-app>.onrender.com/ws/esp32` and keeps it open. Every 5 s it sends `{"temperature":28.40,"humidity":61.00}`.
-2. **/ws/esp32** (websocket in) receives each message as text in `msg.payload`. A copy goes to the **WebSocket in** debug.
-3. **readings or LED echo** (function) decides what it is: JSON readings go out of output 1 to **split readings** (gauges and chart); `ON`/`OFF` go out of output 2 to the **LED** switch.
+### Node by node
 
-**Down (LED commands):**
-
-4. You flip the **LED** switch. It sends `ON` or `OFF` to **to ESP32** (websocket out).
-5. **to ESP32** sends it down the same open connection, instantly. The ESP32 switches its LED and sends the same word back.
-6. That echo comes in through steps 2 and 3, and the switch shows the board's real state.
-
-### The nodes
-
-| Node | Type (palette) | What it does | Key settings |
+| Node | Type | What it does | Settings |
 |---|---|---|---|
-| /ws/esp32 | websocket in | Receives messages from the ESP32 | *Listen on* path `/ws/esp32`, send/receive *payload* |
-| WebSocket in | debug | Shows each message in the Debug sidebar | Output `msg.payload` |
-| readings or LED echo | function | Readings or LED state? | 2 outputs: readings, LED the board reports |
-| split readings | function | One message per reading | 4 outputs: temperature, humidity, light, rssi |
-| Temperature, Humidity, Light, history, Wi-Fi RSSI (dBm) | ui-gauge, ui-chart, ui-text | The dashboard | Same as Lab 8 |
-| LED | ui-switch | The dashboard switch | ON = `ON`, OFF = `OFF` |
-| to ESP32 | websocket out | Sends to every ESP32 connected to `/ws/esp32` | Same listener: path `/ws/esp32` |
+| from ESP32 | websocket in | Receives everything the ESP32 sends | Listen on path `/ws/esp32` |
+| what arrived | debug | Shows each message in the Debug sidebar | Output `msg.payload` |
+| ON/OFF or readings? | switch | Sends each message one of two ways | Rule 1: matches `^(ON\|OFF)$` → output 1; rule 2: otherwise → output 2 |
+| text → object | json | Turns JSON text into an object | Action: always convert to an object |
+| temperature / humidity | change | Keep only one number each | Set `msg.payload` to `msg.payload.temperature` / `.humidity` |
+| Temperature / Humidity | ui-gauge | Gauges on the dashboard | 0 to 50 °C and 0 to 100 %, group *Lab 10: WebSocket* |
+| LED | ui-switch | The switch on the dashboard | Sends `ON` / `OFF`; **Decouple** on: it moves only when the ESP32 confirms |
+| to ESP32 | websocket out | Sends down the same open line | Path `/ws/esp32` (shared with *from ESP32*) |
 
-Both WebSocket nodes share one **websocket-listener** config node with the path `/ws/esp32`. That's what makes them two ends of the same connection: whatever the board sends arrives at *websocket in*, and whatever reaches *websocket out* goes to the board. On Render the path is served over `wss://` automatically.
+**The switch node `ON/OFF or readings?`.** Two kinds of message arrive on the same WebSocket. The first rule is a *regular expression*: `^(ON|OFF)$` means "the whole text is exactly ON or OFF". Those go to output 1 (the LED switch). Everything else (the readings) goes to output 2.
 
-### Function: `readings or LED echo`
+**The json node.** A WebSocket carries text. `"{\"temperature\":28.4…}"` is just characters until the json node turns it into an object, so the change nodes can find `temperature` inside it. (In Lab 8, http in did this for us.)
 
-```javascript
-const text = String(msg.payload);
-if (text === "ON" || text === "OFF") return [null, { payload: text }];
-let d;
-try { d = JSON.parse(text); } catch (e) { return null; }
-flow.set("last", { ...d, at: new Date().toISOString() });
-return [{ payload: d }, null];
-```
+**The two `change` nodes (`temperature`, `humidity`).** A change node edits the message. Each one has a single rule: **Set** `msg.payload` **to** `msg.payload.temperature` (or `msg.payload.humidity`). So the object `{temperature: 28.4, humidity: 61}` goes in, and just the number `28.4` (or `61`) comes out, which is exactly what a gauge wants.
 
-- `const text = String(msg.payload);` the message as text.
-- `if (text === "ON" || text === "OFF") return [null, { payload: text }];` the board is reporting its LED (the echo from its `sendTXT`): nothing on output 1, the word on output 2 to the switch.
-- `let d; try { d = JSON.parse(text); } catch (e) { return null; }` otherwise it should be JSON readings. If it isn't, `return null` drops the message (nothing on any output).
-- `flow.set("last", { ...d, at: new Date().toISOString() });` remember the latest reading with its time, exactly like Lab 8's *check + remember*, so the AI tab and `GET /api/sensors` see it too.
-- `return [{ payload: d }, null];` the reading object out of output 1 to *split readings*, nothing on output 2.
+**The gauges.** A gauge shows whatever number arrives in `msg.payload`. Temperature: 0 to 50 °C, colours change at 20, 32 and 40. Humidity: 0 to 100 %, colours change at 30 and 70.
 
-### Function: `split readings`
+**Why Decouple?** With Decouple on, clicking the switch sends `ON` but doesn't move it. It moves only when `ON` comes back from the ESP32. So if the board is unplugged, the switch doesn't pretend the LED is on.
 
-Shared by Labs 8, 10 and 11: whatever brought the reading in (HTTP, WebSocket or MQTT), it ends up here.
-
-```javascript
-const d = msg.payload;
-// one output per reading; null means the sensor failed (e.g. DHT not wired)
-const out = (v, topic) => (v === null || v === undefined) ? null : { payload: v, topic };
-return [
-    out(d.temperature, "Temperature"),
-    out(d.humidity, "Humidity"),
-    out(d.light, "Light"),
-    out(d.rssi, "RSSI")
-];
-```
-
-- `const d = msg.payload;` the reading object, e.g. `{temperature: 28.4, humidity: 61}`.
-- `const out = (v, topic) => ...` a tiny helper: if the value is missing (`null` or `undefined`) it returns `null`, otherwise a new message `{ payload: v, topic }`. The `topic` names the line on the chart.
-- `return [ ... ];` this node has **4 outputs** (set on its *Setup* tab). Returning an array sends element 0 out of output 1, element 1 out of output 2, and so on. A `null` element means "send nothing on that output", so a missing light reading simply doesn't move the Light gauge.
-- Output 1 (temperature) goes to the *Temperature* gauge and the *history* chart, output 2 (humidity) to the *Humidity* gauge and the chart, output 3 to *Light*, output 4 to the *Wi-Fi RSSI* text. Lab 8's sketch sends only temperature and humidity, so Light and RSSI stay empty.
+**No code.** switch, json and change nodes do all the sorting: no function node needed.
 
 ### Node-RED flow for just this lab
 
@@ -391,54 +358,162 @@ Saved next to the sketch: [`firmware/lab10_nodered_websocket/nodered-flow.json`]
     "type": "tab",
     "label": "Lab 10: WebSocket",
     "disabled": false,
-    "info": "One open WebSocket at /ws/esp32: readings come up, LED commands go down.",
+    "info": "One WebSocket at /ws/esp32: the ESP32 sends readings up, the switch sends ON/OFF down, and the ESP32 echoes ON/OFF back so the switch shows the real state.",
     "env": []
   },
   {
-    "id": "lab10_ws_fn_split",
-    "type": "function",
+    "id": "lab10_c1",
+    "type": "comment",
     "z": "lab10_tab",
-    "name": "split readings",
-    "func": "const d = msg.payload;\n// one output per reading; null means the sensor failed (e.g. DHT not wired)\nconst out = (v, topic) => (v === null || v === undefined) ? null : { payload: v, topic };\nreturn [\n    out(d.temperature, \"Temperature\"),\n    out(d.humidity, \"Humidity\"),\n    out(d.light, \"Light\"),\n    out(d.rssi, \"RSSI\")\n];",
-    "outputs": 4,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "outputLabels": [
-      "temperature",
-      "humidity",
-      "light",
-      "rssi"
-    ],
-    "x": 370,
-    "y": 240,
+    "name": "Lab 10) one open line: readings up, LED commands down",
+    "info": "Two kinds of message arrive on the same WebSocket: JSON readings, and the ESP32's ON/OFF echo. The switch node sends each kind its own way.",
+    "x": 250,
+    "y": 40
+  },
+  {
+    "id": "lab10_in",
+    "type": "websocket in",
+    "z": "lab10_tab",
+    "name": "from ESP32",
+    "server": "ws_wsl",
+    "client": "",
+    "x": 120,
+    "y": 120,
     "wires": [
       [
-        "lab10_ws_g_temp",
-        "lab10_ws_chart"
-      ],
-      [
-        "lab10_ws_g_hum",
-        "lab10_ws_chart"
-      ],
-      [
-        "lab10_ws_g_light"
-      ],
-      [
-        "lab10_ws_t_rssi"
+        "lab10_dbg",
+        "lab10_which"
       ]
     ]
   },
   {
-    "id": "lab10_ws_g_temp",
+    "id": "lab10_dbg",
+    "type": "debug",
+    "z": "lab10_tab",
+    "name": "what arrived",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 330,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "lab10_which",
+    "type": "switch",
+    "z": "lab10_tab",
+    "name": "ON/OFF or readings?",
+    "property": "payload",
+    "propertyType": "msg",
+    "rules": [
+      {
+        "t": "regex",
+        "v": "^(ON|OFF)$",
+        "vt": "str",
+        "case": false
+      },
+      {
+        "t": "else"
+      }
+    ],
+    "checkall": "false",
+    "repair": false,
+    "outputs": 2,
+    "x": 330,
+    "y": 140,
+    "wires": [
+      [
+        "lab10_sw"
+      ],
+      [
+        "lab10_json"
+      ]
+    ]
+  },
+  {
+    "id": "lab10_json",
+    "type": "json",
+    "z": "lab10_tab",
+    "name": "text → object",
+    "property": "payload",
+    "action": "obj",
+    "pretty": false,
+    "x": 510,
+    "y": 180,
+    "wires": [
+      [
+        "lab10_pick_t",
+        "lab10_pick_h"
+      ]
+    ]
+  },
+  {
+    "id": "lab10_pick_t",
+    "type": "change",
+    "z": "lab10_tab",
+    "name": "temperature",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.temperature",
+        "tot": "msg"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 690,
+    "y": 180,
+    "wires": [
+      [
+        "lab10_g_t"
+      ]
+    ]
+  },
+  {
+    "id": "lab10_pick_h",
+    "type": "change",
+    "z": "lab10_tab",
+    "name": "humidity",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.humidity",
+        "tot": "msg"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 690,
+    "y": 240,
+    "wires": [
+      [
+        "lab10_g_h"
+      ]
+    ]
+  },
+  {
+    "id": "lab10_g_t",
     "type": "ui-gauge",
     "z": "lab10_tab",
     "name": "Temperature",
-    "group": "ws_grp_live",
+    "group": "lab10_grp",
     "order": 1,
-    "width": 2,
+    "width": 3,
     "height": 3,
     "gtype": "gauge-half",
     "gstyle": "needle",
@@ -473,18 +548,18 @@ Saved next to the sketch: [`firmware/lab10_nodered_websocket/nodered-flow.json`]
     "styleRounded": true,
     "styleGlow": false,
     "className": "",
-    "x": 620,
+    "x": 910,
     "y": 180,
     "wires": []
   },
   {
-    "id": "lab10_ws_g_hum",
+    "id": "lab10_g_h",
     "type": "ui-gauge",
     "z": "lab10_tab",
     "name": "Humidity",
-    "group": "ws_grp_live",
+    "group": "lab10_grp",
     "order": 2,
-    "width": 2,
+    "width": 3,
     "height": 3,
     "gtype": "gauge-half",
     "gstyle": "needle",
@@ -515,144 +590,18 @@ Saved next to the sketch: [`firmware/lab10_nodered_websocket/nodered-flow.json`]
     "styleRounded": true,
     "styleGlow": false,
     "className": "",
-    "x": 620,
-    "y": 220,
+    "x": 910,
+    "y": 240,
     "wires": []
   },
   {
-    "id": "lab10_ws_g_light",
-    "type": "ui-gauge",
-    "z": "lab10_tab",
-    "name": "Light",
-    "group": "ws_grp_live",
-    "order": 3,
-    "width": 2,
-    "height": 3,
-    "gtype": "gauge-34",
-    "gstyle": "needle",
-    "title": "Light",
-    "units": "%",
-    "icon": "",
-    "prefix": "",
-    "suffix": "",
-    "segments": [
-      {
-        "from": "0",
-        "color": "#334155"
-      },
-      {
-        "from": "30",
-        "color": "#a3a3a3"
-      },
-      {
-        "from": "70",
-        "color": "#facc15"
-      }
-    ],
-    "min": 0,
-    "max": 100,
-    "sizeThickness": 16,
-    "sizeGap": 4,
-    "sizeKeyThickness": 8,
-    "styleRounded": true,
-    "styleGlow": false,
-    "className": "",
-    "x": 610,
-    "y": 260,
-    "wires": []
-  },
-  {
-    "id": "lab10_ws_chart",
-    "type": "ui-chart",
-    "z": "lab10_tab",
-    "group": "ws_grp_hist",
-    "name": "history",
-    "label": "Temperature & humidity",
-    "order": 1,
-    "chartType": "line",
-    "category": "topic",
-    "categoryType": "msg",
-    "xAxisLabel": "",
-    "xAxisProperty": "",
-    "xAxisPropertyType": "timestamp",
-    "xAxisType": "time",
-    "xAxisFormat": "",
-    "xAxisFormatType": "auto",
-    "xmin": "",
-    "xmax": "",
-    "yAxisLabel": "",
-    "yAxisProperty": "payload",
-    "yAxisPropertyType": "msg",
-    "ymin": "",
-    "ymax": "",
-    "bins": 10,
-    "action": "append",
-    "stackSeries": false,
-    "pointShape": "circle",
-    "pointRadius": 3,
-    "showLegend": true,
-    "removeOlder": 1,
-    "removeOlderUnit": "3600",
-    "removeOlderPoints": "",
-    "colors": [
-      "#ef4444",
-      "#3b82f6",
-      "#22c55e",
-      "#f59e0b",
-      "#a855f7",
-      "#14b8a6",
-      "#ec4899",
-      "#64748b",
-      "#0ea5e9"
-    ],
-    "textColor": [
-      "#666666"
-    ],
-    "textColorDefault": true,
-    "gridColor": [
-      "#e5e5e5"
-    ],
-    "gridColorDefault": true,
-    "width": 9,
-    "height": 5,
-    "className": "",
-    "interpolation": "linear",
-    "x": 610,
-    "y": 300,
-    "wires": [
-      []
-    ]
-  },
-  {
-    "id": "lab10_ws_t_rssi",
-    "type": "ui-text",
-    "z": "lab10_tab",
-    "group": "ws_grp_ctrl",
-    "order": 3,
-    "width": 0,
-    "height": 0,
-    "name": "Wi-Fi RSSI (dBm)",
-    "label": "Wi-Fi RSSI (dBm)",
-    "format": "{{msg.payload}}",
-    "layout": "row-spread",
-    "style": false,
-    "font": "",
-    "fontSize": 16,
-    "color": "#334155",
-    "wrapText": false,
-    "className": "",
-    "x": 620,
-    "y": 340,
-    "wires": []
-  },
-  {
-    "id": "lab10_ws_sw_led",
+    "id": "lab10_sw",
     "type": "ui-switch",
     "z": "lab10_tab",
     "name": "LED",
     "label": "LED",
-    "group": "ws_grp_ctrl",
-    "order": 2,
+    "group": "lab10_grp",
+    "order": 3,
     "width": 0,
     "height": 0,
     "passthru": false,
@@ -671,115 +620,31 @@ Saved next to the sketch: [`firmware/lab10_nodered_websocket/nodered-flow.json`]
     "offvalueType": "str",
     "officon": "",
     "offcolor": "",
-    "x": 350,
-    "y": 420,
-    "wires": [
-      [
-        "lab10_ws_w_out"
-      ]
-    ]
-  },
-  {
-    "id": "lab10_ws_wc1",
-    "type": "comment",
-    "z": "lab10_tab",
-    "name": "Lab 10) WebSocket: wss://<app>/ws/esp32",
-    "info": "The ESP32 (lab10_nodered_websocket) keeps one WebSocket open. It sends sensor JSON every 5 s and gets ON/OFF the moment you flip the switch. It echoes ON/OFF back, which moves the (decoupled) switch.",
-    "x": 220,
-    "y": 40,
-    "wires": []
-  },
-  {
-    "id": "lab10_ws_w_in",
-    "type": "websocket in",
-    "z": "lab10_tab",
-    "name": "/ws/esp32",
-    "server": "ws_wsl",
-    "client": "",
-    "x": 130,
+    "x": 690,
     "y": 100,
     "wires": [
       [
-        "lab10_ws_w_parse",
-        "lab10_ws_w_dbg"
+        "lab10_out"
       ]
     ]
   },
   {
-    "id": "lab10_ws_w_parse",
-    "type": "function",
-    "z": "lab10_tab",
-    "name": "readings or LED echo",
-    "func": "const text = String(msg.payload);\nif (text === \"ON\" || text === \"OFF\") return [null, { payload: text }];\nlet d;\ntry { d = JSON.parse(text); } catch (e) { return null; }\nflow.set(\"last\", { ...d, at: new Date().toISOString() });\nreturn [{ payload: d }, null];",
-    "outputs": 2,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "outputLabels": [
-      "readings",
-      "LED the board reports"
-    ],
-    "x": 360,
-    "y": 100,
-    "wires": [
-      [
-        "lab10_ws_fn_split"
-      ],
-      [
-        "lab10_ws_sw_led"
-      ]
-    ]
-  },
-  {
-    "id": "lab10_ws_w_dbg",
-    "type": "debug",
-    "z": "lab10_tab",
-    "name": "WebSocket in",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "payload",
-    "targetType": "msg",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 350,
-    "y": 60,
-    "wires": []
-  },
-  {
-    "id": "lab10_ws_w_out",
+    "id": "lab10_out",
     "type": "websocket out",
     "z": "lab10_tab",
     "name": "to ESP32",
     "server": "ws_wsl",
     "client": "",
-    "x": 760,
-    "y": 420,
+    "x": 900,
+    "y": 100,
     "wires": []
   },
   {
-    "id": "ws_grp_ctrl",
+    "id": "lab10_grp",
     "type": "ui-group",
-    "name": "Control",
+    "name": "Lab 10: WebSocket",
     "page": "ws_ui_page",
-    "width": "3",
-    "height": "1",
-    "order": 2,
-    "showTitle": true,
-    "className": "",
-    "visible": "true",
-    "disabled": "false",
-    "groupType": "default"
-  },
-  {
-    "id": "ws_grp_hist",
-    "type": "ui-group",
-    "name": "History (last hour)",
-    "page": "ws_ui_page",
-    "width": "9",
+    "width": "6",
     "height": "1",
     "order": 3,
     "showTitle": true,
@@ -789,18 +654,10 @@ Saved next to the sketch: [`firmware/lab10_nodered_websocket/nodered-flow.json`]
     "groupType": "default"
   },
   {
-    "id": "ws_grp_live",
-    "type": "ui-group",
-    "name": "Live sensors",
-    "page": "ws_ui_page",
-    "width": "6",
-    "height": "1",
-    "order": 1,
-    "showTitle": true,
-    "className": "",
-    "visible": "true",
-    "disabled": "false",
-    "groupType": "default"
+    "id": "ws_wsl",
+    "type": "websocket-listener",
+    "path": "/ws/esp32",
+    "wholemsg": "false"
   },
   {
     "id": "ws_ui_base",
@@ -817,6 +674,25 @@ Saved next to the sketch: [`firmware/lab10_nodered_websocket/nodered-flow.json`]
     "headerContent": "page",
     "navigationStyle": "default",
     "titleBarStyle": "default"
+  },
+  {
+    "id": "ws_ui_theme",
+    "type": "ui-theme",
+    "name": "Workshop",
+    "colors": {
+      "surface": "#0f766e",
+      "primary": "#0f766e",
+      "bgPage": "#f1f5f9",
+      "groupBg": "#ffffff",
+      "groupOutline": "#e2e8f0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
   },
   {
     "id": "ws_ui_page",
@@ -853,31 +729,6 @@ Saved next to the sketch: [`firmware/lab10_nodered_websocket/nodered-flow.json`]
     "className": "",
     "visible": "true",
     "disabled": "false"
-  },
-  {
-    "id": "ws_ui_theme",
-    "type": "ui-theme",
-    "name": "Workshop",
-    "colors": {
-      "surface": "#0f766e",
-      "primary": "#0f766e",
-      "bgPage": "#f1f5f9",
-      "groupBg": "#ffffff",
-      "groupOutline": "#e2e8f0"
-    },
-    "sizes": {
-      "density": "default",
-      "pagePadding": "12px",
-      "groupGap": "12px",
-      "groupBorderRadius": "8px",
-      "widgetGap": "12px"
-    }
-  },
-  {
-    "id": "ws_wsl",
-    "type": "websocket-listener",
-    "path": "/ws/esp32",
-    "wholemsg": "false"
   }
 ]
 ```

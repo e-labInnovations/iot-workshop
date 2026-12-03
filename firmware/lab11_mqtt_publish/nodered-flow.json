@@ -4,21 +4,20 @@
     "type": "tab",
     "label": "Lab 11: MQTT publish",
     "disabled": false,
-    "info": "Subscribes to ws/g01/sensors on broker.emqx.io. Change g01 to your group.",
+    "info": "Subscribes to ws/g01/sensors on broker.emqx.io and shows temperature and humidity. Change g01 to your group.",
     "env": []
   },
   {
-    "id": "lab11_ws_c1",
+    "id": "lab11_c1",
     "type": "comment",
     "z": "lab11_tab",
-    "name": "Stage 2 + 3) MQTT sensors: ESP32 -> broker -> here",
-    "info": "Subscribes to ws/g01/sensors (JSON). The function splits it into one message per reading, with msg.topic as the series name for the chart. Stage 1 (HTTP) feeds the same function, so the dashboard works in every stage.",
-    "x": 230,
-    "y": 40,
-    "wires": []
+    "name": "Lab 11) subscribe to ws/g01/sensors (change g01 to your group)",
+    "info": "The mqtt in node is set to parse JSON, so msg.payload is already {temperature, humidity}.",
+    "x": 260,
+    "y": 40
   },
   {
-    "id": "lab11_ws_in_sensors",
+    "id": "lab11_in",
     "type": "mqtt in",
     "z": "lab11_tab",
     "name": "sensors",
@@ -31,19 +30,20 @@
     "rh": 0,
     "inputs": 0,
     "x": 130,
-    "y": 100,
+    "y": 120,
     "wires": [
       [
-        "lab11_ws_fn_split",
-        "lab11_ws_dbg_sensors"
+        "lab11_dbg",
+        "lab11_pick_t",
+        "lab11_pick_h"
       ]
     ]
   },
   {
-    "id": "lab11_ws_dbg_sensors",
+    "id": "lab11_dbg",
     "type": "debug",
     "z": "lab11_tab",
-    "name": "raw sensor JSON",
+    "name": "what arrived",
     "active": true,
     "tosidebar": true,
     "console": false,
@@ -52,55 +52,72 @@
     "targetType": "msg",
     "statusVal": "",
     "statusType": "auto",
-    "x": 380,
+    "x": 360,
     "y": 60,
     "wires": []
   },
   {
-    "id": "lab11_ws_fn_split",
-    "type": "function",
+    "id": "lab11_pick_t",
+    "type": "change",
     "z": "lab11_tab",
-    "name": "split readings",
-    "func": "const d = msg.payload;\n// one output per reading; null means the sensor failed (e.g. DHT not wired)\nconst out = (v, topic) => (v === null || v === undefined) ? null : { payload: v, topic };\nreturn [\n    out(d.temperature, \"Temperature\"),\n    out(d.humidity, \"Humidity\"),\n    out(d.light, \"Light\"),\n    out(d.rssi, \"RSSI\")\n];",
-    "outputs": 4,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "outputLabels": [
-      "temperature",
-      "humidity",
-      "light",
-      "rssi"
+    "name": "temperature",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.temperature",
+        "tot": "msg"
+      }
     ],
-    "x": 370,
-    "y": 140,
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 360,
+    "y": 120,
     "wires": [
       [
-        "lab11_ws_g_temp",
-        "lab11_ws_chart"
-      ],
-      [
-        "lab11_ws_g_hum",
-        "lab11_ws_chart"
-      ],
-      [
-        "lab11_ws_g_light"
-      ],
-      [
-        "lab11_ws_t_rssi"
+        "lab11_g_t"
       ]
     ]
   },
   {
-    "id": "lab11_ws_g_temp",
+    "id": "lab11_pick_h",
+    "type": "change",
+    "z": "lab11_tab",
+    "name": "humidity",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.humidity",
+        "tot": "msg"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 360,
+    "y": 180,
+    "wires": [
+      [
+        "lab11_g_h"
+      ]
+    ]
+  },
+  {
+    "id": "lab11_g_t",
     "type": "ui-gauge",
     "z": "lab11_tab",
     "name": "Temperature",
-    "group": "ws_grp_live",
+    "group": "lab11_grp",
     "order": 1,
-    "width": 2,
+    "width": 3,
     "height": 3,
     "gtype": "gauge-half",
     "gstyle": "needle",
@@ -135,18 +152,18 @@
     "styleRounded": true,
     "styleGlow": false,
     "className": "",
-    "x": 620,
-    "y": 80,
+    "x": 580,
+    "y": 120,
     "wires": []
   },
   {
-    "id": "lab11_ws_g_hum",
+    "id": "lab11_g_h",
     "type": "ui-gauge",
     "z": "lab11_tab",
     "name": "Humidity",
-    "group": "ws_grp_live",
+    "group": "lab11_grp",
     "order": 2,
-    "width": 2,
+    "width": 3,
     "height": 3,
     "gtype": "gauge-half",
     "gstyle": "needle",
@@ -177,178 +194,23 @@
     "styleRounded": true,
     "styleGlow": false,
     "className": "",
-    "x": 620,
-    "y": 120,
+    "x": 580,
+    "y": 180,
     "wires": []
   },
   {
-    "id": "lab11_ws_g_light",
-    "type": "ui-gauge",
-    "z": "lab11_tab",
-    "name": "Light",
-    "group": "ws_grp_live",
-    "order": 3,
-    "width": 2,
-    "height": 3,
-    "gtype": "gauge-34",
-    "gstyle": "needle",
-    "title": "Light",
-    "units": "%",
-    "icon": "",
-    "prefix": "",
-    "suffix": "",
-    "segments": [
-      {
-        "from": "0",
-        "color": "#334155"
-      },
-      {
-        "from": "30",
-        "color": "#a3a3a3"
-      },
-      {
-        "from": "70",
-        "color": "#facc15"
-      }
-    ],
-    "min": 0,
-    "max": 100,
-    "sizeThickness": 16,
-    "sizeGap": 4,
-    "sizeKeyThickness": 8,
-    "styleRounded": true,
-    "styleGlow": false,
+    "id": "lab11_grp",
+    "type": "ui-group",
+    "name": "Lab 11: readings over MQTT",
+    "page": "ws_ui_page",
+    "width": "6",
+    "height": "1",
+    "order": 4,
+    "showTitle": true,
     "className": "",
-    "x": 610,
-    "y": 160,
-    "wires": []
-  },
-  {
-    "id": "lab11_ws_chart",
-    "type": "ui-chart",
-    "z": "lab11_tab",
-    "group": "ws_grp_hist",
-    "name": "history",
-    "label": "Temperature & humidity",
-    "order": 1,
-    "chartType": "line",
-    "category": "topic",
-    "categoryType": "msg",
-    "xAxisLabel": "",
-    "xAxisProperty": "",
-    "xAxisPropertyType": "timestamp",
-    "xAxisType": "time",
-    "xAxisFormat": "",
-    "xAxisFormatType": "auto",
-    "xmin": "",
-    "xmax": "",
-    "yAxisLabel": "",
-    "yAxisProperty": "payload",
-    "yAxisPropertyType": "msg",
-    "ymin": "",
-    "ymax": "",
-    "bins": 10,
-    "action": "append",
-    "stackSeries": false,
-    "pointShape": "circle",
-    "pointRadius": 3,
-    "showLegend": true,
-    "removeOlder": 1,
-    "removeOlderUnit": "3600",
-    "removeOlderPoints": "",
-    "colors": [
-      "#ef4444",
-      "#3b82f6",
-      "#22c55e",
-      "#f59e0b",
-      "#a855f7",
-      "#14b8a6",
-      "#ec4899",
-      "#64748b",
-      "#0ea5e9"
-    ],
-    "textColor": [
-      "#666666"
-    ],
-    "textColorDefault": true,
-    "gridColor": [
-      "#e5e5e5"
-    ],
-    "gridColorDefault": true,
-    "width": 9,
-    "height": 5,
-    "className": "",
-    "interpolation": "linear",
-    "x": 610,
-    "y": 200,
-    "wires": [
-      []
-    ]
-  },
-  {
-    "id": "lab11_ws_in_status",
-    "type": "mqtt in",
-    "z": "lab11_tab",
-    "name": "status",
-    "topic": "ws/g01/status",
-    "qos": "1",
-    "datatype": "utf8",
-    "broker": "ws_broker",
-    "nl": false,
-    "rap": true,
-    "rh": 0,
-    "inputs": 0,
-    "x": 130,
-    "y": 320,
-    "wires": [
-      [
-        "lab11_ws_t_status"
-      ]
-    ]
-  },
-  {
-    "id": "lab11_ws_t_status",
-    "type": "ui-text",
-    "z": "lab11_tab",
-    "group": "ws_grp_ctrl",
-    "order": 1,
-    "width": 0,
-    "height": 0,
-    "name": "Device",
-    "label": "Device",
-    "format": "{{msg.payload}}",
-    "layout": "row-spread",
-    "style": false,
-    "font": "",
-    "fontSize": 16,
-    "color": "#334155",
-    "wrapText": false,
-    "className": "",
-    "x": 360,
-    "y": 320,
-    "wires": []
-  },
-  {
-    "id": "lab11_ws_t_rssi",
-    "type": "ui-text",
-    "z": "lab11_tab",
-    "group": "ws_grp_ctrl",
-    "order": 3,
-    "width": 0,
-    "height": 0,
-    "name": "Wi-Fi RSSI (dBm)",
-    "label": "Wi-Fi RSSI (dBm)",
-    "format": "{{msg.payload}}",
-    "layout": "row-spread",
-    "style": false,
-    "font": "",
-    "fontSize": 16,
-    "color": "#334155",
-    "wrapText": false,
-    "className": "",
-    "x": 620,
-    "y": 240,
-    "wires": []
+    "visible": "true",
+    "disabled": "false",
+    "groupType": "default"
   },
   {
     "id": "ws_broker",
@@ -383,48 +245,6 @@
     "sessionExpiry": ""
   },
   {
-    "id": "ws_grp_ctrl",
-    "type": "ui-group",
-    "name": "Control",
-    "page": "ws_ui_page",
-    "width": "3",
-    "height": "1",
-    "order": 2,
-    "showTitle": true,
-    "className": "",
-    "visible": "true",
-    "disabled": "false",
-    "groupType": "default"
-  },
-  {
-    "id": "ws_grp_hist",
-    "type": "ui-group",
-    "name": "History (last hour)",
-    "page": "ws_ui_page",
-    "width": "9",
-    "height": "1",
-    "order": 3,
-    "showTitle": true,
-    "className": "",
-    "visible": "true",
-    "disabled": "false",
-    "groupType": "default"
-  },
-  {
-    "id": "ws_grp_live",
-    "type": "ui-group",
-    "name": "Live sensors",
-    "page": "ws_ui_page",
-    "width": "6",
-    "height": "1",
-    "order": 1,
-    "showTitle": true,
-    "className": "",
-    "visible": "true",
-    "disabled": "false",
-    "groupType": "default"
-  },
-  {
     "id": "ws_ui_base",
     "type": "ui-base",
     "name": "IoT Workshop",
@@ -439,6 +259,25 @@
     "headerContent": "page",
     "navigationStyle": "default",
     "titleBarStyle": "default"
+  },
+  {
+    "id": "ws_ui_theme",
+    "type": "ui-theme",
+    "name": "Workshop",
+    "colors": {
+      "surface": "#0f766e",
+      "primary": "#0f766e",
+      "bgPage": "#f1f5f9",
+      "groupBg": "#ffffff",
+      "groupOutline": "#e2e8f0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
   },
   {
     "id": "ws_ui_page",
@@ -475,24 +314,5 @@
     "className": "",
     "visible": "true",
     "disabled": "false"
-  },
-  {
-    "id": "ws_ui_theme",
-    "type": "ui-theme",
-    "name": "Workshop",
-    "colors": {
-      "surface": "#0f766e",
-      "primary": "#0f766e",
-      "bgPage": "#f1f5f9",
-      "groupBg": "#ffffff",
-      "groupOutline": "#e2e8f0"
-    },
-    "sizes": {
-      "density": "default",
-      "pagePadding": "12px",
-      "groupGap": "12px",
-      "groupBorderRadius": "8px",
-      "widgetGap": "12px"
-    }
   }
 ]

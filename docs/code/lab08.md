@@ -279,7 +279,7 @@ Waits 5 seconds before the next reading.
 
 ## The Node-RED side
 
-![Node-RED flow for Lab 8](img/nodered-lab08.png)
+<div class="flow-draw"></div>
 
 <!-- palette:start -->
 
@@ -287,91 +287,43 @@ Waits 5 seconds before the next reading.
 
 | Package | Nodes used here | How to install | Tested version |
 |---|---|---|---|
-| Node-RED (built in) | `debug`, `comment`, `function`, `trigger`, `http in`, `http response` | Nothing to install | 4.1 |
-| @flowfuse/node-red-dashboard | `ui-chart`, `ui-gauge`, `ui-switch`, `ui-text` | ☰ → Manage palette → Install → search `@flowfuse/node-red-dashboard` | 1.38.0 |
+| Node-RED (built in) | `debug`, `comment`, `change`, `http in`, `http response` | Nothing to install | 4.1 |
+| @flowfuse/node-red-dashboard | `ui-gauge` | ☰ → Manage palette → Install → search `@flowfuse/node-red-dashboard` | 1.38.0 |
 
 <!-- palette:end -->
 
-These nodes are on the **IoT Workshop** tab of the starter flow. Faded nodes belong to other labs.
+These nodes are on the tab **Lab 8: HTTP POST** after you import the flow below.
 
 ### The message's journey
 
-1. The ESP32 sends `POST /api/sensors` with the body `{"temperature":28.40,"humidity":61.00}`.
-2. **POST /api/sensors** (http in) receives it. Because the request says `Content-Type: application/json`, Node-RED turns the body into an object in `msg.payload`.
-3. **check + remember** (function) checks it's JSON, saves it as `flow.last`, and sends three things out of three outputs:
-   - the reading, to **split readings**, the **HTTP body** debug and the **online until 30 s of silence** trigger;
-   - the LED state the board reports (only if the body contains `led`; Lab 8's sketch doesn't send it), to the **LED** switch;
-   - the answer for the ESP32, to **reply**.
-4. **split readings** splits the reading into one message per value; the **Temperature** and **Humidity** gauges and the **history** chart update.
-5. **online until 30 s of silence** shows "online (HTTP)" in the **Device** text, and changes it to "offline" if no POST arrives for 30 s.
-6. **reply** (http response) sends `200` and `{"ok":true,"led":"OFF"}` back to the ESP32, which prints `HTTP 200`.
+1. Every 5 s the ESP32 sends `POST /api/sensors` with the body `{"temperature":28.4,"humidity":61.0}`.
+2. **POST /api/sensors** (http in) receives it. The ESP32 says the body is JSON, so `msg.payload` is already an object, not text.
+3. The message is copied to four places at once: the **debug** node, the two **change** nodes, and **reply OK**.
+4. Each change node keeps only one number, and its **gauge** on the dashboard moves.
+5. **reply OK** puts the text `OK` in the message and **200 OK** (http response) sends it back. The ESP32 prints `HTTP 200`.
 
-### The nodes
+### Node by node
 
-| Node | Type (palette) | What it does | Key settings |
+| Node | Type | What it does | Settings |
 |---|---|---|---|
-| POST /api/sensors | http in | Waits for HTTP requests from the ESP32 | Method `POST`, URL `/api/sensors` |
-| check + remember | function | Checks the JSON, remembers it, prepares the reply | 3 outputs: readings, LED the board reports, HTTP reply |
-| HTTP body | debug | Shows each reading in the Debug sidebar (🐞) | Output `msg.payload` |
-| online until 30 s of silence | trigger | Sends "online (HTTP)", then "offline: no POST for 30 s" after 30 s of silence | Duration 30 s, *extend delay if new message arrives* on |
-| split readings | function | One message per reading | 4 outputs: temperature, humidity, light, rssi |
-| Temperature, Humidity, Light | ui-gauge | Dashboard gauges | 0 to 50 °C; 0 to 100 %; 0 to 100 % |
-| history | ui-chart | Line chart of temperature and humidity | Line chart, series by `msg.topic` |
-| Wi-Fi RSSI (dBm), Device | ui-text | Text rows on the dashboard | |
-| LED | ui-switch | The dashboard switch (shows what the board reports) | ON = `ON`, OFF = `OFF` |
-| reply | http response | Sends the answer back to the waiting ESP32 | Status code from `msg.statusCode` |
+| POST /api/sensors | http in | Waits for the ESP32's request | Method `POST`, URL `/api/sensors` |
+| what arrived | debug | Shows each message in the Debug sidebar (the 🐞 tab) | Output `msg.payload` |
+| temperature | change | Keeps only the temperature | Set `msg.payload` to `msg.payload.temperature` |
+| humidity | change | Keeps only the humidity | Set `msg.payload` to `msg.payload.humidity` |
+| Temperature | ui-gauge | Half-circle gauge on the dashboard | 0 to 50 °C, group *Lab 8: readings over HTTP* |
+| Humidity | ui-gauge | Half-circle gauge on the dashboard | 0 to 100 %, same group |
+| reply OK | change | Prepares the answer | Set `msg.payload` to the text `OK` |
+| 200 OK | http response | Sends the answer back to the ESP32 | Status code empty = 200 |
 
-An **http in** node must always be followed, somewhere, by an **http response** node. Otherwise the ESP32 waits for an answer that never comes and times out.
+**One wire in, many wires out.** A node's output can connect to several nodes. Each one gets its own copy of the message, so the gauges and the reply don't disturb each other.
 
-### Function: `check + remember`
+**The two `change` nodes (`temperature`, `humidity`).** A change node edits the message. Each one has a single rule: **Set** `msg.payload` **to** `msg.payload.temperature` (or `msg.payload.humidity`). So the object `{temperature: 28.4, humidity: 61}` goes in, and just the number `28.4` (or `61`) comes out, which is exactly what a gauge wants.
 
-```javascript
-let d = msg.payload;
-if (typeof d === "string") { try { d = JSON.parse(d); } catch (e) { d = null; } }
-if (!d || typeof d !== "object") {
-    msg.statusCode = 400;
-    msg.payload = { ok: false, error: "send JSON with Content-Type: application/json" };
-    return [null, null, msg];
-}
-flow.set("last", { ...d, at: new Date().toISOString() });
-// reply on the same request: tell the ESP32 what the dashboard wants
-msg.statusCode = 200;
-const readings = { payload: d };
-const reported = (d.led === undefined) ? null : { payload: d.led ? "ON" : "OFF" };
-msg.payload = { ok: true, led: flow.get("led_cmd") || "OFF" };
-return [readings, reported, msg];
-```
+**The gauges.** A gauge shows whatever number arrives in `msg.payload`. Temperature: 0 to 50 °C, colours change at 20, 32 and 40. Humidity: 0 to 100 %, colours change at 30 and 70.
 
-- `let d = msg.payload;` the body the ESP32 sent. With `Content-Type: application/json` the http in node has already turned it into an object.
-- `if (typeof d === "string") { try { d = JSON.parse(d); } catch (e) { d = null; } }` if the header was missing, the body arrives as plain text: try to read it as JSON anyway, or give up (`null`).
-- `if (!d || typeof d !== "object") { ... }` not JSON: set `msg.statusCode = 400` ("bad request"), put an error message in the reply, and `return [null, null, msg];` send nothing on outputs 1 and 2, only the error reply on output 3.
-- `flow.set("last", { ...d, at: new Date().toISOString() });` saves the reading in **flow context** (memory shared by every node on this tab), plus the time it arrived. `GET /api/sensors` (last reading) and the AI tab read it back. `...d` copies all the fields of `d`.
-- `msg.statusCode = 200;` the reply will be "200 OK".
-- `const readings = { payload: d };` a new, separate message for the dashboard.
-- `const reported = (d.led === undefined) ? null : { payload: d.led ? "ON" : "OFF" };` if the board included an `led` field, turn it into "ON"/"OFF" for the switch; otherwise `null` (send nothing).
-- `msg.payload = { ok: true, led: flow.get("led_cmd") || "OFF" };` the answer to the ESP32: OK, and what the dashboard switch wants the LED to be (saved by Lab 9's *remember wanted LED*). `|| "OFF"` is the default before anyone touches the switch.
-- `return [readings, reported, msg];` three outputs, three messages. We reuse `msg` for the reply because it carries the hidden `msg.res` object that the **reply** node needs to answer the right request.
+**Why reply at all?** Every HTTP request must get an answer. Without the http response node the ESP32 would wait, then give up with an error. `reply OK` and `200 OK` close the conversation.
 
-### Function: `split readings`
-
-Shared by Labs 8, 10 and 11: whatever brought the reading in (HTTP, WebSocket or MQTT), it ends up here.
-
-```javascript
-const d = msg.payload;
-// one output per reading; null means the sensor failed (e.g. DHT not wired)
-const out = (v, topic) => (v === null || v === undefined) ? null : { payload: v, topic };
-return [
-    out(d.temperature, "Temperature"),
-    out(d.humidity, "Humidity"),
-    out(d.light, "Light"),
-    out(d.rssi, "RSSI")
-];
-```
-
-- `const d = msg.payload;` the reading object, e.g. `{temperature: 28.4, humidity: 61}`.
-- `const out = (v, topic) => ...` a tiny helper: if the value is missing (`null` or `undefined`) it returns `null`, otherwise a new message `{ payload: v, topic }`. The `topic` names the line on the chart.
-- `return [ ... ];` this node has **4 outputs** (set on its *Setup* tab). Returning an array sends element 0 out of output 1, element 1 out of output 2, and so on. A `null` element means "send nothing on that output", so a missing light reading simply doesn't move the Light gauge.
-- Output 1 (temperature) goes to the *Temperature* gauge and the *history* chart, output 2 (humidity) to the *Humidity* gauge and the chart, output 3 to *Light*, output 4 to the *Wi-Fi RSSI* text. Lab 8's sketch sends only temperature and humidity, so Light and RSSI stay empty.
+**No code.** This flow has no function node: http in, change, gauge and http response do everything.
 
 ### Node-RED flow for just this lab
 
@@ -385,54 +337,118 @@ Saved next to the sketch: [`firmware/lab08_http_post/nodered-flow.json`](https:/
     "type": "tab",
     "label": "Lab 8: HTTP POST",
     "disabled": false,
-    "info": "The ESP32 POSTs its readings to /api/sensors; the dashboard shows them.",
+    "info": "The ESP32 sends POST /api/sensors with {\"temperature\":..,\"humidity\":..} every 5 s. Node-RED shows both on gauges and answers OK.",
     "env": []
   },
   {
-    "id": "lab08_ws_fn_split",
-    "type": "function",
+    "id": "lab08_c1",
+    "type": "comment",
     "z": "lab08_tab",
-    "name": "split readings",
-    "func": "const d = msg.payload;\n// one output per reading; null means the sensor failed (e.g. DHT not wired)\nconst out = (v, topic) => (v === null || v === undefined) ? null : { payload: v, topic };\nreturn [\n    out(d.temperature, \"Temperature\"),\n    out(d.humidity, \"Humidity\"),\n    out(d.light, \"Light\"),\n    out(d.rssi, \"RSSI\")\n];",
-    "outputs": 4,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "outputLabels": [
-      "temperature",
-      "humidity",
-      "light",
-      "rssi"
-    ],
-    "x": 370,
-    "y": 340,
+    "name": "Lab 8) ESP32 POSTs {temperature, humidity} to /api/sensors",
+    "info": "The http in node receives the request. Because the ESP32 says Content-Type: application/json, msg.payload is already an object: {temperature: 28.4, humidity: 61}.",
+    "x": 250,
+    "y": 40
+  },
+  {
+    "id": "lab08_in",
+    "type": "http in",
+    "z": "lab08_tab",
+    "name": "POST /api/sensors",
+    "url": "/api/sensors",
+    "method": "post",
+    "upload": false,
+    "skipBodyParsing": false,
+    "swaggerDoc": "",
+    "x": 140,
+    "y": 120,
     "wires": [
       [
-        "lab08_ws_g_temp",
-        "lab08_ws_chart"
-      ],
-      [
-        "lab08_ws_g_hum",
-        "lab08_ws_chart"
-      ],
-      [
-        "lab08_ws_g_light"
-      ],
-      [
-        "lab08_ws_t_rssi"
+        "lab08_dbg",
+        "lab08_pick_t",
+        "lab08_pick_h",
+        "lab08_ok"
       ]
     ]
   },
   {
-    "id": "lab08_ws_g_temp",
+    "id": "lab08_dbg",
+    "type": "debug",
+    "z": "lab08_tab",
+    "name": "what arrived",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 400,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "lab08_pick_t",
+    "type": "change",
+    "z": "lab08_tab",
+    "name": "temperature",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.temperature",
+        "tot": "msg"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 400,
+    "y": 120,
+    "wires": [
+      [
+        "lab08_g_t"
+      ]
+    ]
+  },
+  {
+    "id": "lab08_pick_h",
+    "type": "change",
+    "z": "lab08_tab",
+    "name": "humidity",
+    "rules": [
+      {
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "payload.humidity",
+        "tot": "msg"
+      }
+    ],
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 400,
+    "y": 180,
+    "wires": [
+      [
+        "lab08_g_h"
+      ]
+    ]
+  },
+  {
+    "id": "lab08_g_t",
     "type": "ui-gauge",
     "z": "lab08_tab",
     "name": "Temperature",
-    "group": "ws_grp_live",
+    "group": "lab08_grp",
     "order": 1,
-    "width": 2,
+    "width": 3,
     "height": 3,
     "gtype": "gauge-half",
     "gstyle": "needle",
@@ -468,17 +484,17 @@ Saved next to the sketch: [`firmware/lab08_http_post/nodered-flow.json`](https:/
     "styleGlow": false,
     "className": "",
     "x": 620,
-    "y": 280,
+    "y": 120,
     "wires": []
   },
   {
-    "id": "lab08_ws_g_hum",
+    "id": "lab08_g_h",
     "type": "ui-gauge",
     "z": "lab08_tab",
     "name": "Humidity",
-    "group": "ws_grp_live",
+    "group": "lab08_grp",
     "order": 2,
-    "width": 2,
+    "width": 3,
     "height": 3,
     "gtype": "gauge-half",
     "gstyle": "needle",
@@ -510,335 +526,51 @@ Saved next to the sketch: [`firmware/lab08_http_post/nodered-flow.json`](https:/
     "styleGlow": false,
     "className": "",
     "x": 620,
-    "y": 320,
+    "y": 180,
     "wires": []
   },
   {
-    "id": "lab08_ws_g_light",
-    "type": "ui-gauge",
+    "id": "lab08_ok",
+    "type": "change",
     "z": "lab08_tab",
-    "name": "Light",
-    "group": "ws_grp_live",
-    "order": 3,
-    "width": 2,
-    "height": 3,
-    "gtype": "gauge-34",
-    "gstyle": "needle",
-    "title": "Light",
-    "units": "%",
-    "icon": "",
-    "prefix": "",
-    "suffix": "",
-    "segments": [
+    "name": "reply OK",
+    "rules": [
       {
-        "from": "0",
-        "color": "#334155"
-      },
-      {
-        "from": "30",
-        "color": "#a3a3a3"
-      },
-      {
-        "from": "70",
-        "color": "#facc15"
+        "t": "set",
+        "p": "payload",
+        "pt": "msg",
+        "to": "OK",
+        "tot": "str"
       }
     ],
-    "min": 0,
-    "max": 100,
-    "sizeThickness": 16,
-    "sizeGap": 4,
-    "sizeKeyThickness": 8,
-    "styleRounded": true,
-    "styleGlow": false,
-    "className": "",
-    "x": 610,
-    "y": 360,
-    "wires": []
-  },
-  {
-    "id": "lab08_ws_chart",
-    "type": "ui-chart",
-    "z": "lab08_tab",
-    "group": "ws_grp_hist",
-    "name": "history",
-    "label": "Temperature & humidity",
-    "order": 1,
-    "chartType": "line",
-    "category": "topic",
-    "categoryType": "msg",
-    "xAxisLabel": "",
-    "xAxisProperty": "",
-    "xAxisPropertyType": "timestamp",
-    "xAxisType": "time",
-    "xAxisFormat": "",
-    "xAxisFormatType": "auto",
-    "xmin": "",
-    "xmax": "",
-    "yAxisLabel": "",
-    "yAxisProperty": "payload",
-    "yAxisPropertyType": "msg",
-    "ymin": "",
-    "ymax": "",
-    "bins": 10,
-    "action": "append",
-    "stackSeries": false,
-    "pointShape": "circle",
-    "pointRadius": 3,
-    "showLegend": true,
-    "removeOlder": 1,
-    "removeOlderUnit": "3600",
-    "removeOlderPoints": "",
-    "colors": [
-      "#ef4444",
-      "#3b82f6",
-      "#22c55e",
-      "#f59e0b",
-      "#a855f7",
-      "#14b8a6",
-      "#ec4899",
-      "#64748b",
-      "#0ea5e9"
-    ],
-    "textColor": [
-      "#666666"
-    ],
-    "textColorDefault": true,
-    "gridColor": [
-      "#e5e5e5"
-    ],
-    "gridColorDefault": true,
-    "width": 9,
-    "height": 5,
-    "className": "",
-    "interpolation": "linear",
-    "x": 610,
-    "y": 400,
-    "wires": [
-      []
-    ]
-  },
-  {
-    "id": "lab08_ws_t_status",
-    "type": "ui-text",
-    "z": "lab08_tab",
-    "group": "ws_grp_ctrl",
-    "order": 1,
-    "width": 0,
-    "height": 0,
-    "name": "Device",
-    "label": "Device",
-    "format": "{{msg.payload}}",
-    "layout": "row-spread",
-    "style": false,
-    "font": "",
-    "fontSize": 16,
-    "color": "#334155",
-    "wrapText": false,
-    "className": "",
-    "x": 360,
-    "y": 520,
-    "wires": []
-  },
-  {
-    "id": "lab08_ws_t_rssi",
-    "type": "ui-text",
-    "z": "lab08_tab",
-    "group": "ws_grp_ctrl",
-    "order": 3,
-    "width": 0,
-    "height": 0,
-    "name": "Wi-Fi RSSI (dBm)",
-    "label": "Wi-Fi RSSI (dBm)",
-    "format": "{{msg.payload}}",
-    "layout": "row-spread",
-    "style": false,
-    "font": "",
-    "fontSize": 16,
-    "color": "#334155",
-    "wrapText": false,
-    "className": "",
-    "x": 620,
-    "y": 440,
-    "wires": []
-  },
-  {
-    "id": "lab08_ws_sw_led",
-    "type": "ui-switch",
-    "z": "lab08_tab",
-    "name": "LED",
-    "label": "LED",
-    "group": "ws_grp_ctrl",
-    "order": 2,
-    "width": 0,
-    "height": 0,
-    "passthru": false,
-    "decouple": true,
-    "topic": "topic",
-    "topicType": "msg",
-    "style": "",
-    "className": "",
-    "layout": "row-spread",
-    "clickableArea": "switch",
-    "onvalue": "ON",
-    "onvalueType": "str",
-    "onicon": "",
-    "oncolor": "",
-    "offvalue": "OFF",
-    "offvalueType": "str",
-    "officon": "",
-    "offcolor": "",
-    "x": 350,
-    "y": 580,
-    "wires": [
-      []
-    ]
-  },
-  {
-    "id": "lab08_ws_hc1",
-    "type": "comment",
-    "z": "lab08_tab",
-    "name": "Stage 1) HTTP: ESP32 POSTs JSON to /api/sensors",
-    "info": "The ESP32 sends the same JSON it would publish on MQTT:\n\n    POST /api/sensors  {\"temperature\":27.5,\"humidity\":61,\"light\":40,\"led\":false,...}\n\nThe reply carries the LED the dashboard wants: {\"ok\":true,\"led\":\"ON\"}.\n\nNote: these endpoints have no login. Anyone who knows the URL can post fake readings. MQTT with a username and password (stage 3) fixes that.",
-    "x": 230,
-    "y": 40,
-    "wires": []
-  },
-  {
-    "id": "lab08_ws_h_post",
-    "type": "http in",
-    "z": "lab08_tab",
-    "name": "POST /api/sensors",
-    "url": "/api/sensors",
-    "method": "post",
-    "upload": false,
-    "skipBodyParsing": false,
-    "swaggerDoc": "",
-    "x": 140,
-    "y": 100,
+    "action": "",
+    "property": "",
+    "from": "",
+    "to": "",
+    "reg": false,
+    "x": 400,
+    "y": 240,
     "wires": [
       [
-        "lab08_ws_h_body"
+        "lab08_resp"
       ]
     ]
   },
   {
-    "id": "lab08_ws_h_body",
-    "type": "function",
-    "z": "lab08_tab",
-    "name": "check + remember",
-    "func": "let d = msg.payload;\nif (typeof d === \"string\") { try { d = JSON.parse(d); } catch (e) { d = null; } }\nif (!d || typeof d !== \"object\") {\n    msg.statusCode = 400;\n    msg.payload = { ok: false, error: \"send JSON with Content-Type: application/json\" };\n    return [null, null, msg];\n}\nflow.set(\"last\", { ...d, at: new Date().toISOString() });\n// reply on the same request: tell the ESP32 what the dashboard wants\nmsg.statusCode = 200;\nconst readings = { payload: d };\nconst reported = (d.led === undefined) ? null : { payload: d.led ? \"ON\" : \"OFF\" };\nmsg.payload = { ok: true, led: flow.get(\"led_cmd\") || \"OFF\" };\nreturn [readings, reported, msg];",
-    "outputs": 3,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "outputLabels": [
-      "readings",
-      "LED the board reports",
-      "HTTP reply"
-    ],
-    "x": 360,
-    "y": 100,
-    "wires": [
-      [
-        "lab08_ws_fn_split",
-        "lab08_ws_h_dbg",
-        "lab08_ws_h_alive"
-      ],
-      [
-        "lab08_ws_sw_led"
-      ],
-      [
-        "lab08_ws_h_resp"
-      ]
-    ]
-  },
-  {
-    "id": "lab08_ws_h_dbg",
-    "type": "debug",
-    "z": "lab08_tab",
-    "name": "HTTP body",
-    "active": true,
-    "tosidebar": true,
-    "console": false,
-    "tostatus": false,
-    "complete": "payload",
-    "targetType": "msg",
-    "statusVal": "",
-    "statusType": "auto",
-    "x": 610,
-    "y": 60,
-    "wires": []
-  },
-  {
-    "id": "lab08_ws_h_alive",
-    "type": "trigger",
-    "z": "lab08_tab",
-    "name": "online until 30 s of silence",
-    "op1": "online (HTTP)",
-    "op2": "offline: no POST for 30 s",
-    "op1type": "str",
-    "op2type": "str",
-    "duration": "30",
-    "extend": true,
-    "overrideDelay": false,
-    "units": "s",
-    "reset": "",
-    "bytopic": "all",
-    "topic": "topic",
-    "outputs": 1,
-    "x": 650,
-    "y": 140,
-    "wires": [
-      [
-        "lab08_ws_t_status"
-      ]
-    ]
-  },
-  {
-    "id": "lab08_ws_h_resp",
+    "id": "lab08_resp",
     "type": "http response",
     "z": "lab08_tab",
-    "name": "reply",
+    "name": "200 OK",
     "statusCode": "",
     "headers": {},
-    "x": 870,
-    "y": 200,
+    "x": 600,
+    "y": 240,
     "wires": []
   },
   {
-    "id": "ws_grp_ctrl",
+    "id": "lab08_grp",
     "type": "ui-group",
-    "name": "Control",
-    "page": "ws_ui_page",
-    "width": "3",
-    "height": "1",
-    "order": 2,
-    "showTitle": true,
-    "className": "",
-    "visible": "true",
-    "disabled": "false",
-    "groupType": "default"
-  },
-  {
-    "id": "ws_grp_hist",
-    "type": "ui-group",
-    "name": "History (last hour)",
-    "page": "ws_ui_page",
-    "width": "9",
-    "height": "1",
-    "order": 3,
-    "showTitle": true,
-    "className": "",
-    "visible": "true",
-    "disabled": "false",
-    "groupType": "default"
-  },
-  {
-    "id": "ws_grp_live",
-    "type": "ui-group",
-    "name": "Live sensors",
+    "name": "Lab 8: readings over HTTP",
     "page": "ws_ui_page",
     "width": "6",
     "height": "1",
@@ -864,6 +596,25 @@ Saved next to the sketch: [`firmware/lab08_http_post/nodered-flow.json`](https:/
     "headerContent": "page",
     "navigationStyle": "default",
     "titleBarStyle": "default"
+  },
+  {
+    "id": "ws_ui_theme",
+    "type": "ui-theme",
+    "name": "Workshop",
+    "colors": {
+      "surface": "#0f766e",
+      "primary": "#0f766e",
+      "bgPage": "#f1f5f9",
+      "groupBg": "#ffffff",
+      "groupOutline": "#e2e8f0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
   },
   {
     "id": "ws_ui_page",
@@ -900,25 +651,6 @@ Saved next to the sketch: [`firmware/lab08_http_post/nodered-flow.json`](https:/
     "className": "",
     "visible": "true",
     "disabled": "false"
-  },
-  {
-    "id": "ws_ui_theme",
-    "type": "ui-theme",
-    "name": "Workshop",
-    "colors": {
-      "surface": "#0f766e",
-      "primary": "#0f766e",
-      "bgPage": "#f1f5f9",
-      "groupBg": "#ffffff",
-      "groupOutline": "#e2e8f0"
-    },
-    "sizes": {
-      "density": "default",
-      "pagePadding": "12px",
-      "groupGap": "12px",
-      "groupBorderRadius": "8px",
-      "widgetGap": "12px"
-    }
   }
 ]
 ```

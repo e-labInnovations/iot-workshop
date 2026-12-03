@@ -4,21 +4,30 @@
     "type": "tab",
     "label": "Lab 9: HTTP polling",
     "disabled": false,
-    "info": "The dashboard switch stores the wanted LED state; the ESP32 asks GET /api/led every 5 s.",
+    "info": "Flip the LED switch on the dashboard: Node-RED remembers ON or OFF. The ESP32 asks GET /api/led every 5 s and gets that word back.",
     "env": []
   },
   {
-    "id": "lab09_ws_sw_led",
+    "id": "lab09_c1",
+    "type": "comment",
+    "z": "lab09_tab",
+    "name": "Lab 9) the switch stores ON/OFF, the ESP32 asks for it",
+    "info": "Node-RED can't call the ESP32 (it's behind your router), so it just remembers the wanted state until the ESP32 asks.",
+    "x": 230,
+    "y": 40
+  },
+  {
+    "id": "lab09_sw",
     "type": "ui-switch",
     "z": "lab09_tab",
     "name": "LED",
     "label": "LED",
-    "group": "ws_grp_ctrl",
-    "order": 2,
+    "group": "lab09_grp",
+    "order": 1,
     "width": 0,
     "height": 0,
     "passthru": false,
-    "decouple": true,
+    "decouple": false,
     "topic": "topic",
     "topicType": "msg",
     "style": "",
@@ -33,79 +42,23 @@
     "offvalueType": "str",
     "officon": "",
     "offcolor": "",
-    "x": 350,
-    "y": 200,
-    "wires": [
-      [
-        "lab09_ws_h_ledcmd"
-      ]
-    ]
-  },
-  {
-    "id": "lab09_ws_h_resp",
-    "type": "http response",
-    "z": "lab09_tab",
-    "name": "reply",
-    "statusCode": "",
-    "headers": {},
-    "x": 870,
-    "y": 40,
-    "wires": []
-  },
-  {
-    "id": "lab09_ws_h_get_led",
-    "type": "http in",
-    "z": "lab09_tab",
-    "name": "GET /api/led",
-    "url": "/api/led",
-    "method": "get",
-    "upload": false,
-    "skipBodyParsing": false,
-    "swaggerDoc": "",
     "x": 130,
-    "y": 40,
+    "y": 100,
     "wires": [
       [
-        "lab09_ws_h_led"
+        "lab09_save"
       ]
     ]
   },
   {
-    "id": "lab09_ws_h_led",
-    "type": "function",
-    "z": "lab09_tab",
-    "name": "wanted LED",
-    "func": "// the ESP32 polls this: Node-RED cannot call the board, it sits behind the router\nmsg.payload = flow.get(\"led_cmd\") || \"OFF\";\nmsg.headers = { \"Content-Type\": \"text/plain\", \"Cache-Control\": \"no-store\" };\n// the switch shows what the board has just fetched: watch it lag behind your click\nreturn [msg, { payload: msg.payload }];",
-    "outputs": 2,
-    "timeout": 0,
-    "noerr": 0,
-    "initialize": "",
-    "finalize": "",
-    "libs": [],
-    "outputLabels": [
-      "HTTP reply",
-      "what the board got"
-    ],
-    "x": 360,
-    "y": 40,
-    "wires": [
-      [
-        "lab09_ws_h_resp"
-      ],
-      [
-        "lab09_ws_sw_led"
-      ]
-    ]
-  },
-  {
-    "id": "lab09_ws_h_ledcmd",
+    "id": "lab09_save",
     "type": "change",
     "z": "lab09_tab",
-    "name": "remember wanted LED",
+    "name": "remember in flow.led",
     "rules": [
       {
         "t": "set",
-        "p": "led_cmd",
+        "p": "led",
         "pt": "flow",
         "to": "payload",
         "tot": "msg"
@@ -116,28 +69,67 @@
     "from": "",
     "to": "",
     "reg": false,
-    "x": 790,
-    "y": 250,
+    "x": 340,
+    "y": 100,
     "wires": [
       []
     ]
   },
   {
-    "id": "lab09_ws_hc2",
-    "type": "comment",
+    "id": "lab09_in",
+    "type": "http in",
     "z": "lab09_tab",
-    "name": "The LED switch below feeds HTTP, WebSocket and MQTT",
-    "info": "Clicking the dashboard switch stores ON/OFF in flow.led_cmd (GET /api/led, Lab 9), sends it down the WebSocket (Lab 10) and publishes it to led/set (Labs 12, 13).",
-    "x": 240,
-    "y": 120,
+    "name": "GET /api/led",
+    "url": "/api/led",
+    "method": "get",
+    "upload": false,
+    "skipBodyParsing": false,
+    "swaggerDoc": "",
+    "x": 130,
+    "y": 180,
+    "wires": [
+      [
+        "lab09_read"
+      ]
+    ]
+  },
+  {
+    "id": "lab09_read",
+    "type": "function",
+    "z": "lab09_tab",
+    "name": "answer ON or OFF",
+    "func": "// What the switch last said, or OFF if nobody touched it yet\nmsg.payload = flow.get('led') || 'OFF';\nreturn msg;",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 340,
+    "y": 180,
+    "wires": [
+      [
+        "lab09_resp"
+      ]
+    ]
+  },
+  {
+    "id": "lab09_resp",
+    "type": "http response",
+    "z": "lab09_tab",
+    "name": "reply",
+    "statusCode": "",
+    "headers": {},
+    "x": 540,
+    "y": 180,
     "wires": []
   },
   {
-    "id": "ws_grp_ctrl",
+    "id": "lab09_grp",
     "type": "ui-group",
-    "name": "Control",
+    "name": "Lab 9: LED by polling",
     "page": "ws_ui_page",
-    "width": "3",
+    "width": "6",
     "height": "1",
     "order": 2,
     "showTitle": true,
@@ -161,6 +153,25 @@
     "headerContent": "page",
     "navigationStyle": "default",
     "titleBarStyle": "default"
+  },
+  {
+    "id": "ws_ui_theme",
+    "type": "ui-theme",
+    "name": "Workshop",
+    "colors": {
+      "surface": "#0f766e",
+      "primary": "#0f766e",
+      "bgPage": "#f1f5f9",
+      "groupBg": "#ffffff",
+      "groupOutline": "#e2e8f0"
+    },
+    "sizes": {
+      "density": "default",
+      "pagePadding": "12px",
+      "groupGap": "12px",
+      "groupBorderRadius": "8px",
+      "widgetGap": "12px"
+    }
   },
   {
     "id": "ws_ui_page",
@@ -197,24 +208,5 @@
     "className": "",
     "visible": "true",
     "disabled": "false"
-  },
-  {
-    "id": "ws_ui_theme",
-    "type": "ui-theme",
-    "name": "Workshop",
-    "colors": {
-      "surface": "#0f766e",
-      "primary": "#0f766e",
-      "bgPage": "#f1f5f9",
-      "groupBg": "#ffffff",
-      "groupOutline": "#e2e8f0"
-    },
-    "sizes": {
-      "density": "default",
-      "pagePadding": "12px",
-      "groupGap": "12px",
-      "groupBorderRadius": "8px",
-      "widgetGap": "12px"
-    }
   }
 ]
