@@ -44,6 +44,9 @@ Small projects for fast groups and day 2 ideas. Each is a sketch plus a Node-RED
 | 7 | [Inside vs outside](extras/extra07.md) | Your room next to the real weather | `http request` to an API |
 | 8 | [Morse messenger](extras/extra08.md) | Type a word, the LED blinks it | Text input → device |
 | 9 | [Friend's button](extras/extra09.md) | Your button switches another group's LED | Topics as addresses |
+| 10 | [Telegram alert](extras/extra10.md) | Button press or too hot: a Telegram message | Telegram bot, sender node |
+| 11 | [Control from Telegram](extras/extra11.md) | `/on` `/off` `/status` switch the LED | Telegram commands |
+| 12 | [Ask your room](extras/extra12.md) | `/temp` answers with the latest reading | Answering from memory |
 
 ## How an Arduino sketch works
 

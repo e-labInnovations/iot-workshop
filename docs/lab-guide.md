@@ -318,7 +318,7 @@ How it works: every second of readings (20 values) becomes 4 numbers (average, s
 
 ## Extras
 
-Finished early, or looking for a day 2 idea? Try the [Extras](code/extras/): 9 small ESP32 + Node-RED projects (button notifications, a dimmer slider, a cloud night light, too-hot alerts, a scheduler, outside weather, Morse, poking another group's LED). Each has its sketch, its flow and a line-by-line page.
+Finished early, or looking for a day 2 idea? Try the [Extras](code/extras/): 12 small ESP32 + Node-RED projects (button notifications, a dimmer slider, a cloud night light, too-hot alerts, a scheduler, outside weather, Morse, poking another group's LED, and three Telegram bots: alerts on your phone, LED control from a chat, and asking your room for its temperature). Each has its sketch, its flow and a line-by-line page.
 
 ---
 

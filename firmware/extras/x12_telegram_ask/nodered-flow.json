@@ -1,0 +1,207 @@
+[
+  {
+    "id": "x12_tab",
+    "type": "tab",
+    "label": "Extra 12: Ask your room",
+    "disabled": false,
+    "info": "Readings from ws/g01/sensors are kept in flow context; /temp or /room in Telegram answers with the latest one and its age. Needs node-red-contrib-telegrambot and your bot token in the 'my_iot_bot' config node. Change g01 to your group.",
+    "env": []
+  },
+  {
+    "id": "x12_c1",
+    "type": "comment",
+    "z": "x12_tab",
+    "name": "Extra 12) /temp or /room -> the latest reading",
+    "info": "",
+    "x": 230,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "x12_in",
+    "type": "mqtt in",
+    "z": "x12_tab",
+    "name": "sensors",
+    "topic": "ws/g01/sensors",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 140,
+    "y": 100,
+    "wires": [
+      [
+        "x12_fn_keep"
+      ]
+    ]
+  },
+  {
+    "id": "x12_fn_keep",
+    "type": "function",
+    "z": "x12_tab",
+    "name": "remember reading",
+    "func": "// Keep the latest reading and the time it arrived.\nconst t = Number(msg.payload.temperature), h = Number(msg.payload.humidity);\nif (isNaN(t) || isNaN(h)) return null;\nflow.set(\"last\", { t: t, h: h, at: Date.now() });\nreturn null;                                  // nothing to send: just remember\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      ""
+    ],
+    "x": 370,
+    "y": 100,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "x12_temp",
+    "type": "telegram command",
+    "z": "x12_tab",
+    "name": "/temp",
+    "command": "/temp",
+    "description": "Room temperature and humidity",
+    "registercommand": false,
+    "language": "",
+    "scope": "default",
+    "bot": "tg_bot",
+    "strict": false,
+    "hasresponse": false,
+    "useregex": false,
+    "removeregexcommand": false,
+    "outputs": 1,
+    "x": 120,
+    "y": 180,
+    "wires": [
+      [
+        "x12_fn_answer"
+      ]
+    ]
+  },
+  {
+    "id": "x12_room",
+    "type": "telegram command",
+    "z": "x12_tab",
+    "name": "/room",
+    "command": "/room",
+    "description": "Same as /temp",
+    "registercommand": false,
+    "language": "",
+    "scope": "default",
+    "bot": "tg_bot",
+    "strict": false,
+    "hasresponse": false,
+    "useregex": false,
+    "removeregexcommand": false,
+    "outputs": 1,
+    "x": 120,
+    "y": 240,
+    "wires": [
+      [
+        "x12_fn_answer"
+      ]
+    ]
+  },
+  {
+    "id": "x12_fn_answer",
+    "type": "function",
+    "z": "x12_tab",
+    "name": "answer",
+    "func": "// /temp or /room: answer with the latest reading and how old it is.\nconst r = flow.get(\"last\");\nlet text;\nif (!r) {\n    text = \"No reading yet. Is the ESP32 running?\";\n} else {\n    const age = Math.round((Date.now() - r.at) / 1000);              // seconds\n    const ago = age < 60 ? age + \" s ago\" : Math.round(age / 60) + \" min ago\";\n    text = `🌡 ${r.t.toFixed(1)} °C   💧 ${r.h.toFixed(0)} %\\n(measured ${ago})`;\n    if (age > 60) text += \"\\n⚠️ That's old: the ESP32 may be offline.\";\n}\nmsg.payload = { chatId: msg.payload.chatId, type: \"message\", content: text };\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      ""
+    ],
+    "x": 350,
+    "y": 210,
+    "wires": [
+      [
+        "x12_send"
+      ]
+    ]
+  },
+  {
+    "id": "x12_send",
+    "type": "telegram sender",
+    "z": "x12_tab",
+    "name": "send to Telegram",
+    "bot": "tg_bot",
+    "haserroroutput": false,
+    "outputs": 1,
+    "x": 590,
+    "y": 210,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "tg_bot",
+    "type": "telegram bot",
+    "botname": "my_iot_bot",
+    "usernames": "",
+    "chatids": "",
+    "baseapiurl": "",
+    "testenvironment": false,
+    "updatemode": "polling",
+    "addressfamily": "",
+    "pollinterval": "300",
+    "usesocks": false,
+    "sockshost": "",
+    "socksprotocol": "socks5",
+    "socksport": "6667",
+    "socksusername": "anonymous",
+    "sockspassword": "",
+    "bothost": "",
+    "botpath": "",
+    "localbothost": "0.0.0.0",
+    "localbotport": "8443",
+    "publicbotport": "8443",
+    "privatekey": "",
+    "certificate": "",
+    "useselfsignedcertificate": false,
+    "sslterminated": false,
+    "verboselogging": false
+  },
+  {
+    "id": "ws_broker",
+    "type": "mqtt-broker",
+    "name": "MQTT broker",
+    "broker": "broker.emqx.io",
+    "port": "1883",
+    "tls": "",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  }
+]

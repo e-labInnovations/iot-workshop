@@ -17,6 +17,9 @@ All of them start from **[Lab 12](../lab12.md)**: the public broker `broker.emqx
 | 7 | [Inside vs outside](extra07.md) | Your room next to the real weather outside | DHT11 | `http request` to a free weather API |
 | 8 | [Morse messenger](extra08.md) | Type a word, the LED blinks it in Morse | LED | Text input → MQTT → device |
 | 9 | [Friend's button](extra09.md) | Your button switches another group's LED | button, LED | Topics as addresses, two devices talking |
+| 10 | [Telegram alert](extra10.md) | Button press or too hot: a message on your phone | button, DHT11 | Telegram bot, sender node, env variables |
+| 11 | [Control from Telegram](extra11.md) | `/on` `/off` `/status` in Telegram switch the LED | LED | Telegram commands, replying to who asked |
+| 12 | [Ask your room](extra12.md) | `/temp` answers with the latest reading and its age | DHT11 | Answering from memory, data age |
 
 ## How to use one
 
@@ -33,5 +36,7 @@ Every extra follows the same pattern, and so can your project:
 ```
 sensor ──publish──► broker ──► Node-RED (rule, dashboard, alert, API) ──publish──► broker ──► ESP32 does something
 ```
+
+The Telegram extras (10 to 12) need one more thing: your own Telegram bot (2 minutes with @BotFather) and the Node-RED palette `node-red-contrib-telegrambot`. [Extra 10](extra10.md) walks you through it.
 
 Pick a sensor you have, pick an action, and decide **where the decision lives**: on the chip (fast, works offline) or in Node-RED (easy to change from the dashboard).

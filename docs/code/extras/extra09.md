@@ -1,7 +1,7 @@
 # Extra 9 code: Friend's button
 {% raw %}
 
-[← All sketches](../) · [All extras](./) · [Source: `firmware/extras/x09_friend_button`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x09_friend_button/x09_friend_button.ino)
+[← All sketches](../) · [All extras](./) · [Source: `firmware/extras/x09_friend_button`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/extras/x09_friend_button/x09_friend_button.ino) · [Next: Extra 10 →](extra10.md)
 
 **What it does:** pair up with another group. When you press **your** button, **their** LED switches; when they press theirs, yours does. The dashboard has a **Poke my friend** button that does the same from your phone, and a pop-up tells you when your own board was poked.
 

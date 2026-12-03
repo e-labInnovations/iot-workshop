@@ -190,5 +190,79 @@
         ],
       };
     },
+      extra10: function () {
+      return {
+        nodes: [
+          { id: 'esp', label: 'ESP32', icon: 'cpu', x: 10, y: 40, sub: 'button + DHT11', led: true },
+          { id: 'brk', label: 'Broker', icon: 'radio-tower', x: 35, y: 40, sub: 'broker.emqx.io' },
+          { id: 'nr', label: 'Node-RED', icon: 'server', x: 62, y: 40, sub: 'Extra 10 tab' },
+          { id: 'tg', label: 'Telegram', icon: 'send', x: 90, y: 40, sub: 'your phone' },
+        ],
+        links: [['esp', 'brk'], ['brk', 'nr'], ['nr', 'tg']],
+        intro: 'Your phone buzzes when someone presses the button, or when the room gets too hot.',
+        steps: [
+          { say: 'Node-RED subscribes to the button and sensors topics, and logs in to Telegram with your bot token.',
+            do: [S('nr', 'brk', 'SUBSCRIBE', 'SUBSCRIBE ws/g01/button, ws/g01/sensors'), { pipe: ['esp', 'brk'] }, { pipe: ['brk', 'nr'] }, { open: ['nr', 'tg'] }] },
+          { say: 'Someone presses the button. The ESP32 publishes "pressed".',
+            do: [{ check: 'esp', ok: true, text: 'button pressed' }, S('esp', 'brk', 'pressed', 'PUBLISH ws/g01/button pressed'), S('brk', 'nr', 'pressed', 'ws/g01/button pressed')] },
+          { say: 'Node-RED turns it into a Telegram message for your chat id. The bot sends it to your phone.',
+            do: [S('nr', 'tg', '🔔 pressed', 'sendMessage: Someone pressed the button at 10:42')] },
+          { say: 'Readings arrive every 5 s. While they stay under the limit (32 °C), Node-RED stays quiet.',
+            do: [S('esp', 'brk', '29.8 °C', 'PUBLISH ws/g01/sensors {"temperature":29.8}'), S('brk', 'nr', '29.8 °C', 'ws/g01/sensors')] },
+          { say: 'The first reading over the limit sends one alert. The next hot readings don\'t repeat it.',
+            do: [S('esp', 'brk', '33.1 °C', 'PUBLISH ws/g01/sensors {"temperature":33.1}'), S('brk', 'nr', '33.1 °C', 'ws/g01/sensors'), S('nr', 'tg', '🔥 33.1 °C', 'sendMessage: Too hot: 33.1 °C (limit 32 °C)')] },
+        ],
+      };
+    },
+
+    extra11: function () {
+      return {
+        nodes: [
+          { id: 'tg', label: 'Telegram', icon: 'send', x: 10, y: 40, sub: 'you: /on' },
+          { id: 'nr', label: 'Node-RED', icon: 'server', x: 37, y: 40, sub: 'Extra 11 tab' },
+          { id: 'brk', label: 'Broker', icon: 'radio-tower', x: 63, y: 40, sub: 'broker.emqx.io' },
+          { id: 'esp', label: 'ESP32', icon: 'cpu', x: 90, y: 40, sub: 'LED on GPIO 2', led: true },
+        ],
+        links: [['tg', 'nr'], ['nr', 'brk'], ['brk', 'esp']],
+        intro: 'Send /on to your bot and the LED on your desk lights up. The bot tells you it really did.',
+        steps: [
+          { say: 'The ESP32 subscribes to led/set. Node-RED asks Telegram for new messages every 0.3 s.',
+            do: [S('esp', 'brk', 'SUBSCRIBE', 'SUBSCRIBE ws/g01/led/set'), { pipe: ['esp', 'brk'] }, { pipe: ['brk', 'nr'] }, { open: ['tg', 'nr'] }] },
+          { say: 'You type /on in the chat. The /on command node in Node-RED catches it.',
+            do: [S('tg', 'nr', '/on', 'message from chat 12345: /on')] },
+          { say: 'Node-RED remembers who asked, and publishes ON to ws/g01/led/set.',
+            do: [S('nr', 'brk', 'ON', 'PUBLISH ws/g01/led/set ON'), S('brk', 'esp', 'ON', 'ws/g01/led/set ON'), { led: 'esp', on: true }] },
+          { say: 'The ESP32 switches the LED and reports the real state on led/state.',
+            do: [S('esp', 'brk', 'state ON', 'PUBLISH ws/g01/led/state ON (retained)'), S('brk', 'nr', 'state ON', 'ws/g01/led/state ON')] },
+          { say: 'Node-RED answers the person who asked: "The LED is ON". No answer means the ESP32 is offline.',
+            do: [S('nr', 'tg', '💡 ON', 'sendMessage to 12345: The LED is ON')] },
+        ],
+      };
+    },
+
+    extra12: function () {
+      return {
+        nodes: [
+          { id: 'esp', label: 'ESP32', icon: 'cpu', x: 10, y: 40, sub: 'DHT11 every 5 s', led: true },
+          { id: 'brk', label: 'Broker', icon: 'radio-tower', x: 35, y: 40, sub: 'broker.emqx.io' },
+          { id: 'nr', label: 'Node-RED', icon: 'server', x: 62, y: 40, sub: 'keeps the latest' },
+          { id: 'tg', label: 'Telegram', icon: 'send', x: 90, y: 40, sub: 'you: /temp' },
+        ],
+        links: [['esp', 'brk'], ['brk', 'nr'], ['nr', 'tg']],
+        intro: 'Ask your room how it feels, from anywhere: /temp.',
+        steps: [
+          { say: 'The ESP32 publishes a reading every 5 seconds.',
+            do: [{ pipe: ['esp', 'brk'] }, { pipe: ['brk', 'nr'] }, { open: ['nr', 'tg'] }, S('esp', 'brk', '28.4 °C', 'PUBLISH ws/g01/sensors {"temperature":28.4,"humidity":61}')] },
+          { say: 'Node-RED keeps only the latest one, with the time it arrived. Nothing is sent to Telegram yet.',
+            do: [S('brk', 'nr', '28.4 °C', 'ws/g01/sensors'), { check: 'nr', ok: true, text: 'last: 28.4 °C, 61 %' }] },
+          { say: 'You send /temp to your bot. The command node catches it.',
+            do: [S('tg', 'nr', '/temp', 'message from chat 12345: /temp')] },
+          { say: 'Node-RED answers straight away from its memory, with how old the reading is.',
+            do: [S('nr', 'tg', '🌡 28.4 °C', 'sendMessage: 28.4 °C, 61 % (measured 3 s ago)')] },
+          { say: 'If the ESP32 stops, the answer still comes, but it says the reading is old: that\'s your clue the board is offline.',
+            do: [{ check: 'nr', ok: 'warn', text: 'last reading 4 min ago' }, S('tg', 'nr', '/temp', 'message: /temp'), S('nr', 'tg', '⚠️ old', 'sendMessage: 28.4 °C (measured 4 min ago) That\'s old')] },
+        ],
+      };
+    },
   });
 })();

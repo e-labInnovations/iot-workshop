@@ -26,7 +26,7 @@ Day 1: 12 short labs (3 more on day 2). First the ESP32 on its own (Labs 1 to 7)
     <a class="hc" href="docs/code/nodered.html"><b><i data-lucide="workflow"></i>Node-RED flows</b><span>Every node of the starter flow, drawn live</span></a>
   </section>
   <section class="hc-group"><h3><i data-lucide="package"></i>Build more</h3>
-    <a class="hc" href="docs/code/extras/"><b><i data-lucide="puzzle"></i>Extras</b><span>9 small ESP32 + Node-RED projects for fast groups and day 2</span></a>
+    <a class="hc" href="docs/code/extras/"><b><i data-lucide="puzzle"></i>Extras</b><span>12 small ESP32 + Node-RED projects, including Telegram bots, for fast groups and day 2</span></a>
     <a class="hc" href="docs/code/libraries.html"><b><i data-lucide="library"></i>Libraries & examples</b><span>Authors, GitHub links, built-in examples to try</span></a>
     <a class="hc" href="tinyml/"><b><i data-lucide="brain-circuit"></i>TinyML trainer</b><span>Lab 15: train gestures in the browser, run them on the ESP32</span></a>
   </section>

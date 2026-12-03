@@ -1,0 +1,250 @@
+[
+  {
+    "id": "x10_tab",
+    "type": "tab",
+    "label": "Extra 10: Telegram alert",
+    "disabled": false,
+    "info": "Button presses (ws/g01/button) and too-hot readings (ws/g01/sensors) become Telegram messages. Needs the palette node-red-contrib-telegrambot and your bot token in the 'my_iot_bot' config node. Set TELEGRAM_CHAT_ID (send /start to your bot to see it) and ALERT_LIMIT on this tab. Change g01 to your group.",
+    "env": [
+      {
+        "name": "TELEGRAM_CHAT_ID",
+        "value": "",
+        "type": "str"
+      },
+      {
+        "name": "ALERT_LIMIT",
+        "value": "32",
+        "type": "num"
+      }
+    ]
+  },
+  {
+    "id": "x10_c1",
+    "type": "comment",
+    "z": "x10_tab",
+    "name": "Extra 10) Button press or too hot -> Telegram message",
+    "info": "",
+    "x": 260,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "x10_btn",
+    "type": "mqtt in",
+    "z": "x10_tab",
+    "name": "button",
+    "topic": "ws/g01/button",
+    "qos": "1",
+    "datatype": "auto-detect",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 140,
+    "y": 100,
+    "wires": [
+      [
+        "x10_fn_btn"
+      ]
+    ]
+  },
+  {
+    "id": "x10_fn_btn",
+    "type": "function",
+    "z": "x10_tab",
+    "name": "button message",
+    "func": "// A button press arrived: turn it into a Telegram message.\n// The telegram sender node wants msg.payload = { chatId, type, content }.\nconst chatId = env.get(\"TELEGRAM_CHAT_ID\");      // set on the tab (double-click the tab)\nif (!chatId) {\n    node.warn(\"Set TELEGRAM_CHAT_ID on this tab first (send /start to your bot to see it)\");\n    return null;\n}\nconst time = new Date().toLocaleTimeString(\"en-IN\", { timeZone: \"Asia/Kolkata\" });\nmsg.payload = { chatId: chatId, type: \"message\", content: \"🔔 Someone pressed the button at \" + time };\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      ""
+    ],
+    "x": 380,
+    "y": 100,
+    "wires": [
+      [
+        "x10_send"
+      ]
+    ]
+  },
+  {
+    "id": "x10_in",
+    "type": "mqtt in",
+    "z": "x10_tab",
+    "name": "sensors",
+    "topic": "ws/g01/sensors",
+    "qos": "1",
+    "datatype": "json",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 140,
+    "y": 160,
+    "wires": [
+      [
+        "x10_fn_hot"
+      ]
+    ]
+  },
+  {
+    "id": "x10_fn_hot",
+    "type": "function",
+    "z": "x10_tab",
+    "name": "too hot? (once)",
+    "func": "// A reading arrived: send a message only when the temperature crosses the limit.\nconst limit = Number(env.get(\"ALERT_LIMIT\")) || 32;   // °C, set on the tab\nconst t = Number(msg.payload.temperature);            // {\"temperature\":28.4,...} -> 28.4\nif (isNaN(t)) return null;                            // not a reading: ignore it\n\nconst isHot = t > limit;\nconst wasHot = context.get(\"hot\") || false;           // what we said last time\ncontext.set(\"hot\", isHot);\nif (isHot === wasHot) return null;                    // no crossing: stay quiet\n\nconst chatId = env.get(\"TELEGRAM_CHAT_ID\");\nif (!chatId) {\n    node.warn(\"Set TELEGRAM_CHAT_ID on this tab first (send /start to your bot to see it)\");\n    return null;\n}\nconst text = isHot\n    ? `🔥 Too hot: ${t.toFixed(1)} °C (limit ${limit} °C)`\n    : `✅ Back to normal: ${t.toFixed(1)} °C`;\nmsg.payload = { chatId: chatId, type: \"message\", content: text };\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      ""
+    ],
+    "x": 380,
+    "y": 160,
+    "wires": [
+      [
+        "x10_send"
+      ]
+    ]
+  },
+  {
+    "id": "x10_send",
+    "type": "telegram sender",
+    "z": "x10_tab",
+    "name": "send to Telegram",
+    "bot": "tg_bot",
+    "haserroroutput": false,
+    "outputs": 1,
+    "x": 660,
+    "y": 160,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "x10_c2",
+    "type": "comment",
+    "z": "x10_tab",
+    "name": "Send /start to your bot to find your chat id",
+    "info": "",
+    "x": 250,
+    "y": 240,
+    "wires": []
+  },
+  {
+    "id": "x10_start",
+    "type": "telegram command",
+    "z": "x10_tab",
+    "name": "/start",
+    "command": "/start",
+    "description": "Show my chat id",
+    "registercommand": false,
+    "language": "",
+    "scope": "default",
+    "bot": "tg_bot",
+    "strict": false,
+    "hasresponse": false,
+    "useregex": false,
+    "removeregexcommand": false,
+    "outputs": 1,
+    "x": 130,
+    "y": 300,
+    "wires": [
+      [
+        "x10_fn_start"
+      ]
+    ]
+  },
+  {
+    "id": "x10_fn_start",
+    "type": "function",
+    "z": "x10_tab",
+    "name": "show my chat id",
+    "func": "// /start: reply with this chat's id, so you can put it in TELEGRAM_CHAT_ID.\nconst id = msg.payload.chatId;\nnode.warn(\"Telegram chat id: \" + id);              // also shown in the Debug sidebar\nmsg.payload = {\n    chatId: id,\n    type: \"message\",\n    content: \"Hi! Your chat id is \" + id + \". Put it in TELEGRAM_CHAT_ID on the Extra 10 tab to get alerts.\"\n};\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      ""
+    ],
+    "x": 380,
+    "y": 300,
+    "wires": [
+      [
+        "x10_send"
+      ]
+    ]
+  },
+  {
+    "id": "tg_bot",
+    "type": "telegram bot",
+    "botname": "my_iot_bot",
+    "usernames": "",
+    "chatids": "",
+    "baseapiurl": "",
+    "testenvironment": false,
+    "updatemode": "polling",
+    "addressfamily": "",
+    "pollinterval": "300",
+    "usesocks": false,
+    "sockshost": "",
+    "socksprotocol": "socks5",
+    "socksport": "6667",
+    "socksusername": "anonymous",
+    "sockspassword": "",
+    "bothost": "",
+    "botpath": "",
+    "localbothost": "0.0.0.0",
+    "localbotport": "8443",
+    "publicbotport": "8443",
+    "privatekey": "",
+    "certificate": "",
+    "useselfsignedcertificate": false,
+    "sslterminated": false,
+    "verboselogging": false
+  },
+  {
+    "id": "ws_broker",
+    "type": "mqtt-broker",
+    "name": "MQTT broker",
+    "broker": "broker.emqx.io",
+    "port": "1883",
+    "tls": "",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  }
+]

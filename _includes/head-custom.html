@@ -207,6 +207,8 @@
       clrByType['mqtt in'] = clrByType['mqtt out'] = mqtt;
       imgByType['mqtt in'] = imgByType['mqtt out'] = 'bridge.svg';
       ['ui-gauge', 'ui-chart', 'ui-text', 'ui-notification', 'ui-template', 'ui-switch'].forEach(function (t) { clrByType[t] = dash; });
+      var tg = _hshClr('rgb(59, 171, 221)');
+      ['telegram command', 'telegram sender', 'telegram receiver', 'telegram event', 'telegram reply', 'telegram control'].forEach(function (t) { clrByType[t] = tg; });
     }
     function clean(flow) {
       // Dashboard nodes store their *text* colour in "color"; the viewer would paint the whole node with it

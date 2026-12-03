@@ -1,0 +1,274 @@
+[
+  {
+    "id": "x11_tab",
+    "type": "tab",
+    "label": "Extra 11: Control from Telegram",
+    "disabled": false,
+    "info": "Telegram /on and /off publish ON/OFF to ws/g01/led/set; the ESP32's report on ws/g01/led/state goes back to the chat. /status answers with the last reported state. Needs node-red-contrib-telegrambot and your bot token in the 'my_iot_bot' config node. Change g01 to your group.",
+    "env": []
+  },
+  {
+    "id": "x11_c1",
+    "type": "comment",
+    "z": "x11_tab",
+    "name": "Extra 11) /on /off -> LED, the real state comes back to the chat",
+    "info": "",
+    "x": 290,
+    "y": 40,
+    "wires": []
+  },
+  {
+    "id": "x11_on",
+    "type": "telegram command",
+    "z": "x11_tab",
+    "name": "/on",
+    "command": "/on",
+    "description": "Switch the LED on",
+    "registercommand": false,
+    "language": "",
+    "scope": "default",
+    "bot": "tg_bot",
+    "strict": false,
+    "hasresponse": false,
+    "useregex": false,
+    "removeregexcommand": false,
+    "outputs": 1,
+    "x": 120,
+    "y": 100,
+    "wires": [
+      [
+        "x11_fn_cmd"
+      ]
+    ]
+  },
+  {
+    "id": "x11_off",
+    "type": "telegram command",
+    "z": "x11_tab",
+    "name": "/off",
+    "command": "/off",
+    "description": "Switch the LED off",
+    "registercommand": false,
+    "language": "",
+    "scope": "default",
+    "bot": "tg_bot",
+    "strict": false,
+    "hasresponse": false,
+    "useregex": false,
+    "removeregexcommand": false,
+    "outputs": 1,
+    "x": 120,
+    "y": 160,
+    "wires": [
+      [
+        "x11_fn_cmd"
+      ]
+    ]
+  },
+  {
+    "id": "x11_fn_cmd",
+    "type": "function",
+    "z": "x11_tab",
+    "name": "command -> ON/OFF",
+    "func": "// /on or /off arrived from Telegram: send ON/OFF to the ESP32 over MQTT.\nconst text = String(msg.originalMessage?.text || \"\").toLowerCase();   // \"/on\" or \"/off\"\nconst wanted = text.startsWith(\"/on\") ? \"ON\" : \"OFF\";\nflow.set(\"replyTo\", msg.payload.chatId);   // remember who asked, to answer when the ESP32 reports\nreturn { payload: wanted };\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      ""
+    ],
+    "x": 350,
+    "y": 130,
+    "wires": [
+      [
+        "x11_out"
+      ]
+    ]
+  },
+  {
+    "id": "x11_out",
+    "type": "mqtt out",
+    "z": "x11_tab",
+    "name": "led/set",
+    "topic": "ws/g01/led/set",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "ws_broker",
+    "x": 580,
+    "y": 130,
+    "wires": []
+  },
+  {
+    "id": "x11_state",
+    "type": "mqtt in",
+    "z": "x11_tab",
+    "name": "led/state",
+    "topic": "ws/g01/led/state",
+    "qos": "1",
+    "datatype": "utf8",
+    "broker": "ws_broker",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 140,
+    "y": 240,
+    "wires": [
+      [
+        "x11_fn_state"
+      ]
+    ]
+  },
+  {
+    "id": "x11_fn_state",
+    "type": "function",
+    "z": "x11_tab",
+    "name": "tell the chat",
+    "func": "// The ESP32 reported its real LED state: remember it, and answer whoever asked.\nconst state = String(msg.payload);           // \"ON\" or \"OFF\"\nflow.set(\"ledState\", state);\nconst chatId = flow.get(\"replyTo\");\nif (!chatId) return null;                    // nobody asked (e.g. the retained message at start-up)\nflow.set(\"replyTo\", null);\nreturn { payload: { chatId: chatId, type: \"message\", content: state === \"ON\" ? \"💡 The LED is ON\" : \"🌑 The LED is OFF\" } };\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      ""
+    ],
+    "x": 360,
+    "y": 240,
+    "wires": [
+      [
+        "x11_send"
+      ]
+    ]
+  },
+  {
+    "id": "x11_status",
+    "type": "telegram command",
+    "z": "x11_tab",
+    "name": "/status",
+    "command": "/status",
+    "description": "Is the LED on?",
+    "registercommand": false,
+    "language": "",
+    "scope": "default",
+    "bot": "tg_bot",
+    "strict": false,
+    "hasresponse": false,
+    "useregex": false,
+    "removeregexcommand": false,
+    "outputs": 1,
+    "x": 130,
+    "y": 300,
+    "wires": [
+      [
+        "x11_fn_status"
+      ]
+    ]
+  },
+  {
+    "id": "x11_fn_status",
+    "type": "function",
+    "z": "x11_tab",
+    "name": "status reply",
+    "func": "// /status: answer with the last state the ESP32 reported.\nconst state = flow.get(\"ledState\");\nmsg.payload = {\n    chatId: msg.payload.chatId,\n    type: \"message\",\n    content: state ? \"The LED is \" + state : \"No report from the ESP32 yet. Is it running?\"\n};\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "outputLabels": [
+      ""
+    ],
+    "x": 360,
+    "y": 300,
+    "wires": [
+      [
+        "x11_send"
+      ]
+    ]
+  },
+  {
+    "id": "x11_send",
+    "type": "telegram sender",
+    "z": "x11_tab",
+    "name": "send to Telegram",
+    "bot": "tg_bot",
+    "haserroroutput": false,
+    "outputs": 1,
+    "x": 620,
+    "y": 270,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "tg_bot",
+    "type": "telegram bot",
+    "botname": "my_iot_bot",
+    "usernames": "",
+    "chatids": "",
+    "baseapiurl": "",
+    "testenvironment": false,
+    "updatemode": "polling",
+    "addressfamily": "",
+    "pollinterval": "300",
+    "usesocks": false,
+    "sockshost": "",
+    "socksprotocol": "socks5",
+    "socksport": "6667",
+    "socksusername": "anonymous",
+    "sockspassword": "",
+    "bothost": "",
+    "botpath": "",
+    "localbothost": "0.0.0.0",
+    "localbotport": "8443",
+    "publicbotport": "8443",
+    "privatekey": "",
+    "certificate": "",
+    "useselfsignedcertificate": false,
+    "sslterminated": false,
+    "verboselogging": false
+  },
+  {
+    "id": "ws_broker",
+    "type": "mqtt-broker",
+    "name": "MQTT broker",
+    "broker": "broker.emqx.io",
+    "port": "1883",
+    "tls": "",
+    "clientid": "",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthRetain": "false",
+    "birthPayload": "",
+    "birthMsg": {},
+    "closeTopic": "",
+    "closeQos": "0",
+    "closeRetain": "false",
+    "closePayload": "",
+    "closeMsg": {},
+    "willTopic": "",
+    "willQos": "0",
+    "willRetain": "false",
+    "willPayload": "",
+    "willMsg": {},
+    "userProps": "",
+    "sessionExpiry": ""
+  }
+]
