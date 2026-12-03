@@ -277,7 +277,8 @@ Saved next to the sketch: [`firmware/lab09_http_led_poll/nodered-flow.json`](htt
     "name": "Lab 9) the switch stores ON/OFF, the ESP32 asks for it",
     "info": "Node-RED can't call the ESP32 (it's behind your router), so it just remembers the wanted state until the ESP32 asks.",
     "x": 230,
-    "y": 40
+    "y": 40,
+    "wires": []
   },
   {
     "id": "lab09_sw",

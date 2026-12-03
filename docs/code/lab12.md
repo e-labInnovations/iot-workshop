@@ -436,7 +436,8 @@ Saved next to the sketch: [`firmware/lab12_mqtt_pubsub/nodered-flow.json`](https
     "name": "Lab 12) readings in, LED commands out, real LED state back",
     "info": "The switch only moves when the ESP32 confirms on led/state (Decouple is on), so it always shows the real LED.",
     "x": 260,
-    "y": 40
+    "y": 40,
+    "wires": []
   },
   {
     "id": "lab12_in",

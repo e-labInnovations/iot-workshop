@@ -14,7 +14,8 @@
     "name": "Lab 11) subscribe to ws/g01/sensors (change g01 to your group)",
     "info": "The mqtt in node is set to parse JSON, so msg.payload is already {temperature, humidity}.",
     "x": 260,
-    "y": 40
+    "y": 40,
+    "wires": []
   },
   {
     "id": "lab11_in",

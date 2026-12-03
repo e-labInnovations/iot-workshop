@@ -31,8 +31,7 @@ class Flow:
 
     def add(self, nid, typ, x, y, wires=None, **kw):
         n = {"id": self.p + nid, "type": typ, "z": self.tab, **kw, "x": x, "y": y}
-        if wires is not None:
-            n["wires"] = [[self.p + w for w in port] for port in wires]
+        n["wires"] = [[self.p + w for w in port] for port in (wires if wires is not None else [])]
         self.nodes.append(n)
         return n
 

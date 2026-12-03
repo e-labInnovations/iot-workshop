@@ -347,7 +347,8 @@ Saved next to the sketch: [`firmware/lab08_http_post/nodered-flow.json`](https:/
     "name": "Lab 8) ESP32 POSTs {temperature, humidity} to /api/sensors",
     "info": "The http in node receives the request. Because the ESP32 says Content-Type: application/json, msg.payload is already an object: {temperature: 28.4, humidity: 61}.",
     "x": 250,
-    "y": 40
+    "y": 40,
+    "wires": []
   },
   {
     "id": "lab08_in",

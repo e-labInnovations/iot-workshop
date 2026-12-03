@@ -368,7 +368,8 @@ Saved next to the sketch: [`firmware/lab10_nodered_websocket/nodered-flow.json`]
     "name": "Lab 10) one open line: readings up, LED commands down",
     "info": "Two kinds of message arrive on the same WebSocket: JSON readings, and the ESP32's ON/OFF echo. The switch node sends each kind its own way.",
     "x": 250,
-    "y": 40
+    "y": 40,
+    "wires": []
   },
   {
     "id": "lab10_in",
