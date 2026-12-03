@@ -596,7 +596,8 @@ Saved next to the sketch: [`firmware/lab08_http_post/nodered-flow.json`](https:/
     "showPathInSidebar": false,
     "headerContent": "page",
     "navigationStyle": "default",
-    "titleBarStyle": "default"
+    "titleBarStyle": "default",
+    "allowInstall": true
   },
   {
     "id": "ws_ui_theme",

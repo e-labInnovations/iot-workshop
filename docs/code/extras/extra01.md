@@ -527,7 +527,8 @@ Saved next to the sketch: [`firmware/extras/x01_button_notify/nodered-flow.json`
     "showPathInSidebar": false,
     "headerContent": "page",
     "navigationStyle": "default",
-    "titleBarStyle": "default"
+    "titleBarStyle": "default",
+    "allowInstall": true
   },
   {
     "id": "ws_ui_theme",

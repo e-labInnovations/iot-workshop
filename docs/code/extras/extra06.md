@@ -593,7 +593,8 @@ Saved next to the sketch: [`firmware/extras/x06_scheduler/nodered-flow.json`](ht
     "showPathInSidebar": false,
     "headerContent": "page",
     "navigationStyle": "default",
-    "titleBarStyle": "default"
+    "titleBarStyle": "default",
+    "allowInstall": true
   },
   {
     "id": "ws_ui_theme",

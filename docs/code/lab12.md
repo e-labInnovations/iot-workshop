@@ -754,7 +754,8 @@ Saved next to the sketch: [`firmware/lab12_mqtt_pubsub/nodered-flow.json`](https
     "showPathInSidebar": false,
     "headerContent": "page",
     "navigationStyle": "default",
-    "titleBarStyle": "default"
+    "titleBarStyle": "default",
+    "allowInstall": true
   },
   {
     "id": "ws_ui_theme",

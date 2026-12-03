@@ -78,6 +78,7 @@ Which settings belong to which lab: Labs 11 and 12 use `broker.emqx.io`, port `1
 | MQTT nodes show *connecting* (yellow) forever | Broker settings. Labs 11 and 12: server `broker.emqx.io`, port 1883, **Use TLS unticked**, no username. Lab 13: your EMQX address, port 8883, **Use TLS ticked**, username/password on the **Security** tab. Then Deploy again. |
 | Nodes show *disconnected* every few seconds | Client id clash: clear the *Client ID* field in the broker config. |
 | Connected, but gauges don't move | Topic still says `ws/g01/...`. Change it to your group id in every MQTT node. Check the **debug** sidebar (🐞) for raw messages. |
+| Phone says *"This app cannot be installed"* for the dashboard | **Allow App Installation** is off. Dashboard 2 sidebar (chart icon) → edit your dashboard (pencil) → *Installation Options* → tick **Allow App Installation** → Update → **Deploy**, then reload the page on the phone. The workshop flows already switch it on. |
 | `Unknown: ui-gauge` etc. after import | The dashboard isn't installed: **☰ → Manage palette → Install → @flowfuse/node-red-dashboard**. |
 | Editor takes about a minute to open | Render was asleep (cold start). Wait; the keep-alive keeps it awake after that. |
 | Palette nodes missing after a Render restart | They are being reinstalled on startup; wait 1 to 2 minutes and refresh. |

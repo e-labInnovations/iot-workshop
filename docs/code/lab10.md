@@ -674,7 +674,8 @@ Saved next to the sketch: [`firmware/lab10_nodered_websocket/nodered-flow.json`]
     "showPathInSidebar": false,
     "headerContent": "page",
     "navigationStyle": "default",
-    "titleBarStyle": "default"
+    "titleBarStyle": "default",
+    "allowInstall": true
   },
   {
     "id": "ws_ui_theme",

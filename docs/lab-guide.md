@@ -151,7 +151,7 @@ From here on you need the **DHT11** you wired in Lab 5 (DATA → GPIO 4, + → 3
 1. Open your Node-RED editor (`https://<your-app>.onrender.com` → **Open the flow editor**) and log in.
 2. If you haven't yet: **☰ → Manage palette → Install → @flowfuse/node-red-dashboard**.
 3. **☰ → Import**, select [`firmware/lab08_http_post/nodered-flow.json`](https://github.com/e-labInnovations/iot-workshop/blob/main/firmware/lab08_http_post/nodered-flow.json), click **Import**, then **Deploy**. A tab **Lab 8: HTTP POST** appears: `POST /api/sensors` → two gauges, and a reply.
-4. Open `https://<your-app>.onrender.com/dashboard` on your laptop **and on your phone**. The gauges are empty for now.
+4. Open `https://<your-app>.onrender.com/dashboard` on your laptop **and on your phone**. The gauges are empty for now. Tip: on the phone, Chrome ⋮ → **Install app** puts your dashboard on the home screen like a real app.
 
 **Then the ESP32**
 

@@ -66,7 +66,8 @@ add({"id": BROKER, "type": "mqtt-broker", "name": "MQTT broker", "broker": a.bro
 add({"id": UI_BASE, "type": "ui-base", "name": "IoT Workshop", "path": "/dashboard",
      "appIcon": "", "includeClientData": True,
      "acceptsClientConfig": ["ui-notification", "ui-control"], "showPathInSidebar": False,
-     "headerContent": "page", "navigationStyle": "default", "titleBarStyle": "default"})
+     "headerContent": "page", "navigationStyle": "default", "titleBarStyle": "default",
+     "allowInstall": True})   # lets phones "Install app" (the dashboard becomes a PWA)
 add({"id": UI_THEME, "type": "ui-theme", "name": "Workshop",
      "colors": {"surface": "#0f766e", "primary": "#0f766e", "bgPage": "#f1f5f9",
                 "groupBg": "#ffffff", "groupOutline": "#e2e8f0"},

@@ -814,7 +814,8 @@ Saved next to the code: [`node-red/ai/nodered-flow.json`](https://github.com/e-l
     "showPathInSidebar": false,
     "headerContent": "page",
     "navigationStyle": "default",
-    "titleBarStyle": "default"
+    "titleBarStyle": "default",
+    "allowInstall": true
   },
   {
     "id": "ws_ui_page",
