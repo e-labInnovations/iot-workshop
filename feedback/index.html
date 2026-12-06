@@ -113,6 +113,9 @@
   [data-theme="dark"] { --line: #26313c; --shadow: none; }
   [data-theme="dark"] .seg input:checked + label, [data-theme="dark"] .scale input:checked + label, [data-theme="dark"] #send { color: #0f1419; }
   [data-theme="dark"] .card.ok .q .n { color: #0f1419; }
+  html.embed .home-btn, html.embed .theme-toggle, html.embed footer, html.embed .hero { display: none !important; }
+  html.embed body > main { padding-top: 12px !important; }
+  html.embed, html.embed body { background-image: none; }
 </style>
 <!-- Light / dark theme (same switch and saved choice as the rest of the site) -->
 <script>
@@ -155,6 +158,10 @@
 
 </head>
 <body>
+<script>
+  // ?embed=1: shown inside the "did you attend?" box on the home page
+  if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('embed');
+</script>
 <main>
   <header class="hero">
     <span class="kicker">IoT from scratch · Feedback</span>
@@ -359,7 +366,8 @@
       const res = await fetch(ENDPOINT, { method: 'POST', body: new URLSearchParams(new FormData(form)), signal: ctrl.signal });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) throw new Error(data.error || `The server answered ${res.status}.`);
-      try { localStorage.removeItem(DRAFT); } catch (e2) {}
+      try { localStorage.removeItem(DRAFT); localStorage.setItem('iotws-fb', JSON.stringify({ s: 'done', t: Date.now() })); } catch (e2) {}
+      if (window.parent !== window) window.parent.postMessage({ type: 'iotws-feedback-done' }, location.origin);
       form.hidden = true;
       document.querySelector('.progress').hidden = true;
       document.getElementById('sendbar').hidden = true;
