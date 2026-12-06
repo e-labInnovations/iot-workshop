@@ -1,3 +1,12 @@
 title: IoT Workshop
 description: ESP32 + MQTT (EMQX) + Node-RED. Hands-on workshop for college students.
 theme: jekyll-theme-cayman
+
+# Workshops that collect feedback. The home page asks "Did you attend this workshop?" while a
+# workshop's feedback_until date hasn't passed; replies are tagged with its id and name.
+# For a new college: add an entry (keep the old ones so their replies stay labelled).
+workshops:
+  - id: mcas-2026-12
+    name: "Malabar College of Advanced Studies, Vengara"
+    when: "2–3 Dec 2026"
+    feedback_until: "2027-01-31T23:59:59+05:30"

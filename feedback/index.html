@@ -269,6 +269,7 @@
       </div>
     </section>
 
+    <input type="hidden" name="event" id="event">
     <div class="hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
   </form>
 
@@ -302,6 +303,11 @@
   const btn = document.getElementById('send');
   const fav = document.getElementById('favourite');
   const cards = [...document.querySelectorAll('[data-q]')];
+  // Which workshop this is for: ?event=<id>&eventName=<name> (the home page prompt adds them; a QR code can too)
+  const qs = new URLSearchParams(location.search);
+  const EVENT = (qs.get('event') || '').slice(0, 40);
+  document.getElementById('event').value = (qs.get('eventName') || EVENT).slice(0, 120);
+  if (qs.get('eventName')) document.querySelector('.lede').insertAdjacentHTML('beforebegin', '<p class="kicker" style="margin:0 0 6px">' + qs.get('eventName').replace(/[<>&]/g, '') + '</p>');
 
   const say = (text, isErr) => { statusEl.textContent = text; statusEl.className = 'status' + (isErr ? ' err' : ''); };
   const favBoxes = () => [...document.querySelectorAll('#fav input[type=checkbox]')];
@@ -323,7 +329,7 @@
   try {
     const d = JSON.parse(localStorage.getItem(DRAFT) || '{}');
     for (const [k, v] of Object.entries(d)) {
-      if (k === 'website') continue;
+      if (k === 'website' || k === 'event') continue;
       if (k === 'favourite') { const set = String(v).split(', '); favBoxes().forEach((b) => { b.checked = set.includes(b.value); }); continue; }
       const el = form.elements[k];
       if (!el) continue;
@@ -366,7 +372,9 @@
       const res = await fetch(ENDPOINT, { method: 'POST', body: new URLSearchParams(new FormData(form)), signal: ctrl.signal });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) throw new Error(data.error || `The server answered ${res.status}.`);
-      try { localStorage.removeItem(DRAFT); localStorage.setItem('iotws-fb', JSON.stringify({ s: 'done', t: Date.now() })); } catch (e2) {}
+      try { localStorage.removeItem(DRAFT); const fb = JSON.parse(localStorage.getItem('iotws-fb') || '{}'); fb.ev = fb.ev || {};
+        if (EVENT) fb.ev[EVENT] = { s: 'done', t: Date.now() }; else fb.anyDone = Date.now();
+        localStorage.setItem('iotws-fb', JSON.stringify(fb)); } catch (e2) {}
       if (window.parent !== window) window.parent.postMessage({ type: 'iotws-feedback-done' }, location.origin);
       form.hidden = true;
       document.querySelector('.progress').hidden = true;

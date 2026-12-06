@@ -313,8 +313,9 @@
   });
 </script>
 
-<!-- Home page: "Were you at the workshop?" → feedback. Must be answered; never shown again after
-     "No", "Already did" or a submitted form. "Remind me tomorrow" at most 3 times. Off after END. -->
+<!-- Home page: "Did you attend this workshop?" → feedback, for the workshops listed in _config.yml that are still
+     collecting feedback. Must be answered. Never again after "No"; per workshop never again after "Already sent" or a
+     submitted form; "Remind me tomorrow" at most 3 times. Replies carry the workshop id. -->
 <style>
   .fbm-back { position: fixed; inset: 0; z-index: 100; background: rgba(15, 23, 32, .62); backdrop-filter: blur(3px);
     display: grid; place-items: center; padding: 16px; animation: fbm-fade .25s ease; }
@@ -350,25 +351,41 @@
     var home = '{{ "/" | relative_url }}';
     var here = location.pathname.replace(/index\.html$/, '');
     if (here !== home && here !== home.replace(/\/$/, '')) return;          // home page only
-    var END = new Date('2027-01-31T23:59:59+05:30').getTime();
-    var KEY = 'iotws-fb';
-    var st = {};
-    try { st = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return; }  // no storage: don't nag
-    if (Date.now() > END || st.s === 'no' || st.s === 'done') return;
-    if (st.s === 'later' && (st.n >= 3 || Date.now() - st.t < 20 * 3600 * 1000)) return;
-    function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+    // workshops come from _config.yml; only those still collecting feedback count
+    var WS = ({{ site.workshops | jsonify }} || []).filter(function (w) { return Date.now() < new Date(w.feedback_until).getTime(); });
+    if (!WS.length) return;
+    var KEY = 'iotws-fb', st = {};
+    try { st = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return; }   // no storage: don't nag
+    if (!st.ev) st = { no: st.s === 'no', ev: {} };                                    // older format
+    if (st.no) return;                                                                 // "didn't attend": never ask
+    var open = WS.filter(function (w) {
+      var e = st.ev[w.id] || {};
+      if (e.s === 'done') return false;
+      if (e.s === 'later' && (e.n >= 3 || Date.now() - e.t < 20 * 3600 * 1000)) return false;
+      return true;
+    });
+    if (!open.length) return;
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+    function mark(id, s) { var e = st.ev[id] || {}; st.ev[id] = { s: s, t: Date.now(), n: (e.n || 0) + (s === 'later' ? 1 : 0) }; save(); }
 
     var back = document.createElement('div'); back.className = 'fbm-back';
     back.setAttribute('role', 'dialog'); back.setAttribute('aria-modal', 'true'); back.setAttribute('aria-labelledby', 'fbm-title');
     var box = document.createElement('div'); box.className = 'fbm';
     back.appendChild(box);
+    var cur = null;   // the workshop this visitor attended
+    var esc = function (t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; };
     function close() { back.remove(); document.documentElement.style.overflow = ''; }
     function screen(html) { box.className = 'fbm'; box.innerHTML = '<div class="fbm-in">' + html + '</div>'; var b = box.querySelector('button'); if (b) b.focus(); }
 
     function ask() {
-      screen('<div class="emoji">👋</div><h2 id="fbm-title">Were you at the IoT workshop?</h2>' +
-        '<p>IoT from scratch, Malabar College, Vengara · 2–3 December 2026</p>' +
+      screen('<div class="emoji">👋</div><h2 id="fbm-title">Did you attend this workshop?</h2>' +
+        '<p>IoT from scratch: hands-on with the ESP32 and Node-RED</p>' +
         '<div class="fbm-btns"><button class="main" data-a="yes">Yes, I was there</button><button data-a="no">No, just reading the docs</button></div>');
+    }
+    function which() {
+      screen('<div class="emoji">🏫</div><h2 id="fbm-title">Which one?</h2><p>Pick the college where you attended.</p><div class="fbm-btns">' +
+        open.map(function (w, i) { return '<button data-a="pick" data-i="' + i + '">' + esc(w.name) + (w.when ? ' · ' + esc(w.when) : '') + '</button>'; }).join('') +
+        '</div>');
     }
     function sent() {
       screen('<div class="emoji">📝</div><h2 id="fbm-title">Did you send us your feedback?</h2>' +
@@ -378,8 +395,9 @@
     }
     function form() {
       box.className = 'fbm wide';
+      var q = 'embed=1&event=' + encodeURIComponent(cur.id) + '&eventName=' + encodeURIComponent(cur.name + (cur.when ? ' · ' + cur.when : ''));
       box.innerHTML = '<div class="fbm-head"><b>Workshop feedback</b><button class="fbm-link" data-a="later" style="margin:0">Remind me tomorrow</button></div>' +
-        '<iframe title="Workshop feedback form" src="' + home + 'feedback/?embed=1"></iframe>';
+        '<iframe title="Workshop feedback form" src="' + home + 'feedback/?' + q + '"></iframe>';
     }
     function thanks() {
       screen('<div class="emoji">🎉</div><h2 id="fbm-title">Thank you!</h2><p>Your feedback reached us. Keep building things.</p>' +
@@ -388,15 +406,16 @@
     box.addEventListener('click', function (e) {
       var b = e.target.closest('[data-a]'); if (!b) return;
       var a = b.getAttribute('data-a');
-      if (a === 'yes') sent();
-      if (a === 'no') { save({ s: 'no', t: Date.now() }); close(); }
-      if (a === 'done') { save({ s: 'done', t: Date.now() }); close(); }
+      if (a === 'yes') { if (open.length > 1) which(); else { cur = open[0]; sent(); } }
+      if (a === 'pick') { cur = open[+b.getAttribute('data-i')]; sent(); }
+      if (a === 'no') { st.no = true; save(); close(); }
+      if (a === 'done') { mark(cur.id, 'done'); close(); }
       if (a === 'form') form();
-      if (a === 'later') { save({ s: 'later', t: Date.now(), n: (st.n || 0) + 1 }); close(); }
+      if (a === 'later') { mark(cur.id, 'later'); close(); }
       if (a === 'close') close();
     });
     window.addEventListener('message', function (e) {
-      if (e.origin === location.origin && e.data && e.data.type === 'iotws-feedback-done') { save({ s: 'done', t: Date.now() }); thanks(); }
+      if (e.origin === location.origin && e.data && e.data.type === 'iotws-feedback-done') { if (cur) mark(cur.id, 'done'); thanks(); }
     });
     setTimeout(function () {
       ask(); document.body.appendChild(back); document.documentElement.style.overflow = 'hidden';
